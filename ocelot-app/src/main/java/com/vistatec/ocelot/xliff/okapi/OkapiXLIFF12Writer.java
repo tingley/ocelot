@@ -179,6 +179,9 @@ public class OkapiXLIFF12Writer implements XLIFFWriter {
                     GenericAnnotationType.LQI_COMMENT, lqi.getComment(),
                     GenericAnnotationType.LQI_SEVERITY, lqi.getSeverity(),
                     GenericAnnotationType.LQI_ENABLED, lqi.isEnabled());
+            if (lqi.getProfileReference() != null) {
+                ga.setString(GenericAnnotationType.LQI_PROFILEREF, lqi.getProfileReference().toString());
+            }
             lqiAnns.add(ga);
         }
 

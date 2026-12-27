@@ -94,7 +94,7 @@ public class LanguageQualityIssue extends ITSMetadata {
         }
         if (ga.getString(GenericAnnotationType.LQI_PROFILEREF) != null) {
             try {
-                this.profileReference = new URL(GenericAnnotationType.LQI_PROFILEREF);
+                this.profileReference = new URL(ga.getString(GenericAnnotationType.LQI_PROFILEREF));
             } catch (MalformedURLException ex) {
                 // TODO: Handle url exception appropriately
                 LOG.warn("Ignoring a malformed LQI profile reference", ex);
