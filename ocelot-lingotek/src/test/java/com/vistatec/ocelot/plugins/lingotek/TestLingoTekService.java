@@ -1,104 +1,135 @@
 package com.vistatec.ocelot.plugins.lingotek;
 
+import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertThrows;
+
+import java.io.ByteArrayInputStream;
 import java.io.File;
 import java.io.IOException;
+import java.io.OutputStream;
 import java.io.StringWriter;
-import java.nio.charset.Charset;
+import java.net.InetAddress;
+import java.net.InetSocketAddress;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
 import java.util.Map;
-import java.util.TreeMap;
 import java.util.Map.Entry;
+import java.util.TreeMap;
+import java.util.concurrent.atomic.AtomicReference;
 
-import org.apache.commons.io.input.CharSequenceInputStream;
-import org.apache.http.HttpHeaders;
-import org.apache.http.HttpResponse;
-import org.apache.http.HttpStatus;
-import org.apache.http.ProtocolVersion;
-import org.apache.http.entity.BasicHttpEntity;
-import org.apache.http.message.BasicHttpResponse;
-import org.apache.http.message.BasicStatusLine;
-import org.junit.Assert;
-import org.junit.Rule;
+import org.junit.After;
 import org.junit.Test;
-import org.junit.rules.ExpectedException;
 
-import com.google.common.io.Files;
+import com.sun.net.httpserver.HttpServer;
 
 public class TestLingoTekService {
 
-	@Rule
-	public ExpectedException thrown = ExpectedException.none();
-
 	// .invalid is reserved and never resolves (RFC 6761), so the "wrong host"
-	// test gets a real UnknownHostException.
+	// test gets a real resolution failure.
 	private final String baseUrl = "https://testhost.invalid";
 	private final String lgTkApiKey = "testapi=testapi---";
 	private final String documentID = "documentId";
-	private final String langCode = "it=IT";
+	private final String langCode = "it-IT";
+
+	private HttpServer server;
+
+	@After
+	public void stopServer() {
+		if (server != null) {
+			server.stop(0);
+		}
+	}
+
+	private static String message(LingoTekService service, String documentID, String langCode) {
+		return assertThrows(LingoTekServiceException.class, () -> service.downloadFile(documentID, langCode))
+				.getMessage();
+	}
 
 	@Test
-	public void getRequestTest() throws LingoTekServiceException, IOException {
-
+	public void getRequestTest() throws Exception {
 		StringWriter writer = new StringWriter();
-		LingoTekService service = new LingoTekService(baseUrl, lgTkApiKey,
-				new TestOKHttpRequestService(writer));
+		LingoTekService service = new LingoTekService(baseUrl, lgTkApiKey, new TestOKHttpRequestService(writer));
 		File file = service.downloadFile(documentID, langCode);
-		String expectedUrl = baseUrl + "/api/document/" + documentID
-				+ "/content?locale_code=" + langCode;
-		String headerMapString = HttpHeaders.ACCEPT
-				+ "=application/x-xliff+xml"
-				+ TestOKHttpRequestService.DATA_SEPARATOR
-				+ HttpHeaders.AUTHORIZATION + "=" + "Bearer " + lgTkApiKey;
-		Assert.assertEquals(expectedUrl
-				+ TestOKHttpRequestService.DATA_SEPARATOR + headerMapString,
-				writer.toString());
-		String expectedFileString = "File from LingoTek";
-		String actualFileString = Files.readFirstLine(file,
-				Charset.defaultCharset());
-		Assert.assertEquals(expectedFileString, actualFileString);
-
+		file.deleteOnExit();
+		String expectedUrl = baseUrl + "/api/document/" + documentID + "/content?locale_code=" + langCode;
+		String headers = "Accept=application/x-xliff+xml" + TestOKHttpRequestService.DATA_SEPARATOR
+				+ "Authorization=Bearer " + lgTkApiKey;
+		assertEquals(expectedUrl + TestOKHttpRequestService.DATA_SEPARATOR + headers, writer.toString());
+		assertEquals("File from LingoTek", Files.readString(file.toPath()));
 	}
 
 	@Test
-	public void getRequestWrongHostTest() throws LingoTekServiceException {
-
+	public void getRequestWrongHostTest() {
 		LingoTekService service = new LingoTekService(baseUrl, lgTkApiKey);
-		thrown.expect(LingoTekServiceException.class);
-		thrown.expectMessage("The LinkoTek host could be wrong");
-		service.downloadFile(documentID, langCode);
-	}
-	
-	@Test
-	public void getRequestNotFoundTest() throws LingoTekServiceException{
-		
-		LingoTekService service = new LingoTekService(baseUrl, lgTkApiKey, new TestNotFoundHttpService());
-		thrown.expect(LingoTekServiceException.class);
-		thrown.expectMessage("Document not found");
-		service.downloadFile(documentID, langCode);
-	}
-	
-	@Test
-	public void getRequestUnauthorizedTest() throws LingoTekServiceException{
-		
-		LingoTekService service = new LingoTekService(baseUrl, lgTkApiKey, new TestUnauthorizedHttpService());
-		thrown.expect(LingoTekServiceException.class);
-		thrown.expectMessage("Unauthorized to access the LingoTek server");
-		service.downloadFile(documentID, langCode);
-	}
-	
-	@Test
-	public void getRequestGenericErrorTest() throws LingoTekServiceException{
-		
-		LingoTekService service = new LingoTekService(baseUrl, lgTkApiKey, new TestGenericErrordHttpService());
-		thrown.expect(LingoTekServiceException.class);
-		thrown.expectMessage("Error response received from the LingoTek server");
-		service.downloadFile(documentID, langCode);
+		assertEquals("The LingoTek host could be wrong. Please, check the configuration and try again.",
+				message(service, documentID, langCode));
 	}
 
+	@Test
+	public void getRequestInvalidUrlTest() {
+		LingoTekService service = new LingoTekService("not a url", lgTkApiKey);
+		assertEquals("The LingoTek URL isn't valid. Please check the configuration and try again.",
+				message(service, documentID, langCode));
+	}
+
+	@Test
+	public void getRequestNotFoundTest() {
+		LingoTekService service = new LingoTekService(baseUrl, lgTkApiKey, new StatusHttpService(404));
+		assertEquals("Document not found. Please check the document ID and try again",
+				message(service, documentID, langCode));
+	}
+
+	@Test
+	public void getRequestUnauthorizedTest() {
+		LingoTekService service = new LingoTekService(baseUrl, lgTkApiKey, new StatusHttpService(401));
+		assertEquals(0, message(service, documentID, langCode).indexOf("Unauthorized to access the LingoTek server"));
+	}
+
+	@Test
+	public void getRequestGenericErrorTest() {
+		LingoTekService service = new LingoTekService(baseUrl, lgTkApiKey, new StatusHttpService(400));
+		assertEquals(0, message(service, documentID, langCode).indexOf("Error response received from the LingoTek server"));
+	}
+
+	/** The real HTTP client, against a server on the loopback interface. */
+	private String startServer(int status, String body, AtomicReference<String> request) throws IOException {
+		server = HttpServer.create(new InetSocketAddress(InetAddress.getLoopbackAddress(), 0), 0);
+		server.createContext("/", exchange -> {
+			request.set(exchange.getRequestMethod() + " " + exchange.getRequestURI() + " Accept="
+					+ exchange.getRequestHeaders().getFirst("Accept") + " Authorization="
+					+ exchange.getRequestHeaders().getFirst("Authorization"));
+			byte[] bytes = body.getBytes(StandardCharsets.UTF_8);
+			exchange.sendResponseHeaders(status, bytes.length);
+			try (OutputStream out = exchange.getResponseBody()) {
+				out.write(bytes);
+			}
+		});
+		server.start();
+		return "http://" + server.getAddress().getHostString() + ":" + server.getAddress().getPort();
+	}
+
+	@Test
+	public void downloadsWithTheJdkClient() throws Exception {
+		AtomicReference<String> request = new AtomicReference<>();
+		String url = startServer(200, "<xliff version=\"1.2\"/>", request);
+		File file = new LingoTekService(url, lgTkApiKey).downloadFile(documentID, langCode);
+		file.deleteOnExit();
+		assertEquals("<xliff version=\"1.2\"/>", Files.readString(file.toPath()));
+		assertEquals("GET /api/document/documentId/content?locale_code=it-IT Accept=application/x-xliff+xml"
+				+ " Authorization=Bearer " + lgTkApiKey, request.get());
+	}
+
+	@Test
+	public void reportsStatusesFromTheJdkClient() throws Exception {
+		String url = startServer(404, "missing", new AtomicReference<>());
+		assertEquals("Document not found. Please check the document ID and try again",
+				message(new LingoTekService(url, lgTkApiKey), documentID, langCode));
+	}
 }
 
 class TestOKHttpRequestService implements IHttpRequestService {
 
-	private StringWriter writer;
+	private final StringWriter writer;
 
 	public static final String DATA_SEPARATOR = "|";
 
@@ -107,86 +138,27 @@ class TestOKHttpRequestService implements IHttpRequestService {
 	}
 
 	@Override
-	public HttpResponse executeGetRequest(String url,
-			Map<String, String> headerParams) throws IOException {
-
+	public Response executeGetRequest(String url, Map<String, String> headerParams) {
 		writer.append(url);
 		if (headerParams != null) {
-			TreeMap<String, String> orderedParams = new TreeMap<String, String>();
-			orderedParams.putAll(headerParams);
-			for (Entry<String, String> param : orderedParams.entrySet()) {
-				writer.append(DATA_SEPARATOR);
-				writer.append(param.getKey());
-				writer.append("=");
-				writer.append(param.getValue());
+			for (Entry<String, String> param : new TreeMap<>(headerParams).entrySet()) {
+				writer.append(DATA_SEPARATOR).append(param.getKey()).append("=").append(param.getValue());
 			}
 		}
-		HttpResponse response = new BasicHttpResponse(new BasicStatusLine(
-				new ProtocolVersion("HTTP", 1, 1), HttpStatus.SC_OK, "Ok"));
-		BasicHttpEntity entity = new BasicHttpEntity();
-		entity.setContent(new CharSequenceInputStream("File from LingoTek",
-				Charset.defaultCharset()));
-		response.setEntity(entity);
-		return response;
+		return new Response(200, new ByteArrayInputStream("File from LingoTek".getBytes(StandardCharsets.UTF_8)));
 	}
-
-	@Override
-	public boolean isSuccessful(HttpResponse response) {
-		return true;
-	}
-
 }
 
-class TestNotFoundHttpService implements IHttpRequestService {
+class StatusHttpService implements IHttpRequestService {
 
-	@Override
-	public HttpResponse executeGetRequest(String url,
-			Map<String, String> headerParams) throws IOException {
+	private final int status;
 
-		return new BasicHttpResponse(new BasicStatusLine(
-				new ProtocolVersion("HTTP", 1, 1), HttpStatus.SC_NOT_FOUND,
-				"NOT FOUND"));
+	StatusHttpService(int status) {
+		this.status = status;
 	}
 
 	@Override
-	public boolean isSuccessful(HttpResponse response) {
-		return false;
+	public Response executeGetRequest(String url, Map<String, String> headerParams) {
+		return new Response(status, new ByteArrayInputStream(new byte[0]));
 	}
-
-}
-
-class TestUnauthorizedHttpService implements IHttpRequestService {
-
-	@Override
-	public HttpResponse executeGetRequest(String url,
-			Map<String, String> headerParams) throws IOException {
-
-		return new BasicHttpResponse(new BasicStatusLine(
-				new ProtocolVersion("HTTP", 1, 1), HttpStatus.SC_UNAUTHORIZED,
-				"NOT AUTHORIZED"));
-	}
-
-	@Override
-	public boolean isSuccessful(HttpResponse response) {
-		return false;
-	}
-
-}
-
-class TestGenericErrordHttpService implements IHttpRequestService {
-
-	@Override
-	public HttpResponse executeGetRequest(String url,
-			Map<String, String> headerParams) throws IOException {
-
-		return new BasicHttpResponse(new BasicStatusLine(
-				new ProtocolVersion("HTTP", 1, 1), HttpStatus.SC_BAD_REQUEST,
-				"BAD REQUEST"));
-	}
-
-	@Override
-	public boolean isSuccessful(HttpResponse response) {
-		return false;
-	}
-
 }

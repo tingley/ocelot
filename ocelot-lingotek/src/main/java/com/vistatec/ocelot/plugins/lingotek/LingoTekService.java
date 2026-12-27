@@ -2,16 +2,14 @@ package com.vistatec.ocelot.plugins.lingotek;
 
 import java.io.File;
 import java.io.IOException;
-import java.io.InputStream;
+import java.net.HttpURLConnection;
+import java.net.UnknownHostException;
+import java.nio.channels.UnresolvedAddressException;
 import java.nio.file.Files;
 import java.nio.file.StandardCopyOption;
-import java.net.UnknownHostException;
-import java.util.HashMap;
+import java.util.LinkedHashMap;
 import java.util.Map;
 
-import org.apache.http.HttpHeaders;
-import org.apache.http.HttpResponse;
-import org.apache.http.HttpStatus;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -101,45 +99,60 @@ public class LingoTekService {
 		try {
 			String requestUrl = buildUrl(documentID, langCode);
 			log.debug("Request URL: " + requestUrl);
-			HttpResponse response = httpService.executeGetRequest(requestUrl,
-					createHeaderParams());
-			if (httpService.isSuccessful(response)) {
-				log.debug("HTTP response status code: "
-						+ response.getStatusLine());
-				downloadedFile = File.createTempFile("ocelot-lgk", ".xlf");
-				try (InputStream fileStream = response.getEntity().getContent()) {
-					Files.copy(fileStream, downloadedFile.toPath(), StandardCopyOption.REPLACE_EXISTING);
-				}
-			} else {
-				log.error("HTTP response status code: "
-						+ response.getStatusLine() + " - message: "
-						+ response.getStatusLine().getReasonPhrase());
-				if (response.getStatusLine().getStatusCode() == HttpStatus.SC_NOT_FOUND) {
-					throw new LingoTekServiceException(
-							"Document not found. Please check the document ID and try again",
-							LingoTekServiceException.SEVERITY_WARNING);
-				} else if (response.getStatusLine().getStatusCode() == HttpStatus.SC_UNAUTHORIZED) {
-					throw new LingoTekServiceException(
-							"Unauthorized to access the LingoTek server: the API key could be wrong. Please check the configuration and try again.",
-							LingoTekServiceException.SEVERITY_ERROR);
+			try (IHttpRequestService.Response response = httpService.executeGetRequest(requestUrl,
+					createHeaderParams())) {
+				if (response.isSuccessful()) {
+					log.debug("HTTP response status code: " + response.statusCode());
+					downloadedFile = File.createTempFile("ocelot-lgk", ".xlf");
+					Files.copy(response.body(), downloadedFile.toPath(), StandardCopyOption.REPLACE_EXISTING);
 				} else {
-					throw new LingoTekServiceException(
-							"Error response received from the LingoTek server. Please, check the configuration parametes and try again.",
-							LingoTekServiceException.SEVERITY_ERROR);
+					log.error("HTTP response status code: " + response.statusCode());
+					if (response.statusCode() == HttpURLConnection.HTTP_NOT_FOUND) {
+						throw new LingoTekServiceException(
+								"Document not found. Please check the document ID and try again",
+								LingoTekServiceException.SEVERITY_WARNING);
+					} else if (response.statusCode() == HttpURLConnection.HTTP_UNAUTHORIZED) {
+						throw new LingoTekServiceException(
+								"Unauthorized to access the LingoTek server: the API key could be wrong. Please check the configuration and try again.",
+								LingoTekServiceException.SEVERITY_ERROR);
+					} else {
+						throw new LingoTekServiceException(
+								"Error response received from the LingoTek server. Please, check the configuration parametes and try again.",
+								LingoTekServiceException.SEVERITY_ERROR);
+					}
 				}
 			}
-		} catch (UnknownHostException e) {
-			log.error("Wrong host.", e);
+		} catch (IllegalArgumentException e) {
+			log.error("Invalid request URL.", e);
 			throw new LingoTekServiceException(
-					"The LinkoTek host could be wrong. Please, check the configuration and try again.",
+					"The LingoTek URL isn't valid. Please check the configuration and try again.",
 					e, LingoTekServiceException.SEVERITY_ERROR);
 		} catch (IOException e) {
+			if (isUnknownHost(e)) {
+				log.error("Wrong host.", e);
+				throw new LingoTekServiceException(
+						"The LingoTek host could be wrong. Please, check the configuration and try again.",
+						e, LingoTekServiceException.SEVERITY_ERROR);
+			}
 			log.error("Error while downloading the document.", e);
 			throw new LingoTekServiceException(
 					"An error has occurred while using the download service",
 					e, LingoTekServiceException.SEVERITY_ERROR);
 		}
 		return downloadedFile;
+	}
+
+	/**
+	 * Whether the host could not be resolved. The JDK's HTTP client reports
+	 * that as a ConnectException caused by an UnresolvedAddressException.
+	 */
+	private static boolean isUnknownHost(IOException e) {
+		for (Throwable t = e; t != null; t = t.getCause()) {
+			if (t instanceof UnknownHostException || t instanceof UnresolvedAddressException) {
+				return true;
+			}
+		}
+		return false;
 	}
 
 	private String buildUrl(String documentID, String langCode) {
@@ -151,9 +164,9 @@ public class LingoTekService {
 
 	private Map<String, String> createHeaderParams() {
 
-		Map<String, String> headerParams = new HashMap<String, String>();
-		headerParams.put(HttpHeaders.ACCEPT, XLIFF_1_2_MIME_TYPE);
-		headerParams.put(HttpHeaders.AUTHORIZATION, API_KEY_BASE + lgTkApiKey);
+		Map<String, String> headerParams = new LinkedHashMap<String, String>();
+		headerParams.put("Accept", XLIFF_1_2_MIME_TYPE);
+		headerParams.put("Authorization", API_KEY_BASE + lgTkApiKey);
 		return headerParams;
 	}
 

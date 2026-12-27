@@ -1,43 +1,44 @@
 package com.vistatec.ocelot.plugins.lingotek;
 
 import java.io.IOException;
+import java.io.InputStream;
+import java.io.InterruptedIOException;
+import java.net.URI;
+import java.net.http.HttpClient;
+import java.net.http.HttpRequest;
+import java.net.http.HttpResponse;
+import java.time.Duration;
 import java.util.Map;
-import java.util.Map.Entry;
-
-import org.apache.http.HttpResponse;
-import org.apache.http.HttpStatus;
-import org.apache.http.client.HttpClient;
-import org.apache.http.client.methods.HttpGet;
-import org.apache.http.impl.client.HttpClients;
 
 /**
- * This class provides methods for sending HTTP request.
+ * Sends HTTP requests with the JDK's HTTP client. It uses the default proxy
+ * selector, so the standard proxy system properties apply, and follows
+ * redirects except from https to http.
  */
 public class HttpRequestService implements IHttpRequestService {
 
+	private static final Duration CONNECT_TIMEOUT = Duration.ofSeconds(30);
+
+	private final HttpClient client = HttpClient.newBuilder()
+			.connectTimeout(CONNECT_TIMEOUT)
+			.followRedirects(HttpClient.Redirect.NORMAL)
+			.build();
+
 	@Override
-	public HttpResponse executeGetRequest(String url,
-			Map<String, String> headerParams) throws IOException {
-
-		HttpClient client = HttpClients.createDefault();
-		HttpGet request = new HttpGet(url);
-		setHeader(request, headerParams);
-		HttpResponse response = client.execute(request);
-		return response;
-	}
-
-	private void setHeader(HttpGet request, Map<String, String> headerParams) {
-
+	public Response executeGetRequest(String url, Map<String, String> headerParams) throws IOException {
+		HttpRequest.Builder request = HttpRequest.newBuilder(URI.create(url)).GET();
 		if (headerParams != null) {
-			for (Entry<String, String> headerParam : headerParams.entrySet()) {
-				request.addHeader(headerParam.getKey(), headerParam.getValue());
-			}
+			headerParams.forEach(request::header);
+		}
+		try {
+			HttpResponse<InputStream> response = client.send(request.build(),
+					HttpResponse.BodyHandlers.ofInputStream());
+			return new Response(response.statusCode(), response.body());
+		} catch (InterruptedException e) {
+			Thread.currentThread().interrupt();
+			InterruptedIOException ioe = new InterruptedIOException("Interrupted while waiting for " + url);
+			ioe.initCause(e);
+			throw ioe;
 		}
 	}
-
-	@Override
-	public boolean isSuccessful(HttpResponse response) {
-		return response.getStatusLine().getStatusCode() == HttpStatus.SC_OK;
-	}
-
 }
