@@ -33,8 +33,9 @@ call someone might reasonably undo, and delete it once it has been revisited.
   config, where old-style plugins keep theirs. It was the simplest option, but it
   means two places to look.
 - **Plugins bundle their dependencies**, apart from the API, PF4J and slf4j. For
-  example, Azure ships its own jackson-databind (the jar is 6.6 MB). Plugins can't
-  share Ocelot's libraries, but they also can't break when Ocelot upgrades them.
+  example, Azure ships the Azure SDK with its own Jackson and Reactor (the jar
+  is 7.2 MB). Plugins can't share Ocelot's libraries, but they also can't break
+  when Ocelot upgrades them.
 - **Plugin settings are plain JSON** in `<profile>/plugin-data/<id>/settings.json`,
   including the Azure SAS token and the Lingotek API key. That's no worse than the
   old `ocelot_cfg.json` sections, but an OS keychain would be better for secrets.
@@ -70,6 +71,16 @@ call someone might reasonably undo, and delete it once it has been revisited.
   workflow rule, so it might belong in the Azure plugin, or behind a setting.
 - **Azure: a failed queue message is only logged**, and the user still sees
   "saved". That's the old behavior, kept as it was.
+- **Azure uses the current SDK (v12) over the JDK's HTTP client**, not Netty
+  (which would add about 25 MB). Calling the Storage REST API directly would
+  need no dependencies at all, if the jar size ever matters.
+- **Azure queue messages are still Base64-encoded**, as the old SDK (v8) did by
+  default; v12's default is plain text. Whatever reads the queue sees the same
+  messages.
+- **Azure blob names keep spaces.** The old code URL-encoded the file name
+  itself, so `my file.xlf` was stored as `my+file.xlf`. Now it's stored as
+  `my file.xlf`. The queue message carries only the file id, so this should
+  only show in the blob's name.
 
 ## Logging
 

@@ -1,147 +1,154 @@
 package com.vistatec.ocelot.plugins.azure;
 
-import java.io.File;
-import java.io.FileInputStream;
-import java.io.IOException;
-import java.net.URI;
-import java.net.URISyntaxException;
-import java.net.URLEncoder;
-
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
-import com.microsoft.azure.storage.StorageException;
-import com.microsoft.azure.storage.blob.CloudBlockBlob;
-import com.microsoft.azure.storage.queue.CloudQueue;
-import com.microsoft.azure.storage.queue.CloudQueueMessage;
+import com.azure.core.http.HttpClient;
+import com.azure.core.http.jdk.httpclient.JdkHttpClientBuilder;
+import com.azure.storage.blob.BlobClient;
+import com.azure.storage.blob.BlobClientBuilder;
+import com.azure.storage.blob.BlobUrlParts;
+import com.azure.storage.common.policy.RequestRetryOptions;
+import com.azure.storage.queue.QueueClient;
+import com.azure.storage.queue.QueueClientBuilder;
+import com.azure.storage.queue.QueueMessageEncoding;
+import com.azure.storage.queue.models.PeekedMessageItem;
 
 /**
- * @author KatiaI
+ * Blob and queue storage through the Azure SDK, authorized by a SAS token.
+ * Failures are logged and reported as {@code false}. The SAS token is never
+ * logged.
  *
+ * @author KatiaI
  */
 public class AzureStorageService implements StorageService {
 
+	/** The JDK's HTTP client, shared by every request. */
+	private static final HttpClient HTTP_CLIENT = new JdkHttpClientBuilder().build();
+
+	/**
+	 * How queue messages are encoded. The legacy SDK (v8) that Ocelot used
+	 * before Base64-encoded them by default, and the current one doesn't, so
+	 * this keeps messages the same for whatever reads the queue.
+	 */
+	static final QueueMessageEncoding MESSAGE_ENCODING = QueueMessageEncoding.BASE64;
+
 	private final Logger logger = LoggerFactory.getLogger(getClass());
 
-	private String sas, blobEndpoint, queueEndpoint;
+	private final String sas, blobEndpoint, queueEndpoint;
+
+	private final RequestRetryOptions retryOptions;
 
 	public AzureStorageService(String sas, String blobEndpoint, String queueEndpoint) {
+		this(sas, blobEndpoint, queueEndpoint, new RequestRetryOptions());
+	}
 
+	AzureStorageService(String sas, String blobEndpoint, String queueEndpoint, RequestRetryOptions retryOptions) {
 		this.sas = sas;
 		this.blobEndpoint = blobEndpoint;
 		this.queueEndpoint = queueEndpoint;
+		this.retryOptions = retryOptions;
 	}
 
-
 	/**
-	 * @param filePath
-	 *            the path of the file to be uploaded
-	 * @param fileId
-	 *            the fileId of the file to be uploaded
-	 * @return true if the file upload to Blob Storage is successful
+	 * Uploads a file as the blob {@code <prefix>/<fileId>/<fileName>} under the
+	 * blob endpoint (a container URL, possibly with a path in it), replacing
+	 * any blob of that name.
+	 *
+	 * @return true if the upload worked
 	 */
 	@Override
 	public boolean uploadFileToBlobStorage(String filePath, String prefix, String fileId, String fileName) {
-
-		boolean uploaded = false;
-		boolean canUpload = sas != null && blobEndpoint != null;
-
-		if (canUpload) {
-			try {
-				String urlEncodedFileName = URLEncoder.encode(fileName, "UTF-8");
-				String blobURIString = blobEndpoint + "/" + prefix + "/" + fileId + "/" + urlEncodedFileName + "?" + sas;
-				CloudBlockBlob blob = new CloudBlockBlob(new URI(blobURIString));
-				File xlfFile = new File(filePath);
-				try (FileInputStream in = new FileInputStream(xlfFile)) {
-					blob.upload(in, xlfFile.length());
-				}
-				logger.info("Uploading to blob: \n" + blobURIString);
-				uploaded = true;
-			} catch (StorageException e) {
-				logger.error("Azure Storage Service error.", e);
-			} catch (URISyntaxException e) {
-				logger.error("String is not parsable as a uri reference.", e);
-			} catch (IOException e) {
-				logger.error("File " + filePath + " could not be found.", e);
-			}
-		} else {
+		if (sas == null || blobEndpoint == null) {
 			logger.error("No configuration parameters to handle Storage task");
+			return false;
 		}
-
-		return uploaded;
-
+		String blobUrl = null;
+		try {
+			BlobClient blob = blobClient(prefix + "/" + fileId + "/" + fileName);
+			blobUrl = blob.getBlobUrl();
+			blob.uploadFromFile(filePath, true);
+			logger.info("Uploaded {} to {}", filePath, blobUrl);
+			return true;
+		} catch (RuntimeException e) {
+			logger.error("Couldn't upload {} to {}", filePath, blobUrl != null ? blobUrl : blobEndpoint, e);
+			return false;
+		}
 	}
 
 	/**
-	 * @param message
-	 *            the message to be sent to Azure Storage queue
-	 * @return true if sending of message to Azure Storage queue is successful
+	 * A client for a blob under the blob endpoint: a container URL, whose path
+	 * after the container (if any) is put before the name.
+	 */
+	BlobClient blobClient(String name) {
+		BlobUrlParts parts = BlobUrlParts.parse(blobEndpoint);
+		String base = parts.getBlobName();
+		String container = parts.setBlobName(null).toUrl().toString();
+		return new BlobClientBuilder()
+				.endpoint(container)
+				.blobName(base == null || base.isEmpty() ? name : base + "/" + name)
+				.sasToken(sas)
+				.httpClient(HTTP_CLIENT)
+				.retryOptions(retryOptions)
+				.buildClient();
+	}
+
+	/**
+	 * Adds a message to the queue, creating the queue if needed.
+	 *
+	 * @return true if the message was sent
 	 */
 	@Override
 	public boolean sendMessageToPostUploadQueue(String message) {
-
-		boolean messageSent = false;
-		boolean canSendMessage = sas != null && queueEndpoint != null;
-
-		if (canSendMessage) {
-			try {
-				logger.info("Sending message to queue:\n");
-				CloudQueue queue = getQueue();
-				CloudQueueMessage queueMessage = new CloudQueueMessage(message);
-				queue.addMessage(queueMessage);
-				messageSent = true;
-			} catch (StorageException e) {
-				logger.error("Azure Storage Service error.", e);
-			} catch (URISyntaxException e) {
-				logger.error("String is not parsable as a uri reference.", e);
-			}
-		} else {
+		if (sas == null || queueEndpoint == null) {
 			logger.error("No configuration parameters to handle Storage task");
+			return false;
 		}
-
-		return messageSent;
-
+		try {
+			QueueClient queue = queue();
+			queue.sendMessage(message);
+			logger.info("Sent a message to {}", queueEndpoint);
+			return true;
+		} catch (RuntimeException e) {
+			logger.error("Couldn't send a message to {}", queueEndpoint, e);
+			return false;
+		}
 	}
 
 	/**
+	 * Logs the first message in the queue, without removing it.
+	 *
 	 * @return true if no errors occur
 	 */
 	@Override
 	public boolean pickMessageFromPostUploadQueue() {
-
-		boolean messagePicked = false;
-		boolean canPickMessage = sas != null && queueEndpoint != null;
-
-		if (canPickMessage) {
-			CloudQueue queue;
-			try {
-				logger.info("Picking message from queue:\n");
-				queue = getQueue();
-				CloudQueueMessage peekedMessage = queue.peekMessage();
-				if (peekedMessage != null) {
-					logger.info(peekedMessage.getMessageContentAsString());
-				} else {
-					logger.info("no message found.");
-				}
-				messagePicked = true;
-			} catch (StorageException e) {
-				logger.error("Azure Storage Service error.", e);
-			} catch (URISyntaxException e) {
-				logger.error("String is not parsable as a uri reference.", e);
-			}
-		} else {
+		if (sas == null || queueEndpoint == null) {
 			logger.error("No configuration parameters to handle Storage task");
+			return false;
 		}
-
-		return messagePicked;
+		try {
+			PeekedMessageItem peeked = queue().peekMessage();
+			if (peeked != null) {
+				logger.info(peeked.getBody().toString());
+			} else {
+				logger.info("no message found.");
+			}
+			return true;
+		} catch (RuntimeException e) {
+			logger.error("Couldn't read a message from {}", queueEndpoint, e);
+			return false;
+		}
 	}
 
-	private CloudQueue getQueue() throws StorageException, URISyntaxException {
-		String queueUriString = queueEndpoint + "?" + sas;
-		CloudQueue queue = new CloudQueue(new URI(queueUriString));
-		 queue.createIfNotExists();
-		logger.info(queueUriString);
+	private QueueClient queue() {
+		QueueClient queue = new QueueClientBuilder()
+				.endpoint(queueEndpoint)
+				.sasToken(sas)
+				.messageEncoding(MESSAGE_ENCODING)
+				.httpClient(HTTP_CLIENT)
+				.retryOptions(retryOptions)
+				.buildClient();
+		queue.createIfNotExists();
 		return queue;
 	}
-
 }
