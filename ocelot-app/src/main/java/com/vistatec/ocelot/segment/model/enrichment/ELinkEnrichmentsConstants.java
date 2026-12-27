@@ -16,10 +16,8 @@ import javax.imageio.ImageIO;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
-import org.apache.jena.rdf.model.Model;
-import org.apache.jena.rdf.model.NodeIterator;
-import org.apache.jena.rdf.model.RDFNode;
-import org.apache.jena.rdf.model.Resource;
+import com.vistatec.ocelot.jsonld.RdfGraph;
+import com.vistatec.ocelot.jsonld.Triple;
 
 /**
  * This class provides constants and static methods for managing the link
@@ -146,152 +144,104 @@ public abstract class ELinkEnrichmentsConstants {
 	}
 
 	/**
-	 * Fills a link enrichment with properties retrieved by the triples model.
+	 * Fills in a link enrichment from the triples about its entity.
 	 * 
 	 * @param linkEnrichment
-	 *            the link enrichment to be filled.
+	 *            the link enrichment, whose language picks among literals
 	 * @param linkModel
-	 *            the link triples model.
+	 *            the triples read from the unit's {@code ex:json-ld} block
 	 * @param entityURL
-	 *            the entity URL.
+	 *            the entity
 	 */
 	public static void fillLinkEnrichment(LinkEnrichment linkEnrichment,
-	        Model linkModel, String entityURL ) {
-
-		Resource entityRes = linkModel.createResource(entityURL);
-		NodeIterator nameNodeIt = linkModel
-		        .listObjectsOfProperty(
-		                entityRes,
-		                linkModel
-		                        .createProperty(ELinkEnrichmentsConstants.ENTITY_NAME_PROP));
+	        RdfGraph linkModel, String entityURL) {
+		String language = linkEnrichment.getLanguage();
 		linkEnrichment.setReferenceEntity(entityURL);
-		RDFNode currNode = null;
-		while(nameNodeIt.hasNext() && linkEnrichment.getEntityName() == null){
-			currNode = nameNodeIt.next();
-			if(checkLanguage(currNode, linkEnrichment.getLanguage())){
-				linkEnrichment.setEntityName(currNode.asLiteral().getString(), ENTITY_NAME_PROP);
-			}
-		}
-		if(linkEnrichment.getEntityName() == null){
+		List<Triple> used = new ArrayList<Triple>();
+
+		String name = firstInLanguage(linkModel, entityURL, ENTITY_NAME_PROP, language, used);
+		if (name != null) {
+			linkEnrichment.setEntityName(name, ENTITY_NAME_PROP);
+		} else {
 			int index = entityURL.lastIndexOf("/");
 			linkEnrichment.setEntityName(entityURL.substring(index + 1)
-			        .replaceAll("_", " "),
-			        ELinkEnrichmentsConstants.ENTITY_NAME_PROP);
+			        .replaceAll("_", " "), ENTITY_NAME_PROP);
 		}
-		
-		NodeIterator shortDescrNodeIt = linkModel
-		        .listObjectsOfProperty(
-		                entityRes,
-		                linkModel
-		                        .createProperty(ELinkEnrichmentsConstants.SHORT_DESCR_PROP));
-		while(shortDescrNodeIt.hasNext() && linkEnrichment.getShortDescription() == null){
-		
-			currNode = shortDescrNodeIt.next();
-			if(checkLanguage(currNode, linkEnrichment.getLanguage())){
-				linkEnrichment.setShortDescription(currNode.asLiteral().getString(), SHORT_DESCR_PROP);
-			}
+		String shortDescr = firstInLanguage(linkModel, entityURL, SHORT_DESCR_PROP, language, used);
+		if (shortDescr != null) {
+			linkEnrichment.setShortDescription(shortDescr, SHORT_DESCR_PROP);
 		}
-		
-		NodeIterator longDescrNodeIt = linkModel
-		        .listObjectsOfProperty(
-		                entityRes,
-		                linkModel
-		                        .createProperty(ELinkEnrichmentsConstants.LONG_DESCR_PROP));
-		
-		while(longDescrNodeIt.hasNext() && linkEnrichment.getLongDescription() == null){
-			currNode = longDescrNodeIt.next();
-			if(checkLanguage(currNode, linkEnrichment.getLanguage())){
-				linkEnrichment.setLongDescription(currNode.asLiteral().getString(), LONG_DESCR_PROP);
-			}
+		String longDescr = firstInLanguage(linkModel, entityURL, LONG_DESCR_PROP, language, used);
+		if (longDescr != null) {
+			linkEnrichment.setLongDescription(longDescr, LONG_DESCR_PROP);
 		}
 
-		NodeIterator imageNodeIt = linkModel
-		        .listObjectsOfProperty(
-		                entityRes,
-		                linkModel
-		                        .createProperty(ELinkEnrichmentsConstants.SMALL_IMAGE_PROP));
-		// Only record the image URLs here; LinkEnrichment.getImage() downloads
-		// the image on first use. Parsing must not do network I/O.
-		String smallImageURL = imageNodeIt.hasNext() ? nodeToString(imageNodeIt.next()) : null;
-		imageNodeIt = linkModel.listObjectsOfProperty(entityRes,
-		        linkModel.createProperty(ELinkEnrichmentsConstants.IMAGE_PROP));
-		String fullImageURL = imageNodeIt.hasNext() ? nodeToString(imageNodeIt.next()) : null;
+		List<Triple> smallImages = linkModel.find(entityURL, SMALL_IMAGE_PROP, null);
+		List<Triple> fullImages = linkModel.find(entityURL, IMAGE_PROP, null);
+		String smallImageURL = smallImages.isEmpty() ? null : smallImages.get(0).object().value();
+		String fullImageURL = fullImages.isEmpty() ? null : fullImages.get(0).object().value();
 		if (smallImageURL != null) {
-			linkEnrichment.setImageURL(smallImageURL, ELinkEnrichmentsConstants.SMALL_IMAGE_PROP);
-			linkEnrichment.setFallbackImageURL(fullImageURL, ELinkEnrichmentsConstants.IMAGE_PROP);
+			used.add(smallImages.get(0));
+		}
+		if (fullImageURL != null) {
+			used.add(fullImages.get(0));
+		}
+		if (smallImageURL != null) {
+			linkEnrichment.setImageURL(smallImageURL, SMALL_IMAGE_PROP);
+			linkEnrichment.setFallbackImageURL(fullImageURL, IMAGE_PROP);
 		} else if (fullImageURL != null) {
-			linkEnrichment.setImageURL(fullImageURL, ELinkEnrichmentsConstants.IMAGE_PROP);
+			linkEnrichment.setImageURL(fullImageURL, IMAGE_PROP);
 		}
-		NodeIterator wikiNodeIt = linkModel
-		        .listObjectsOfProperty(
-		                entityRes,
-		                linkModel
-		                        .createProperty(ELinkEnrichmentsConstants.WIKI_LINK_PROP));
-		
-		while(wikiNodeIt.hasNext() && linkEnrichment.getWikiPage() == null){
-			
-			RDFNode wikiNode = wikiNodeIt.next();
-			if(wikiNode.isResource()){
-				linkEnrichment.setWikiPage(wikiNode.asResource().getURI(), WIKI_LINK_PROP);
-			} else if (checkLanguage(wikiNode, linkEnrichment.getLanguage())){
-				linkEnrichment.setWikiPage(wikiNode.asLiteral().getString(), WIKI_LINK_PROP);
-			}
+
+		String wikiPage = firstInLanguage(linkModel, entityURL, WIKI_LINK_PROP, language, used);
+		if (wikiPage != null) {
+			linkEnrichment.setWikiPage(wikiPage, WIKI_LINK_PROP);
 		}
-		NodeIterator homePageNodeIt = linkModel
-		        .listObjectsOfProperty(
-		                entityRes,
-		                linkModel
-		                        .createProperty(ELinkEnrichmentsConstants.HOMEPAGE_LINK_PROP));
-		
-		while(homePageNodeIt.hasNext() && linkEnrichment.getHomePage() == null){
-			RDFNode homePageNode = homePageNodeIt.next();
-			if(homePageNode.isResource()){
-				linkEnrichment.setHomePage(homePageNode.asResource().getURI(), HOMEPAGE_LINK_PROP);
-			} else if(checkLanguage(homePageNode, linkEnrichment.getLanguage())){
-				linkEnrichment.setHomePage(homePageNode.asLiteral().getString(), HOMEPAGE_LINK_PROP);
-			}
+		String homePage = firstInLanguage(linkModel, entityURL, HOMEPAGE_LINK_PROP, language, used);
+		if (homePage != null) {
+			linkEnrichment.setHomePage(homePage, HOMEPAGE_LINK_PROP);
 		}
-		
-		NodeIterator seeAlsoNodeIt = linkModel.listObjectsOfProperty(linkModel
-				.createProperty(SEE_ALSO_PROP));
-		
+
+		// Any subject's external links, as before (not only the entity's).
 		List<String> seeAlsoLinks = new ArrayList<String>();
 		List<String> existingLinks = linkEnrichment.getLinks();
-		while(seeAlsoNodeIt.hasNext()){
-			
-			String link = seeAlsoNodeIt.next().asResource().getURI();
-			if(!existingLinks.contains(link)){
-				seeAlsoLinks.add(link);
+		for (Triple seeAlso : linkModel.find(null, SEE_ALSO_PROP, null)) {
+			Triple.Node node = seeAlso.object();
+			if (node.isIri() && !existingLinks.contains(node.value())
+			        && !seeAlsoLinks.contains(node.value())) {
+				seeAlsoLinks.add(node.value());
+				used.add(seeAlso);
 			}
 		}
 		linkEnrichment.setSeeAlsoLinks(seeAlsoLinks, SEE_ALSO_PROP);
-		
-		NodeIterator infoNodeIt = null;
+
 		List<LinkInfoData> enrichmentInfo = new ArrayList<LinkInfoData>();
-		for (LinkInfoData infoProp : ELinkEnrichmentsConstants
-		        .getInfoProperties()) {
-			infoNodeIt = linkModel.listObjectsOfProperty(entityRes,
-			        linkModel.createProperty(infoProp.getPropName()));
-			while (infoNodeIt.hasNext() && infoProp.getValue() == null) {
-				RDFNode node = infoNodeIt.next();
-				System.out.println("Property name: " + infoProp.getPropName());
-				if (node.isLiteral()) {
-					if(checkLanguage(node, linkEnrichment.getLanguage())){
-						infoProp.setValue(node.asLiteral().getString());
-						enrichmentInfo.add(infoProp);
-					}
-				} else {
-					infoProp.setValue(node.asResource().getURI());
-					enrichmentInfo.add(infoProp);
-				}
+		for (LinkInfoData infoProp : getInfoProperties()) {
+			String value = firstInLanguage(linkModel, entityURL, infoProp.getPropName(), language, used);
+			if (value != null) {
+				infoProp.setValue(value);
+				enrichmentInfo.add(infoProp);
 			}
 		}
 		linkEnrichment.setInfoList(enrichmentInfo);
+		linkEnrichment.setSourceTriples(used);
 	}
-	
-	private static boolean checkLanguage(RDFNode node, String language ){
-		
-		return node.asLiteral().getLanguage().equals(language) || node.asLiteral().getLanguage().equals("");
+
+	/**
+	 * The value of the first IRI, or literal in the given language or with no
+	 * language, for a property of the entity. Adds the triple to {@code used}.
+	 */
+	private static String firstInLanguage(RdfGraph graph, String entity, String property,
+	        String language, List<Triple> used) {
+		for (Triple triple : graph.find(entity, property, null)) {
+			Triple.Node node = triple.object();
+			if (node.isIri() || !node.hasLanguage()
+			        || node.language().equalsIgnoreCase(language)) {
+				used.add(triple);
+				return node.value();
+			}
+		}
+		return null;
 	}
 
 	/**
@@ -302,10 +252,6 @@ public abstract class ELinkEnrichmentsConstants {
 	 *            the image URL
 	 * @return the image
 	 */
-	private static String nodeToString(RDFNode node) {
-		return node.isResource() ? node.asResource().getURI() : node.asLiteral().getString();
-	}
-
 	public static Image downloadImage(String imagUrl) {
 
 		Image image = null;

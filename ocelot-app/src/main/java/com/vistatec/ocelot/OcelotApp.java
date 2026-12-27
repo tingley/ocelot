@@ -220,7 +220,9 @@ public class OcelotApp implements OcelotEventQueueListener {
         File tmpFile = tmpPath.toFile();
         xliffService.saveTime(reviewTime.secondsToSave());
         xliffService.save(openXliffFile, tmpFile);
-        if(pluginManager.isFremePluginEnabled()){
+        // Not only when a FREME plugin is enabled: the parser takes enrichment
+        // markup out of the segments, so without this a save would drop it.
+        if (XliffFremeAnnotationWriter.hasEnrichments(segmentService)) {
 	        try {
 				XliffFremeAnnotationWriter annotationWriter = new XliffFremeAnnotationWriter(
 				        openXliffFile.getSrcLocale().toString(), openXliffFile

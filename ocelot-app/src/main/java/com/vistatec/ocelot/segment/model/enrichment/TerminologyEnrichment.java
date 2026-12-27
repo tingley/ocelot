@@ -5,7 +5,7 @@ import java.util.Arrays;
 import java.util.Collections;
 import java.util.List;
 
-import org.apache.jena.rdf.model.Statement;
+import com.vistatec.ocelot.jsonld.Triple;
 
 /**
  * The terminology enrichment class.
@@ -28,7 +28,7 @@ public class TerminologyEnrichment extends Enrichment {
 	private String termInfoRef;
 
 	/** The term triples. */
-	private List<Statement> termTriples;
+	private List<Triple> termTriples;
 
 	/** The sense. */
 	private String sense;
@@ -126,7 +126,7 @@ public class TerminologyEnrichment extends Enrichment {
 	 */
 	public TerminologyEnrichment(String nifOffsetString, List<String> sourceTerm,
 	        List<String> targetTerm, String sense, String defintion,
-	        List<Statement> termTriples, String termInfoRef) {
+	        List<Triple> termTriples, String termInfoRef) {
 
 		super(Enrichment.TERMINOLOGY_TYPE, nifOffsetString);
 		setSourceTermList(sourceTerm);
@@ -324,7 +324,7 @@ public class TerminologyEnrichment extends Enrichment {
 	 * @param termTriples
 	 *            the term triples list.
 	 */
-	public void setTermTriples(List<Statement> termTriples) {
+	public void setTermTriples(List<Triple> termTriples) {
 		this.termTriples = termTriples;
 	}
 
@@ -333,7 +333,7 @@ public class TerminologyEnrichment extends Enrichment {
 	 * 
 	 * @return the term triples list.
 	 */
-	public List<Statement> getTermTriples() {
+	public List<Triple> getTermTriples() {
 		return termTriples;
 	}
 

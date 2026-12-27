@@ -83,13 +83,19 @@ spellcheck (LanguageTool), LQI grids, and a jar-based plugin system.
   branches. Several types are "first one wins" (`iterator().next()`).
   `QualityPlugin` and `FremePlugin` are special-cased. Classes that fail to link
   (bundled optional deps) are skipped.
-- **FREME / Jena**: Apache Jena is used for FREME linked-data enrichment, *and*
-  it is part of core XLIFF I/O. `xliff/freme/EnrichmentConverter*` parses the
-  `ex:json-ld` blobs in XLIFF on every open, and `XliffFremeAnnotationWriter`
-  rewrites them on save (only when a FREME plugin is enabled). Jena types leak into
-  `BaseSegmentVariant` (`tripleModel`), `LinkEnrichment`, `TerminologyEnrichment`
-  and the `FremePlugin` interface. Enrichments map to ITS Text Analysis /
-  Terminology metadata (`its/model/*MetaData`).
+- **Enrichments / JSON-LD**: XLIFF files can carry linked-data enrichments
+  (entities, terms, links): inline ITS markup plus an `<ex:json-ld>` block per
+  unit. Core reads and writes them without Jena, via `jsonld/` (a Jackson-based
+  reader/writer for the JSON-LD subset used, and a `Triple` record).
+  `xliff/freme/EnrichmentConverter*` builds `Enrichment`s on open and takes their
+  inline markup *out of the segment content*; `XliffFremeAnnotationWriter` puts
+  it back on save, re-parsing the saved file with DOM. It must run whenever a
+  document has enrichments, or a save drops the markup. Links and terms keep the
+  triples they were read from, so a save writes them back unchanged. Enrichments
+  map to ITS Text Analysis / Terminology metadata (`its/model/*MetaData`).
+  Jena is still used by the old FREME plugin type (`FremePlugin`, which returns
+  a Jena `Model`, `FremePluginManager`, `BaseSegmentVariant.tripleModel`) and by
+  a few tests that cross-check `jsonld/` against it.
 - **Review time** is a core feature (`timer/`), off by default (View > Track
   Review Time, `trackReviewTime` in `ocelot_cfg.json`). It is stored in the
   XLIFF 1.2 header as `<count-group name="review_time">` (in seconds), read back

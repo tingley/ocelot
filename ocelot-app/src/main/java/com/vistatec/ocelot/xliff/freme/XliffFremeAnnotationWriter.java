@@ -2,9 +2,6 @@ package com.vistatec.ocelot.xliff.freme;
 
 import java.io.File;
 import java.io.IOException;
-import java.io.OutputStreamWriter;
-import java.io.StringReader;
-import java.io.StringWriter;
 import java.io.Writer;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
@@ -38,14 +35,14 @@ import org.w3c.dom.NodeList;
 import org.w3c.dom.Text;
 import org.xml.sax.SAXException;
 
-import org.apache.jena.rdf.model.Model;
-import org.apache.jena.rdf.model.ModelFactory;
-import org.apache.jena.rdf.model.Property;
-import org.apache.jena.rdf.model.Resource;
+import com.vistatec.ocelot.jsonld.JsonLdException;
+import com.vistatec.ocelot.jsonld.RdfGraph;
+
 import com.vistatec.ocelot.segment.model.BaseSegmentVariant;
 import com.vistatec.ocelot.segment.model.CodeAtom;
 import com.vistatec.ocelot.segment.model.OcelotSegment;
 import com.vistatec.ocelot.segment.model.SegmentAtom;
+import com.vistatec.ocelot.segment.model.SegmentVariant;
 import com.vistatec.ocelot.segment.model.enrichment.Enrichment;
 import com.vistatec.ocelot.segment.model.enrichment.EntityEnrichment;
 import com.vistatec.ocelot.segment.model.enrichment.LinkEnrichment;
@@ -101,6 +98,25 @@ public class XliffFremeAnnotationWriter {
 	 * @throws Exception
 	 *             If an error occurs while parsing the file
 	 */
+	/**
+	 * Whether any segment has enrichments. The parser takes their inline markup
+	 * out of the segment content, so a document with enrichments loses it on
+	 * save unless {@link #saveAnnotations} writes it back.
+	 */
+	public static boolean hasEnrichments(SegmentService segService) {
+		for (int i = 0; i < segService.getNumSegments(); i++) {
+			OcelotSegment segment = segService.getSegment(i);
+			for (SegmentVariant variant : new SegmentVariant[] { segment.getSource(), segment.getTarget() }) {
+				if (variant instanceof BaseSegmentVariant
+				        && ((BaseSegmentVariant) variant).getEnirchments() != null
+				        && !((BaseSegmentVariant) variant).getEnirchments().isEmpty()) {
+					return true;
+				}
+			}
+		}
+		return false;
+	}
+
 	public void saveAnnotations(final File xliffFile, SegmentService segService)
 	        throws Exception {
 
@@ -690,18 +706,15 @@ public class XliffFremeAnnotationWriter {
 	        Element variantElement, List<Enrichment> tripleEnrichments,
 	        String language, String segmentId) {
 
-		Model tripleModel = ModelFactory.createDefaultModel();
+		RdfGraph tripleModel = new RdfGraph();
 		Set<TermEnrichmentWrapper> allTermEnrichmentsWrap = new HashSet<TermEnrichmentWrapper>();
 		Set<TerminologyEnrichment> allTermEnrichments = new HashSet<TerminologyEnrichment>();
 		if (tripleEnrichments != null) {
 			for (Enrichment enrich : tripleEnrichments) {
 				if (enrich.getType().equals(Enrichment.LINK_TYPE)) {
-					Model linkModel = ((LinkEnrichment) enrich)
-					        .getPropertiesModel();
-					if (linkModel != null) {
-						if (!enrich.isDisabled()) {
-							tripleModel.add(linkModel);
-						}
+					if (!enrich.isDisabled()) {
+						tripleModel.addAll(((LinkEnrichment) enrich)
+						        .getPropertyTriples());
 					}
 				} else if (enrich.getType().equals(Enrichment.TERMINOLOGY_TYPE)) {
 					allTermEnrichmentsWrap.add(new TermEnrichmentWrapper(
@@ -709,7 +722,7 @@ public class XliffFremeAnnotationWriter {
 					allTermEnrichments.add((TerminologyEnrichment) enrich);
 					if (((TerminologyEnrichment) enrich).getTermTriples() != null) {
 						if (!enrich.isDisabled()) {
-							tripleModel.add(((TerminologyEnrichment) enrich)
+							tripleModel.addAll(((TerminologyEnrichment) enrich)
 							        .getTermTriples());
 						}
 					}
@@ -724,22 +737,19 @@ public class XliffFremeAnnotationWriter {
 //				Node extraNode = extraNodeList.item(0);
 			if(extraNode != null){
 				Text modelText = (Text) extraNode.getFirstChild();
-				Model existingModel = ModelFactory.createDefaultModel();
-				StringReader reader = new StringReader(modelText.getData());
-				existingModel.read(reader, "",
-				        EnrichmentAnnotationsConstants.JSON_LD_FORMAT);
-				tripleModel.add(existingModel);
-				StringWriter writer = new StringWriter();
-				tripleModel.write(writer,
-				        EnrichmentAnnotationsConstants.JSON_LD_FORMAT);
-				modelText.setData(writer.toString().replace("\r", " ")
-				        .replace("\n", " "));
+				RdfGraph merged;
+				try {
+					merged = RdfGraph.parse(modelText.getData());
+				} catch (JsonLdException e) {
+					// Don't replace linked data we couldn't read with a partial copy.
+					logger.warn("Leaving linked data that can't be read as it is: "
+					        + e.getMessage());
+					return;
+				}
+				merged.addAll(tripleModel.triples());
+				modelText.setData(merged.toJsonLd());
 			} else {
-				StringWriter writer = new StringWriter();
-				tripleModel.write(writer,
-				        EnrichmentAnnotationsConstants.JSON_LD_FORMAT);
-				Text propTextNode = document.createTextNode(writer.toString()
-				        .replace("\r", " ").replace("\n", " "));
+				Text propTextNode = document.createTextNode(tripleModel.toJsonLd());
 				Element tripleNode = document
 				        .createElement(EnrichmentAnnotationsConstants.JSON_TAG_NAME);
 				tripleNode.setAttribute(
@@ -794,22 +804,6 @@ public class XliffFremeAnnotationWriter {
 				removeAnnotationNode(variantElement, currTerm.getEnrichment());
 			}
 		}
-	}
-	
-	public static void main(String[] args) {
-		
-		Model model = ModelFactory.createDefaultModel();
-		model.setNsPrefix("xsd", "http://www.w3.org/2001/XMLSchema#");
-		model.setNsPrefix("itsrdf", "http://www.w3.org/2005/11/its/rdf#");
-		model.setNsPrefix("nif", "http://persistence.uni-leipzig.org/nlp2rdf/ontologies/nif-core#");
-		Resource res = model.createResource("http://freme-project.eu/#char=0,42");
-		Property prop = model.createProperty("http://persistence.uni-leipzig.org/nlp2rdf/ontologies/nif-core#", "isString");
-		model.add(res, prop, "Welcome to Berlin, the capital of Germany!", "en");
-		model.add(res, prop, "Benvenuti a Berlino, la capitale della Germania!", "it");
-		
-		model.write(new OutputStreamWriter(System.out), "JSON-LD", "");
-		
-		
 	}
 }
 

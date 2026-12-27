@@ -1,20 +1,15 @@
 package com.vistatec.ocelot.xliff.freme;
 
-import java.io.StringReader;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Set;
 
 import org.slf4j.Logger;
 
-import org.apache.jena.rdf.model.Model;
-import org.apache.jena.rdf.model.ModelFactory;
-import org.apache.jena.rdf.model.RDFNode;
-import org.apache.jena.rdf.model.ResIterator;
-import org.apache.jena.rdf.model.Resource;
-import org.apache.jena.rdf.model.Statement;
-import org.apache.jena.rdf.model.StmtIterator;
 import com.vistatec.ocelot.its.model.EnrichmentMetaData;
+import com.vistatec.ocelot.jsonld.JsonLdException;
+import com.vistatec.ocelot.jsonld.RdfGraph;
+import com.vistatec.ocelot.jsonld.Triple;
 import com.vistatec.ocelot.its.model.TerminologyMetaData;
 import com.vistatec.ocelot.its.model.TextAnalysisMetaData;
 import com.vistatec.ocelot.segment.model.BaseSegmentVariant;
@@ -72,81 +67,62 @@ public abstract class EnrichmentConverter {
 	protected List<Enrichment> retrieveTriplesEnrichments(String jsonString,
 	        List<Enrichment> enrichments, String language) {
 		List<Enrichment> triplesEnrichments = new ArrayList<Enrichment>();
-		Model tripleModel = ModelFactory.createDefaultModel();
-		tripleModel.read(new StringReader(jsonString), null,
-		        EnrichmentAnnotationsConstants.JSON_LD_FORMAT);
-		ResIterator resourcesIt = tripleModel.listSubjects();
-		if (resourcesIt != null) {
-			Resource currRes = null;
-			while (resourcesIt.hasNext()) {
-				currRes = resourcesIt.next();
-				// check if an enrichment (entity of terminology exists for the
-				// current resource
-				Enrichment enrichment = findEnrichmentForURI(enrichments,
-				        currRes.getURI());
-				if (enrichment != null) {
-					// The resource is related to an entity enrichment --> then
-					// the triples represent a Link enrichment
-					if (enrichment.getType().equals(Enrichment.ENTITY_TYPE)) {
-						LinkEnrichment link = new LinkEnrichment(
-						        enrichment.getOffsetStartIdx(),
-						        enrichment.getOffsetEndIdx(), language);
-						ELinkEnrichmentsConstants.fillLinkEnrichment(link,
-						        tripleModel, currRes.getURI());
-						triplesEnrichments.add(link);
-						// The resource is related to a terminology enrichment
-						// --> then the triples represent sources, targets and
-						// senses for this terminology enrichment.
-					} else if (enrichment.getType().equals(
-					        Enrichment.TERMINOLOGY_TYPE)) {
-						triplesEnrichments.addAll(buildTerminologyEnrichments(
-						        tripleModel, currRes.getURI(),
-						        enrichment.getOffsetStartIdx(),
-						        enrichment.getOffsetEndIdx()));
-						enrichments.remove(enrichment);
-					}
+		RdfGraph tripleModel;
+		try {
+			tripleModel = RdfGraph.parse(jsonString);
+		} catch (JsonLdException e) {
+			// Keep the inline enrichments; only the linked-data details are lost.
+			// The block itself is left as it is on save.
+			logger.warn("Ignoring linked data that can't be read: " + e.getMessage());
+			return triplesEnrichments;
+		}
+		for (String subject : tripleModel.subjects()) {
+			Enrichment enrichment = findEnrichmentForURI(enrichments, subject);
+			if (enrichment != null) {
+				if (enrichment.getType().equals(Enrichment.ENTITY_TYPE)) {
+					LinkEnrichment link = new LinkEnrichment(
+					        enrichment.getOffsetStartIdx(),
+					        enrichment.getOffsetEndIdx(), language);
+					ELinkEnrichmentsConstants.fillLinkEnrichment(link,
+					        tripleModel, subject);
+					triplesEnrichments.add(link);
+				} else if (enrichment.getType().equals(
+				        Enrichment.TERMINOLOGY_TYPE)) {
+					triplesEnrichments.addAll(buildTerminologyEnrichments(
+					        tripleModel, subject,
+					        enrichment.getOffsetStartIdx(),
+					        enrichment.getOffsetEndIdx()));
+					enrichments.remove(enrichment);
 				}
-
 			}
 		}
 		return triplesEnrichments;
 	}
 
+	private static final String TBX_DEFINITION = "http://tbx2rdf.lider-project.eu/tbx#definition";
+	private static final String RDFS_COMMENT = "http://www.w3.org/2000/01/rdf-schema#comment";
+	private static final String ONTOLEX_REFERENCE = "http://www.w3.org/ns/lemon/ontolex#reference";
+	private static final String ONTOLEX_WRITTEN_REP = "http://www.w3.org/ns/lemon/ontolex#writtenRep";
+
 	/**
-	 * Builds all the terminology enrichments represented by the triples model.
-	 * 
-	 * @param tripleModel
-	 *            the triples model.
-	 * @param termResURI
-	 *            the terminology resource URI
-	 * @param offsetStartIdx
-	 *            the terminology enrichment offset start index
-	 * @param offsetEndIdx
-	 *            the terminology enrichment offset end index
-	 * @return the list of terminology enrichments.
+	 * Builds one terminology enrichment per entry the term points to, keeping
+	 * the triples it was built from so they can be written back on save.
 	 */
-	private List<Enrichment> buildTerminologyEnrichments(Model tripleModel,
+	private List<Enrichment> buildTerminologyEnrichments(RdfGraph tripleModel,
 	        String termResURI, int offsetStartIdx, int offsetEndIdx) {
 
 		List<Enrichment> termEnrichments = new ArrayList<Enrichment>();
-
-		Resource mainRes = tripleModel.createResource(termResURI);
-		StmtIterator mainStmtIt = tripleModel.listStatements(mainRes, null,
-		        (RDFNode) null);
-		List<Statement> tripleStmts = null;
-		TerminologyEnrichment termEnrich = null;
-		while (mainStmtIt.hasNext()) {
-			Statement mainStmt = mainStmtIt.next();
-			tripleStmts = new ArrayList<Statement>();
+		for (Triple mainStmt : tripleModel.find(termResURI, null, null)) {
+			List<Triple> tripleStmts = new ArrayList<Triple>();
 			tripleStmts.add(mainStmt);
-			String sense = findSense(tripleModel, mainStmt, tripleStmts);
-			String definition = findDefinition(tripleModel, mainStmt, tripleStmts);
+			String sense = findLiteral(tripleModel, mainStmt, RDFS_COMMENT, tripleStmts);
+			String definition = findLiteral(tripleModel, mainStmt, TBX_DEFINITION, tripleStmts);
 			List<String> sourceList = new ArrayList<String>();
 			List<String> targetList = new ArrayList<String>();
 			findSourceAndTarget(tripleModel, mainStmt,
 			        tripleStmts, sourceList, targetList);
 			if (!sourceList.isEmpty()) {
-				termEnrich = new TerminologyEnrichment();
+				TerminologyEnrichment termEnrich = new TerminologyEnrichment();
 				termEnrich.setSourceTermList(sourceList);
 				termEnrich.setTargetTermList(targetList);
 				termEnrich.setSense(sense);
@@ -161,22 +137,20 @@ public abstract class EnrichmentConverter {
 		return termEnrichments;
 	}
 
-	private String findDefinition(Model tripleModel, Statement mainTermStmt,
-            List<Statement> tripleStmts) {
-		
-		String definition = null;
-		StmtIterator definitionStmtIt = tripleModel.listStatements(mainTermStmt
-		        .getObject().asResource(), tripleModel.createProperty(
-		        		"http://tbx2rdf.lider-project.eu/tbx#", "definition"),
-		        (RDFNode) null);
-		Statement definitionStmt = null;
-		if (definitionStmtIt != null && definitionStmtIt.hasNext()) {
-			definitionStmt = definitionStmtIt.next();
-			definition = definitionStmt.getObject().asLiteral().getString();
-			tripleStmts.add(definitionStmt);
+	/** The first literal value of a property of the entry a term statement points to. */
+	private String findLiteral(RdfGraph tripleModel, Triple mainTermStmt,
+	        String property, List<Triple> tripleStmts) {
+		if (!mainTermStmt.object().isIri()) {
+			return null;
 		}
-		return definition;
-    }
+		for (Triple stmt : tripleModel.find(mainTermStmt.object().value(), property, null)) {
+			if (stmt.object().isLiteral()) {
+				tripleStmts.add(stmt);
+				return stmt.object().value();
+			}
+		}
+		return null;
+	}
 
 	/**
 	 * Finds the enrichment related to the URI passed as parameter. It could be
@@ -216,49 +190,12 @@ public abstract class EnrichmentConverter {
 	}
 
 	/**
-	 * Finds the sense for the current terminology triple.
-	 * 
-	 * @param tripleModel
-	 *            the triples model
-	 * @param mainTermStmt
-	 *            the terminology triple
-	 * @param tripleStmts
-	 *            the list of triples statements related to this terminology
-	 *            enrichment
-	 * @return the sense if it exists; <code>null</code> otherwise
+	 * Finds the source and target terms for an entry: the written forms of the
+	 * senses that refer to it, sorted by language.
 	 */
-	private String findSense(Model tripleModel, Statement mainTermStmt,
-	        List<Statement> tripleStmts) {
-
-		String sense = null;
-		StmtIterator senseStmtIt = tripleModel.listStatements(mainTermStmt
-		        .getObject().asResource(), tripleModel.createProperty(
-		        "http://www.w3.org/2000/01/rdf-schema#", "comment"),
-		        (RDFNode) null);
-		Statement senseStmt = null;
-		if (senseStmtIt != null && senseStmtIt.hasNext()) {
-			senseStmt = senseStmtIt.next();
-			sense = senseStmt.getObject().asLiteral().getString();
-			tripleStmts.add(senseStmt);
-		}
-		return sense;
-
-	}
-
-	/**
-	 * Finds source and target for the current terminology triple.
-	 * 
-	 * @param tripleModel
-	 *            the triples model.
-	 * @param mainTermStmt
-	 *            the terminology main statement.
-	 * @param tripleStmts
-	 *            the list of triples realted to this terminology enrichment.
-	 * @return an array of strings containing the source at the first index and
-	 *         the target at the second index.
-	 */
-	protected void  findSourceAndTarget(Model tripleModel,
-	        Statement mainTermStmt, List<Statement> tripleStmts, List<String> sourceList, List<String> targetList) {
+	protected void findSourceAndTarget(RdfGraph tripleModel,
+	        Triple mainTermStmt, List<Triple> tripleStmts, List<String> sourceList,
+	        List<String> targetList) {
 
 		String sourceLanguage = sourceLang;
 		if (sourceLang.contains("-")) {
@@ -268,33 +205,19 @@ public abstract class EnrichmentConverter {
 		if (targetLang.contains("-")) {
 			targetLanguage = targetLang.substring(0, targetLang.indexOf("-"));
 		}
-		StmtIterator referenceStmtIt = tripleModel.listStatements(null,
-		        tripleModel.createProperty(
-		                "http://www.w3.org/ns/lemon/ontolex#", "reference"),
-		        mainTermStmt.getObject());
-		if (referenceStmtIt != null) {
-			Statement referenceStmt = null;
-			while (referenceStmtIt.hasNext()) {
-				referenceStmt = referenceStmtIt.next();
-				tripleStmts.add(referenceStmt);
-				String sourceURI = referenceStmt.getSubject().getURI()
-				        .replace("#Sense", "#CanonicalForm");
-				StmtIterator termIt = tripleModel.listStatements(tripleModel
-				        .createResource(sourceURI), tripleModel.createProperty(
-				        "http://www.w3.org/ns/lemon/ontolex#", "writtenRep"),
-				        (RDFNode) null);
-				if (termIt != null && termIt.hasNext()) {
-					Statement sourcTgtStmt = termIt.next();
-					tripleStmts.add(sourcTgtStmt);
-					if (sourceLanguage.equals(sourcTgtStmt.getObject()
-					        .asLiteral().getLanguage())) {
-						sourceList.add(sourcTgtStmt.getObject().asLiteral()
-						        .getString());
-					} else if (targetLanguage.equals(sourcTgtStmt.getObject()
-					        .asLiteral().getLanguage())) {
-						targetList.add(sourcTgtStmt.getObject().asLiteral()
-						        .getString());
-					}
+		for (Triple referenceStmt : tripleModel.find(null, ONTOLEX_REFERENCE,
+		        mainTermStmt.object())) {
+			tripleStmts.add(referenceStmt);
+			String sourceURI = referenceStmt.subject().replace("#Sense", "#CanonicalForm");
+			List<Triple> forms = tripleModel.find(sourceURI, ONTOLEX_WRITTEN_REP, null);
+			if (!forms.isEmpty() && forms.get(0).object().isLiteral()) {
+				Triple sourcTgtStmt = forms.get(0);
+				tripleStmts.add(sourcTgtStmt);
+				String lang = sourcTgtStmt.object().language();
+				if (sourceLanguage.equalsIgnoreCase(lang)) {
+					sourceList.add(sourcTgtStmt.object().value());
+				} else if (targetLanguage.equalsIgnoreCase(lang)) {
+					targetList.add(sourcTgtStmt.object().value());
 				}
 			}
 		}

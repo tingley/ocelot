@@ -12,7 +12,7 @@ call someone might reasonably undo, and delete it once it has been revisited.
 - **All LanguageTool languages are bundled**, which makes the app jar about 280 MB.
   Shipping a few languages, or downloading them on demand, would shrink it a lot.
   The JSON library choice barely matters by comparison.
-- **Jackson, not Gson**, for the planned core `ex:json-ld` reader. Core already uses
+- **Jackson, not Gson**, for the core `ex:json-ld` reader. Core already uses
   Jackson for its config, so Gson would be a second JSON library.
 
 ## Plugins
@@ -81,7 +81,36 @@ call someone might reasonably undo, and delete it once it has been revisited.
 - **Defaults for missing TM settings live in `TmManagement`'s getters** (0.75 and
   5), not in the startup save that used to overwrite the user's choice.
 
+## Enrichments and JSON-LD
+
+- **A small JSON-LD reader of our own, not a library.** `jsonld/JsonLd` reads
+  the subset Ocelot and FREME write (local contexts, prefixes, type coercion,
+  `@graph`, nested nodes), and is tested against Jena on the sample files. It
+  rejects the rest (remote contexts, `@list`, language maps, named graphs). A
+  block it can't read is left alone on save, and only its linked-data details are
+  missing in the editor. If files with fuller JSON-LD turn up, titanium-json-ld
+  (a complete JSON-LD 1.1 processor, no Jena) is the next step up.
+- **Writing is a union.** On save, the triples of a unit's enrichments are
+  added to the block that's already there; nothing is removed. So the triples
+  of an enrichment that was deleted or disabled stay in the file. That's how
+  the Jena version worked too.
+- **The annotation writer now runs whenever a document has enrichments**, not
+  only when a FREME plugin is enabled. Without it, a save drops the inline
+  entity and term markup (the parser takes it out of the segments). The cost
+  is a DOM re-parse and rewrite of the saved file, which can change its
+  formatting.
+- **Links read from a file are written back from the triples they were read
+  from**, not rebuilt from their fields. Rebuilding tagged every literal with
+  the link's language (so each save added `@en` and `@fr` copies of untagged
+  dates) and would invent an `rdfs:label` for an entity that had none. Links
+  created in Ocelot are still built from their fields.
+
 ## Known issues (found, not fixed yet)
+
+- **Ocelot can't open the XLIFF 1.2 enriched sample** (`xliff1.2.enriched.xlf`):
+  `BaseSegmentVariant.adjustOffsets` throws a NullPointerException while adding
+  the enrichments. Its parser test has been `@Ignore`d since 2020. The XLIFF 2.0
+  sample opens fine.
 
 - **The LQI grid config is read from disk on every `readLQIConfig()` call**, five
   times at startup. It's harmless, apart from the repeated log lines.

@@ -5,11 +5,12 @@ import java.io.FileInputStream;
 import java.io.IOException;
 import java.io.InputStreamReader;
 import java.io.Reader;
-import java.io.StringReader;
 import java.io.Writer;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
 
 import javax.xml.parsers.DocumentBuilder;
 import javax.xml.parsers.DocumentBuilderFactory;
@@ -27,9 +28,9 @@ import org.w3c.dom.Element;
 import org.w3c.dom.NodeList;
 
 import com.google.common.eventbus.EventBus;
-import org.apache.jena.rdf.model.Model;
-import org.apache.jena.rdf.model.ModelFactory;
-import org.apache.jena.rdf.model.Statement;
+import com.vistatec.ocelot.jsonld.JsonLd;
+import com.vistatec.ocelot.jsonld.JsonLdException;
+import com.vistatec.ocelot.jsonld.Triple;
 import com.vistatec.ocelot.config.OcelotJsonConfigService;
 import com.vistatec.ocelot.config.OcelotJsonConfigTransferService;
 import com.vistatec.ocelot.config.TestProvenanceConfig;
@@ -276,8 +277,8 @@ public class TestOkapiXliff20Writer extends XMLTestCase {
 		
 		NodeList unitElems = doc.getElementsByTagName("unit");
 		for(int i = 0; i<unitElems.getLength(); i++){
-			Model expected = null;
-			Model actual = null;
+			Set<Triple> expected = null;
+			Set<Triple> actual = null;
 			NodeList jsonElems = ((Element)unitElems.item(i)).getElementsByTagName(EnrichmentAnnotationsConstants.JSON_TAG_NAME);
 			Element jsonNode = null;
 			List<Element> nodesToRemove = new ArrayList<Element>();
@@ -315,36 +316,35 @@ public class TestOkapiXliff20Writer extends XMLTestCase {
 		return new File(savedFile.getAbsolutePath());
 	}
 
-	private void assertModels(Model expected, Model actual) {
+	private void assertModels(Set<Triple> expected, Set<Triple> actual) {
 	    
 		if(expected != null && actual != null){
-			Assert.assertTrue(expected.isIsomorphicWith(actual));
+			Assert.assertEquals(expected, actual);
 		} else {
 			assertNull(expected);
 			assertNull(actual);
 		}
     }
 
-	private Model getModelFromJsonElement(Element jsonNode) {
+	private Set<Triple> getModelFromJsonElement(Element jsonNode) throws JsonLdException {
 		
-		Model model = ModelFactory.createDefaultModel();
+		Set<Triple> model = new HashSet<>();
 		if(jsonNode != null){
-			String jsonString = jsonNode.getTextContent();
-			model.read(new StringReader(jsonString), null, EnrichmentAnnotationsConstants.JSON_LD_FORMAT);
+			model.addAll(JsonLd.read(jsonNode.getTextContent()));
 		}
 	    return model;
     }
 
-	private Model getEnrichModelFromSegment(OcelotSegment segment) {
+	private Set<Triple> getEnrichModelFromSegment(OcelotSegment segment) {
 		
-		Model model = ModelFactory.createDefaultModel();
+		Set<Triple> model = new HashSet<>();
 		BaseSegmentVariant source = (BaseSegmentVariant) segment.getSource();
 		for(Enrichment enrich: source.getEnirchments()){
 			if(enrich.getType().equals(Enrichment.TERMINOLOGY_TYPE)){
 				TerminologyEnrichment termEnrich = (TerminologyEnrichment) enrich;
-				model.add(termEnrich.getTermTriples().toArray(new Statement[termEnrich.getTermTriples().size()]));
+				model.addAll(termEnrich.getTermTriples());
 			} else if (enrich.getType().equals(Enrichment.LINK_TYPE)){
-				model.add(((LinkEnrichment)enrich).getPropertiesModel());
+				model.addAll(((LinkEnrichment)enrich).getPropertyTriples());
 			}
 		}
 	    return model;

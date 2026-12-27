@@ -5,10 +5,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 
-import org.apache.jena.rdf.model.Model;
-import org.apache.jena.rdf.model.ModelFactory;
-import org.apache.jena.rdf.model.Property;
-import org.apache.jena.rdf.model.Resource;
+import com.vistatec.ocelot.jsonld.Triple;
 
 /**
  * Link enrichment class.
@@ -64,6 +61,9 @@ public class LinkEnrichment extends Enrichment {
 	
 	/** List of links about topics related to this entity. */
 	private LinkInfoData seeAlsoLinks;
+
+	/** The triples this link was read from, or null if it wasn't read from a file. */
+	private List<Triple> sourceTriples;
 	
 	/**
 	 * Constructor.
@@ -409,56 +409,52 @@ public class LinkEnrichment extends Enrichment {
 		return language;
 	}
 
-	public Model getPropertiesModel( ) {
+	/**
+	 * Records the triples this link was read from, which
+	 * {@link #getPropertyTriples()} then returns as they are.
+	 */
+	public void setSourceTriples(List<Triple> sourceTriples) {
+		this.sourceTriples = sourceTriples == null ? null : new ArrayList<>(sourceTriples);
+	}
 
-		Model model = ModelFactory.createDefaultModel();
-		if (context != null && !context.isEmpty()) {
-			model.setNsPrefixes(context);
+	/**
+	 * This link's properties as triples about the referenced entity, as written
+	 * to the {@code ex:json-ld} block on save. A link read from a file gives back
+	 * the triples it was read from, unchanged; rebuilding them from the fields
+	 * would tag every literal with this link's language and invent a label for
+	 * an entity that had none.
+	 */
+	public List<Triple> getPropertyTriples() {
+		if (sourceTriples != null) {
+			return new ArrayList<>(sourceTriples);
 		}
-		Resource resource = model.createResource(referenceEntity);
-		if (entityName != null) {
-			model.add(resource, model.createProperty(entityName.getPropName()),
-					entityName.getValue(), language);
-		}
-		if (shortDescription != null) {
-			model.add(resource,
-					model.createProperty(shortDescription.getPropName()),
-					shortDescription.getValue(), language);
-		}
-		if (longDescription != null) {
-			model.add(resource,
-					model.createProperty(longDescription.getPropName()),
-					longDescription.getValue(), language);
-		}
+		List<Triple> triples = new ArrayList<>();
+		addLiteral(triples, entityName);
+		addLiteral(triples, shortDescription);
+		addLiteral(triples, longDescription);
 		if (imageURL != null) {
-			model.add(resource, model.createProperty(imageURL.getPropName()),
-					imageURL.getValue());
+			// Untagged: image URLs are read back whatever the language.
+			triples.add(Triple.literal(referenceEntity, imageURL.getPropName(), imageURL.getValue(), null));
 		}
-		if (homePage != null) {
-			model.add(resource, model.createProperty(homePage.getPropName()),
-					homePage.getValue(), language);
-		}
-		if (wikiPage != null) {
-			model.add(resource, model.createProperty(wikiPage.getPropName()),
-					wikiPage.getValue(), language);
-		}
-		if(seeAlsoLinks != null){
-			
-			List<String> seeAlsoValues = seeAlsoLinks.getListOfValues();
-			if(seeAlsoValues != null){
-				Property seeAlsoProp = model.createProperty(seeAlsoLinks.getPropName());
-				for(String value: seeAlsoValues){
-					model.add(resource, seeAlsoProp, model.createResource(value));
-				}
+		addLiteral(triples, homePage);
+		addLiteral(triples, wikiPage);
+		if (seeAlsoLinks != null && seeAlsoLinks.getListOfValues() != null) {
+			for (String value : seeAlsoLinks.getListOfValues()) {
+				triples.add(Triple.iri(referenceEntity, seeAlsoLinks.getPropName(), value));
 			}
 		}
 		if (infoList != null) {
 			for (LinkInfoData info : infoList) {
-				model.add(resource, model.createProperty(info.getPropName()),
-						info.getValue(), language);
+				triples.add(Triple.literal(referenceEntity, info.getPropName(), info.getValue(), language));
 			}
 		}
-		return model;
+		return triples;
+	}
+
+	private void addLiteral(List<Triple> triples, LinkInfoData info) {
+		if (info != null) {
+			triples.add(Triple.literal(referenceEntity, info.getPropName(), info.getValue(), language));
+		}
 	}
 
 	@Override

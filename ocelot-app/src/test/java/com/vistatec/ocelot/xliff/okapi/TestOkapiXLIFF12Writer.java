@@ -33,10 +33,11 @@ import java.io.FileInputStream;
 import java.io.IOException;
 import java.io.InputStreamReader;
 import java.io.Reader;
-import java.io.StringReader;
 import java.io.Writer;
 import java.net.URI;
 import java.nio.charset.StandardCharsets;
+import java.util.HashSet;
+import java.util.Set;
 
 import javax.xml.parsers.DocumentBuilder;
 import javax.xml.parsers.DocumentBuilderFactory;
@@ -54,9 +55,8 @@ import org.w3c.dom.Element;
 import org.w3c.dom.NodeList;
 
 import com.google.common.eventbus.EventBus;
-import org.apache.jena.rdf.model.Model;
-import org.apache.jena.rdf.model.ModelFactory;
-import org.apache.jena.rdf.model.Statement;
+import com.vistatec.ocelot.jsonld.JsonLd;
+import com.vistatec.ocelot.jsonld.Triple;
 import com.vistatec.ocelot.config.OcelotJsonConfigService;
 import com.vistatec.ocelot.config.OcelotJsonConfigTransferService;
 import com.vistatec.ocelot.config.TestProvenanceConfig;
@@ -261,8 +261,8 @@ public class TestOkapiXLIFF12Writer extends XMLTestCase {
 		Document doc = dBuilder.parse(savedFile);
 		doc.getDocumentElement().normalize();
 		NodeList transUnitEls = doc.getElementsByTagName("trans-unit");
-		Model actual = null;
-		Model expected = null;
+		Set<Triple> actual = null;
+		Set<Triple> expected = null;
 		Element transUnitNode = null;
 		for (int i = 0; i < transUnitEls.getLength(); i++) {
 			transUnitNode = (Element) transUnitEls.item(i);
@@ -273,29 +273,24 @@ public class TestOkapiXLIFF12Writer extends XMLTestCase {
 				        EnrichmentAnnotationsConstants.JSON_TAG_NAME);
 				if (jsonNodeEls != null && jsonNodeEls.getLength() > 0) {
 					String json = jsonNodeEls.item(0).getTextContent();
-					actual = ModelFactory.createDefaultModel();
-					actual.read(new StringReader(json), null,
-					        EnrichmentAnnotationsConstants.JSON_LD_FORMAT);
+					actual = new HashSet<>(JsonLd.read(json));
 					transUnitNode.removeChild(jsonNodeEls.item(0));
 				}
 
-				expected = ModelFactory.createDefaultModel();
+				expected = new HashSet<>();
 				for (Enrichment enrich : ((BaseSegmentVariant) segment
 				        .getSource()).getEnirchments()) {
 					if (enrich.getType().equals(Enrichment.TERMINOLOGY_TYPE)) {
-						expected.add(((TerminologyEnrichment) enrich)
-						        .getTermTriples()
-						        .toArray(
-						                new Statement[((TerminologyEnrichment) enrich)
-						                        .getTermTriples().size()]));
+						expected.addAll(((TerminologyEnrichment) enrich)
+						        .getTermTriples());
 					} else if (enrich.getType().equals(Enrichment.LINK_TYPE)) {
-						expected.add(((LinkEnrichment) enrich)
-						        .getPropertiesModel());
+						expected.addAll(((LinkEnrichment) enrich)
+						        .getPropertyTriples());
 					}
 				}
 			}
 			if (actual != null && expected != null) {
-				Assert.assertTrue(actual.isIsomorphicWith(expected));
+				Assert.assertEquals(expected, actual);
 			} else {
 				Assert.assertNull(actual);
 				Assert.assertNull(expected);
