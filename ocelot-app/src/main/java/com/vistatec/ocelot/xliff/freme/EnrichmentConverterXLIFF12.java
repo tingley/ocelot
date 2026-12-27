@@ -3,6 +3,7 @@ package com.vistatec.ocelot.xliff.freme;
 import java.util.ArrayList;
 import java.util.Iterator;
 import java.util.List;
+import java.util.Set;
 
 import net.sf.okapi.common.ISkeleton;
 import net.sf.okapi.common.annotation.GenericAnnotation;
@@ -20,6 +21,7 @@ import com.vistatec.ocelot.segment.model.enrichment.EntityEnrichment;
 import com.vistatec.ocelot.segment.model.enrichment.LinkEnrichment;
 import com.vistatec.ocelot.segment.model.enrichment.TerminologyEnrichment;
 import com.vistatec.ocelot.segment.model.okapi.TextContainerVariant;
+import com.vistatec.ocelot.xliff.freme.helper.FremeXliff1_2Helper;
 
 /**
  * This class provides methods for converting XLIFF 1.2 tags to enrichments.
@@ -34,8 +36,12 @@ public class EnrichmentConverterXLIFF12 extends EnrichmentConverter {
 	 * @param targetLang
 	 *            the XLIFF file target language
 	 */
-	/** The mtype of an entity marker: see {@link EntityEnrichment#getTagType()}. */
-	private static final String ENTITY_MTYPE = "its:any";
+	/**
+	 * The mtypes of an entity marker: what the W3C mapping uses, and what older
+	 * versions of Ocelot wrote.
+	 */
+	private static final Set<String> ENTITY_MTYPES = Set.of(FremeXliff1_2Helper.ITS_MTYPE,
+	        FremeXliff1_2Helper.OLD_ITS_MTYPE);
 
 	public EnrichmentConverterXLIFF12(String sourceLang, String targetLang) {
 
@@ -208,14 +214,15 @@ public class EnrichmentConverterXLIFF12 extends EnrichmentConverter {
 					break;
 				}
 			}
-			// Okapi (1.48 at least) records a non-standard mtype, such as the
-			// "its:any" of an entity marker, as an annotation of its own. The
-			// annotation writer writes entity markers back with mtype="its:any",
-			// so that annotation can go too, and with it the code.
+			// Okapi (1.48 at least) records any mtype it has no meaning for,
+			// such as the "x-its" or "its:any" of an entity marker, as an
+			// annotation of its own. The annotation writer writes the entity
+			// marker back (with "x-its"), so that annotation can go too, and
+			// with it the code.
 			if (enrichments.stream().anyMatch(e -> e instanceof EntityEnrichment)) {
 				for (GenericAnnotation annot : code.getGenericAnnotations()) {
 					if (GenericAnnotationType.CUSTOM_TYPE.equals(annot.getType())
-					        && ENTITY_MTYPE.equals(annot.getString(GenericAnnotationType.CUSTOM_TYPE))) {
+					        && ENTITY_MTYPES.contains(annot.getString(GenericAnnotationType.CUSTOM_TYPE))) {
 						annotationsToDelete.add(annot);
 					}
 				}

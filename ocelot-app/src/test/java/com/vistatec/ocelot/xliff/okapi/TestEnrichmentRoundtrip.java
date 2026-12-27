@@ -48,12 +48,16 @@ public class TestEnrichmentRoundtrip {
 	private XLIFFDocument document;
 
 	private void open(String resource) throws Exception {
+		open(new File(getClass().getResource(resource).toURI()));
+	}
+
+	private void open(File file) throws Exception {
 		File cfg = new File(TestProvenanceConfig.class.getResource("test_load_provenance.json").toURI());
 		OcelotEventQueue queue = new EventBusWrapper(new EventBus());
 		xliffService = new OkapiXliffService(
 				new OcelotJsonConfigService(new OcelotJsonConfigTransferService(cfg)), queue);
 		queue.registerListener(xliffService);
-		document = xliffService.parse(new File(getClass().getResource(resource).toURI()));
+		document = xliffService.parse(file);
 		segmentService = new SegmentServiceImpl(queue);
 		queue.registerListener(segmentService);
 		segmentService.setSegments(document);
@@ -91,6 +95,53 @@ public class TestEnrichmentRoundtrip {
 		assertEquals(8, count(after, "its:taIdentRef="));
 		assertEquals(count(before, "mtype=\"term\""), count(after, "mtype=\"term\""));
 		assertEquals(triples(before), triples(after));
+		// The sample has the old "its:any"; a save writes valid XLIFF 1.2.
+		assertEquals(8, count(before, "mtype=\"its:any\""));
+		assertEquals(0, count(after, "mtype=\"its:any\""));
+		assertEquals(8, count(after, "mtype=\"x-its\""));
+		assertEquals(count(before, "<mrk "), count(after, "<mrk "));
+	}
+
+	/** Entity markers as the W3C ITS mapping for XLIFF 1.2 writes them. */
+	@Test
+	public void xliff12FileWithXItsMarkersKeepsItsEnrichments() throws Exception {
+		open(ENRICHED_12);
+		List<String> expected = enrichmentDescriptions();
+		String before = original(ENRICHED_12).replace("mtype=\"its:any\"", "mtype=\"x-its\"");
+		File file = File.createTempFile("ocelot-x-its", ".xlf");
+		file.deleteOnExit();
+		Files.writeString(file.toPath(), before);
+
+		open(file);
+		// The same enrichments, at the same offsets, and no marker left as a code.
+		assertEquals(expected, enrichmentDescriptions());
+		String after = save();
+		assertEquals(8, count(after, "mtype=\"x-its\""));
+		assertEquals(count(before, "<mrk "), count(after, "<mrk "));
+		assertEquals(triples(before), triples(after));
+	}
+
+	private List<String> enrichmentDescriptions() {
+		List<String> out = new ArrayList<>();
+		for (int i = 0; i < segmentService.getNumSegments(); i++) {
+			OcelotSegment s = segmentService.getSegment(i);
+			describe(out, i, "source", (BaseSegmentVariant) s.getSource());
+			if (s.getTarget() instanceof BaseSegmentVariant t) {
+				describe(out, i, "target", t);
+			}
+		}
+		assertTrue(out.size() > 8);
+		return out;
+	}
+
+	private static void describe(List<String> out, int segment, String side, BaseSegmentVariant v) {
+		out.add(segment + " " + side + " " + v.getDisplayText());
+		if (v.getEnirchments() != null) {
+			v.getEnirchments().stream()
+					.map(e -> segment + " " + side + " " + e.getType() + " " + e.getOffsetStartIdx() + "-"
+							+ e.getOffsetEndIdx() + " " + e.getOffsetNoTagsStartIdx() + "-" + e.getOffsetNoTagsEndIdx())
+					.sorted().forEach(out::add);
+		}
 	}
 
 	@Test

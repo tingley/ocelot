@@ -522,7 +522,7 @@ public class XliffFremeAnnotationWriter {
 		        EnrichmentAnnotationsConstants.MARKER_FREME_ID_PREFIX
 		                + (++lastFremeMrkId));
 		markerNode.setAttribute(xliffHelper.getTypeAttribute(),
-		        enrichment.getTagType());
+		        xliffHelper.getMarkerType(enrichment));
 		if (enrichment.getTag() != null && enrichment.getTagValue() != null) {
 			markerNode.setAttribute(enrichment.getTag(),
 			        enrichment.getTagValue());
@@ -633,11 +633,10 @@ public class XliffFremeAnnotationWriter {
 					boolean entityNodeFound = attributes != null
 					        && attributes.getNamedItem(xliffHelper
 					                .getTypeAttribute()) != null
-					        && attributes
+					        && xliffHelper.isMarkerType(attributes
 					                .getNamedItem(
 					                        xliffHelper.getTypeAttribute())
-					                .getNodeValue()
-					                .equals(enrichment.getTagType())
+					                .getNodeValue(), enrichment)
 					        && (enrichment.getTag() == null || (attributes
 					                .getNamedItem(enrichment.getTag()) != null && attributes
 					                .getNamedItem(enrichment.getTag())

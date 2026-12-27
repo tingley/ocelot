@@ -4,6 +4,8 @@ import org.w3c.dom.Element;
 import org.w3c.dom.Node;
 import org.w3c.dom.NodeList;
 
+import com.vistatec.ocelot.segment.model.enrichment.Enrichment;
+
 public class FremeXliff1_2Helper extends FremeXliffHelper {
 
 	private static final String UNIT_NODE_NAME = "trans-unit";
@@ -15,6 +17,19 @@ public class FremeXliff1_2Helper extends FremeXliffHelper {
 	private static final String UNIT_ID_ATTR_NAME = "id";
 	
 	private static final String TYPE_ATTRIBUTE = "mtype";
+
+	/**
+	 * The mtype of a marker that only carries ITS attributes, as in the W3C ITS
+	 * 2.0 mapping for XLIFF 1.2. XLIFF 1.2 only allows user-defined values that
+	 * start with "x-".
+	 */
+	public static final String ITS_MTYPE = "x-its";
+
+	/**
+	 * The mtype older versions of Ocelot (and FREME) wrote on entity markers.
+	 * It isn't valid XLIFF 1.2, but files that have it are still read.
+	 */
+	public static final String OLD_ITS_MTYPE = "its:any";
 
 	@Override
 	public String getUnitNodeName() {
@@ -81,5 +96,20 @@ public class FremeXliff1_2Helper extends FremeXliffHelper {
     public String getTypeAttribute() {
 	    return TYPE_ATTRIBUTE;
     }
+
+	/** Enrichments that are "its:any" markers in XLIFF 2.0 are "x-its" ones here. */
+	@Override
+	public String getMarkerType(Enrichment enrichment) {
+		String type = enrichment.getTagType();
+		return OLD_ITS_MTYPE.equals(type) ? ITS_MTYPE : type;
+	}
+
+	@Override
+	public boolean isMarkerType(String type, Enrichment enrichment) {
+		if (ITS_MTYPE.equals(getMarkerType(enrichment))) {
+			return ITS_MTYPE.equals(type) || OLD_ITS_MTYPE.equals(type);
+		}
+		return super.isMarkerType(type, enrichment);
+	}
 
 }

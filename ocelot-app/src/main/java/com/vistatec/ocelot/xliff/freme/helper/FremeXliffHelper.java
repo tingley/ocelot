@@ -7,6 +7,7 @@ import org.w3c.dom.Element;
 import org.w3c.dom.Node;
 
 import com.vistatec.ocelot.segment.model.OcelotSegment;
+import com.vistatec.ocelot.segment.model.enrichment.Enrichment;
 import com.vistatec.ocelot.services.SegmentService;
 
 public abstract class FremeXliffHelper {
@@ -36,6 +37,16 @@ public abstract class FremeXliffHelper {
 	public abstract void insertLinkNode(Element unitElement, Node linkNode);
 	
 	public abstract String getTypeAttribute();
+
+	/** The value of {@link #getTypeAttribute()} to write on an enrichment's marker. */
+	public String getMarkerType(Enrichment enrichment) {
+		return enrichment.getTagType();
+	}
+
+	/** Whether a marker with this type attribute value can be the enrichment's marker. */
+	public boolean isMarkerType(String type, Enrichment enrichment) {
+		return getMarkerType(enrichment).equals(type);
+	}
 
 	public List<OcelotSegment> getSegmentsForUnit(String unitId,
             SegmentService segService) {

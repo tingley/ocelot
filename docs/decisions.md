@@ -112,12 +112,21 @@ call someone might reasonably undo, and delete it once it has been revisited.
   entity and term markup (the parser takes it out of the segments). The cost
   is a DOM re-parse and rewrite of the saved file, which can change its
   formatting.
-- **Entity markers' `mtype="its:any"` is dropped on read and re-created on
-  write.** Okapi 1.48 keeps a non-standard XLIFF 1.2 `mtype` as an annotation
-  of its own (`xliff_mrk_custom_type`). Left in place, it kept the marker's code
-  in the segment, so the offsets went wrong and opening the file threw an NPE.
-  The annotation writer writes entity markers with `its:any`, so nothing is
-  lost. Other custom `mtype`s are kept, and their codes count in the offsets.
+- **XLIFF 1.2 entity markers are written with `mtype="x-its"`, and both
+  `x-its` and `its:any` are read.** Older Ocelot and FREME wrote `its:any`, the
+  XLIFF 2 value. In 1.2 it isn't valid (user-defined values must start with
+  `x-`), and the W3C ITS 2.0 mapping for XLIFF 1.2 (an Interest Group
+  recommendation, not a standard) uses `x-its` for markers that only carry ITS
+  attributes. Okapi writes `x-its` too. Older Ocelot versions still read
+  `x-its` files: Okapi turns the ITS attributes into Text Analysis whatever the
+  `mtype` is. XLIFF 2.0 files still get `type="its:any"`. XLIFF 2.1's ITS
+  module uses `its:generic` instead, but Ocelot writes 2.0.
+- **The `mtype` of an entity marker is dropped on read and re-created on
+  write.** Okapi 1.48 keeps any 1.2 `mtype` it has no meaning for as an
+  annotation of its own (`xliff_mrk_custom_type`). Left in place, it kept the
+  marker's code in the segment, so the offsets went wrong and opening the file
+  threw an NPE. Other custom `mtype`s are kept, and their codes count in the
+  offsets.
 - **Links read from a file are written back from the triples they were read
   from**, not rebuilt from their fields. Rebuilding tagged every literal with
   the link's language (so each save added `@en` and `@fr` copies of untagged

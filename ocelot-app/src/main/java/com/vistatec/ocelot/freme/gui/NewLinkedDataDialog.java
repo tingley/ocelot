@@ -107,7 +107,6 @@ public class NewLinkedDataDialog extends JDialog implements ActionListener,
 
 			@Override
 			public void caretUpdate(CaretEvent e) {
-				System.out.println("caret listener - caret update");
 				if (!txtLink.getText().isEmpty()) {
 					btnOK.setEnabled(true);
 				} else {
@@ -208,8 +207,8 @@ public class NewLinkedDataDialog extends JDialog implements ActionListener,
 			save();
 		} else if (e.getSource().equals(btnCancel)) {
 			cancel();
-		} else if (e.getSource().equals(txtLink)) {
-			System.out.println("txt link");
+		} else if (e.getSource().equals(txtLink) && !txtLink.getText().isEmpty()) {
+			save();
 		}
 	}
 

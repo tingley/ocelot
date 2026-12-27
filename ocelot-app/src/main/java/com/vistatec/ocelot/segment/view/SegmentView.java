@@ -1572,7 +1572,7 @@ public class SegmentView extends JScrollPane implements RuleListener,
 					        .getSegment(selectedRow);
 					List<JMenuItem> items = ocelotApp
 					        .getSegmentTextContexPluginMenues(selSegment,
-					                sourceCell.getSelectedText(), sourceCell.getCaret().getMark(), target,
+					                sourceCell.getSelectedText(), sourceCell.getSelectionStart(), target,
 					                SwingUtilities
 					                        .getWindowAncestor(sourceCell));
 					if (items != null) {
@@ -1591,12 +1591,11 @@ public class SegmentView extends JScrollPane implements RuleListener,
 			boolean included = false;
 			int pointPosInModel = cell.viewToModel(point);
 			if (pointPosInModel < cell.getText().length()) {
-				included = pointPosInModel < cell.getCaret().getDot()
-				        && pointPosInModel >= cell.getCaret().getMark();
+				included = selectionContains(cell, pointPosInModel);
 			} else {
 				Rectangle dotRect;
 				try {
-					dotRect = cell.modelToView(cell.getCaret().getDot());
+					dotRect = cell.modelToView(cell.getSelectionEnd());
 					included = point.x <= dotRect.x;
 				} catch (BadLocationException e) {
 					LOG.warn(
@@ -1607,6 +1606,14 @@ public class SegmentView extends JScrollPane implements RuleListener,
 			return included;
 		}
 
+	}
+
+	/**
+	 * Whether the character at a position is selected. The selection's start
+	 * is the caret's mark or its dot, depending on which way it was made.
+	 */
+	static boolean selectionContains(JTextComponent cell, int position) {
+		return position >= cell.getSelectionStart() && position < cell.getSelectionEnd();
 	}
 
 	public class SegmentPopupMenuListener extends MouseAdapter {
