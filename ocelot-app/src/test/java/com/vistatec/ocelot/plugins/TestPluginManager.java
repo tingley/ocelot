@@ -29,66 +29,121 @@
 package com.vistatec.ocelot.plugins;
 
 import static org.junit.Assert.assertEquals;
-import static org.junit.Assert.assertNotNull;
+import static org.junit.Assert.assertTrue;
 
 import java.io.File;
-import java.net.URL;
-import java.util.Set;
+import java.io.IOException;
+import java.io.InputStream;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.nio.file.StandardCopyOption;
+import java.util.List;
+import java.util.jar.JarEntry;
+import java.util.jar.JarOutputStream;
 
+import org.junit.After;
+import org.junit.Before;
+import org.junit.Rule;
 import org.junit.Test;
+import org.junit.rules.TemporaryFolder;
+import org.slf4j.LoggerFactory;
 
 import com.google.common.eventbus.EventBus;
 import com.vistatec.ocelot.config.ConfigTransferService;
 import com.vistatec.ocelot.config.OcelotJsonConfigService;
 import com.vistatec.ocelot.config.TransferException;
 import com.vistatec.ocelot.events.api.EventBusWrapper;
-import com.vistatec.ocelot.events.api.OcelotEventQueue;
+
+import ch.qos.logback.classic.Level;
+import ch.qos.logback.classic.Logger;
+import ch.qos.logback.classic.spi.ILoggingEvent;
+import ch.qos.logback.core.read.ListAppender;
 
 public class TestPluginManager {
 
-    @Test
-    public void testPluginManager() throws Exception {
-        URL url = getClass().getResource("/");
-        // If this assertion fails, it's probably something related
-        // to the build environment
-        assertNotNull(url);
+    @Rule
+    public TemporaryFolder folder = new TemporaryFolder();
 
-        File pluginDir = new File(url.toURI());
-        OcelotEventQueue eventQueue = new EventBusWrapper(new EventBus());
-        PluginManager pluginManager = new PluginManager(new OcelotJsonConfigService(new TestJsonConfigTransferService()), pluginDir, eventQueue);
-//        PluginManager pluginManager = new PluginManager(
-//                new OcelotConfigService(new TestConfigTransferService()), pluginDir, eventQueue);
-        pluginManager.discover();
+    private final ListAppender<ILoggingEvent> log = new ListAppender<>();
+    private final Logger logger = (Logger) LoggerFactory.getLogger(PluginManager.class);
 
-        Set<ITSPlugin> itsPlugins = pluginManager.getITSPlugins();
-        assertEquals(1, itsPlugins.size());
-        Plugin itsPlugin = itsPlugins.iterator().next();
-        assertEquals("Sample ITS Plugin", itsPlugin.getPluginName());
-        assertEquals("1.0", itsPlugin.getPluginVersion());
-
-        Set<SegmentPlugin> segPlugins = pluginManager.getSegmentPlugins();
-        assertEquals(1, segPlugins.size());
-        Plugin segPlugin = segPlugins.iterator().next();
-        assertEquals("Sample Segment Plugin", segPlugin.getPluginName());
-        assertEquals("1.0", segPlugin.getPluginVersion());
+    @Before
+    public void captureLog() {
+        log.start();
+        logger.addAppender(log);
     }
 
-    
-    public class TestJsonConfigTransferService implements ConfigTransferService{
+    @After
+    public void releaseLog() {
+        logger.detachAppender(log);
+    }
 
-		@Override
-        public com.vistatec.ocelot.config.json.RootConfig read()
-                throws TransferException {
-			
-			return new com.vistatec.ocelot.config.json.OcelotRootConfig();
+    private PluginManager discover(File pluginDir) throws Exception {
+        PluginManager pluginManager = new PluginManager(
+                new OcelotJsonConfigService(new TestJsonConfigTransferService()), pluginDir,
+                new EventBusWrapper(new EventBus()));
+        pluginManager.discover();
+        return pluginManager;
+    }
+
+    private File copyResource(String name, File dir) throws IOException {
+        File out = new File(dir, name);
+        try (InputStream in = getClass().getResourceAsStream("/" + name)) {
+            Files.copy(in, out.toPath(), StandardCopyOption.REPLACE_EXISTING);
+        }
+        return out;
+    }
+
+    /** A plain (not PF4J) jar holding {@link StubQualityPlugin}. */
+    private void buildQualityPluginJar(File dir) throws IOException {
+        Path jarFile = new File(dir, "quality.jar").toPath();
+        String path = StubQualityPlugin.class.getName().replace('.', '/') + ".class";
+        try (JarOutputStream jar = new JarOutputStream(Files.newOutputStream(jarFile));
+                InputStream in = getClass().getClassLoader().getResourceAsStream(path)) {
+            jar.putNextEntry(new JarEntry(path));
+            in.transferTo(jar);
+        }
+    }
+
+    @Test
+    public void findsQualityPlugins() throws Exception {
+        File dir = folder.newFolder("plugins");
+        buildQualityPluginJar(dir);
+        PluginManager pluginManager = discover(dir);
+        assertEquals(1, pluginManager.getQualityPlugins().size());
+        Plugin plugin = pluginManager.getQualityPlugins().iterator().next();
+        assertEquals("Stub Quality Plugin", plugin.getPluginName());
+        assertEquals(pluginManager.getQualityPlugins(), pluginManager.getPlugins());
+    }
+
+    /** Jars of the removed ITS and Segment plugin types are skipped, with a warning. */
+    @Test
+    public void warnsAboutRemovedPluginTypes() throws Exception {
+        File dir = folder.newFolder("plugins");
+        copyResource("ITSPlugin-1.0-SNAPSHOT.jar", dir);
+        copyResource("SegmentPlugin-1.0-SNAPSHOT.jar", dir);
+        PluginManager pluginManager = discover(dir);
+        assertTrue(pluginManager.getPlugins().isEmpty());
+
+        List<String> warnings = log.list.stream().filter(e -> e.getLevel() == Level.WARN)
+                .map(ILoggingEvent::getFormattedMessage).sorted().toList();
+        assertEquals(2, warnings.size());
+        assertTrue(warnings.get(0), warnings.get(0).startsWith(
+                "com.vistatec.ocelot.plugins.samples.itsplugin.SampleITSPlugin in ITSPlugin-1.0-SNAPSHOT.jar is an ITSPlugin"));
+        assertTrue(warnings.get(1), warnings.get(1).startsWith(
+                "com.vistatec.ocelot.plugins.samples.segmentplugin.SampleSegmentPlugin in SegmentPlugin-1.0-SNAPSHOT.jar is a"));
+    }
+
+    public class TestJsonConfigTransferService implements ConfigTransferService {
+
+        @Override
+        public com.vistatec.ocelot.config.json.RootConfig read() throws TransferException {
+            return new com.vistatec.ocelot.config.json.OcelotRootConfig();
         }
 
-		@Override
-        public void save(com.vistatec.ocelot.config.json.RootConfig config)
-                throws TransferException {
-			throw new UnsupportedOperationException("Not supported yet.");
-	        
+        @Override
+        public void save(com.vistatec.ocelot.config.json.RootConfig config) throws TransferException {
+            throw new UnsupportedOperationException("Not supported yet.");
         }
-    	
     }
 }

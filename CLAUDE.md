@@ -15,8 +15,8 @@ spellcheck (LanguageTool), LQI grids, and a jar-based plugin system.
   From source), and the reference for packaging one. They depend only on the API, with
   API, pf4j and slf4j as `provided`, and shade everything else into the plugin jar,
   with the PF4J descriptor in its manifest.
-- `sample_plugins/` — example ITS/Segment plugins; **not** in the parent `<modules>`
-  and not maintained.
+- `ocelot-samples/` — an example PF4J plugin (a `DocumentListener` and an
+  `ActionProvider`), built with everything else but not shipped.
 - Origin is `vistatec/ocelot` (fallow); active work is on the `ct` remote
   (`tingley/ocelot`). Branch lineage: `okapi_m40` (Okapi 1.40) →
   `okapi_m40-plugins` (plugin refactor) → `okapi_148` (Okapi 1.48, Java 17).
@@ -79,14 +79,12 @@ spellcheck (LanguageTool), LQI grids, and a jar-based plugin system.
   be cleared per plugin. `proposeTranslation` in `DocumentAccess` is not
   implemented yet (it throws).
   `TestExtensionHost` builds a real plugin jar at test time.
-- **Old-style plugins** (`plugins/PluginManager`, still used for ITS, Segment,
-  Report and Quality plugins): skips PF4J jars, tries to load every class in each jar
-  under the plugins folder and matches it against a fixed list of interfaces
-  (`pluginClasses`). It keeps one `Map<XPlugin, Boolean>` per type. To add a plugin type, edit that list,
-  add a map, and add `loadPlugins(...)`, `getPlugins()`, `isEnabled`/`setEnabled`
-  branches. Several types are "first one wins" (`iterator().next()`).
-  `QualityPlugin` is special-cased. Classes that fail to link
-  (bundled optional deps) are skipped.
+- **Old-style plugins** (`plugins/PluginManager`): now only `QualityPlugin`
+  (through `QualityPluginManager`, "first one wins"). It skips PF4J jars, tries
+  to load every class in each other jar under the plugins folder and matches it
+  against `pluginClasses`. Classes that fail to link (bundled optional deps) are
+  skipped; ones built against a removed type (ITS, Segment, Report, FREME) get
+  a warning. New plugin types belong in the PF4J API, not here.
 - **Enrichments / JSON-LD**: XLIFF files can carry linked-data enrichments
   (entities, terms, links): inline ITS markup plus an `<ex:json-ld>` block per
   unit. Core reads and writes them without Jena, via `jsonld/` (a Jackson-based

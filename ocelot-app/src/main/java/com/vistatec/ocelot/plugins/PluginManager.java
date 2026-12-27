@@ -28,8 +28,6 @@
  */
 package com.vistatec.ocelot.plugins;
 
-import java.awt.event.ActionEvent;
-import java.awt.event.ActionListener;
 import java.io.File;
 import java.io.FileInputStream;
 import java.io.FilenameFilter;
@@ -41,7 +39,6 @@ import java.security.AccessController;
 import java.security.PrivilegedAction;
 import java.util.ArrayList;
 import java.util.Collection;
-import java.util.Collections;
 import java.util.Enumeration;
 import java.util.HashMap;
 import java.util.HashSet;
@@ -55,10 +52,8 @@ import java.util.jar.JarInputStream;
 
 import javax.swing.JFrame;
 import javax.swing.JMenu;
-import javax.swing.JMenuItem;
 import javax.swing.SwingUtilities;
 
-import com.google.common.collect.Lists;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -73,19 +68,13 @@ import com.vistatec.ocelot.events.LQIConfigurationSelectionChangedEvent;
 import com.vistatec.ocelot.events.LQIEditEvent;
 import com.vistatec.ocelot.events.LQIRemoveEvent;
 import com.vistatec.ocelot.events.PluginAddedEvent;
-import com.vistatec.ocelot.events.SegmentTargetEnterEvent;
-import com.vistatec.ocelot.events.SegmentTargetExitEvent;
 import com.vistatec.ocelot.events.api.OcelotEventQueue;
 import com.vistatec.ocelot.extensions.ExtensionHost;
 import com.vistatec.ocelot.extensions.HostedPlugin;
 import com.vistatec.ocelot.extensions.PluginJars;
 import com.vistatec.ocelot.events.api.OcelotEventQueueListener;
 import com.vistatec.ocelot.freme.gui.EnrichmentFrame;
-import com.vistatec.ocelot.its.model.LanguageQualityIssue;
-import com.vistatec.ocelot.its.model.Provenance;
-import com.vistatec.ocelot.plugins.ReportPlugin.ReportException;
 import com.vistatec.ocelot.segment.model.OcelotSegment;
-import com.vistatec.ocelot.services.SegmentService;
 
 /**
  * Detect, install, and instantiate any available plugin classes.
@@ -98,22 +87,18 @@ import com.vistatec.ocelot.services.SegmentService;
 public class PluginManager implements OcelotEventQueueListener {
 	private static Logger LOG = LoggerFactory.getLogger(PluginManager.class);
 	private final ListMultimap<Class<?>, String> pluginImplClassNames = ArrayListMultimap.create();
-	private final List<Class<? extends Plugin>> pluginClasses = Collections.unmodifiableList(Lists.newArrayList(
-			ITSPlugin.class,
-			SegmentPlugin.class,
-			ReportPlugin.class,
-			QualityPlugin.class
-	));
-	private Map<ITSPlugin, Boolean> itsPlugins = new HashMap<>();
-	private Map<SegmentPlugin, Boolean> segPlugins = new HashMap<>();
-	private Map<ReportPlugin, Boolean> reportPlugins = new HashMap<>();
+	/**
+	 * The old plugin types still loaded from plain jars. The ITS, Segment and
+	 * Report types were removed: PF4J extensions (DocumentListener,
+	 * ActionProvider) do what they did.
+	 */
+	private final List<Class<? extends Plugin>> pluginClasses = List.of(QualityPlugin.class);
 
 	private OcelotEventQueue eventQueue;
 	private ClassLoader classLoader;
 	private File pluginDir;
 	private final JsonConfigService cfgService;
 	private QualityPluginManager qualityPluginManager;
-	private JMenu reportMenu;
 	/** PF4J plugins; null when there are none to manage (tests). */
 	private final ExtensionHost extensionHost;
 
@@ -141,34 +126,13 @@ public class PluginManager implements OcelotEventQueueListener {
 
 	public Set<Plugin> getPlugins() {
 		Set<Plugin> plugins = new HashSet<Plugin>();
-		Set<? extends Plugin> itsPlugins = getITSPlugins();
-		Set<? extends Plugin> segmentPlugins = getSegmentPlugins();
-		Set<? extends Plugin> reportPlugins = getReportPlugins();
-        Set<? extends Plugin> qualityPlugins = getQualityPlugins();
-		plugins.addAll(itsPlugins);
-		plugins.addAll(segmentPlugins);
-		plugins.addAll(reportPlugins);
-        plugins.addAll(qualityPlugins);
+        plugins.addAll(getQualityPlugins());
         if (extensionHost != null) {
             plugins.addAll(extensionHost.plugins());
         }
 		return plugins;
 	}
 
-	/**
-	 * Get a list of available ITS plugin instances.
-	 */
-	public Set<ITSPlugin> getITSPlugins() {
-		return this.itsPlugins.keySet();
-	}
-
-	public Set<SegmentPlugin> getSegmentPlugins() {
-		return this.segPlugins.keySet();
-	}
-
-	public Set<ReportPlugin> getReportPlugins() {
-		return this.reportPlugins.keySet();
-	}
 
 	public Set<QualityPlugin> getQualityPlugins() {
 		return qualityPluginManager.getPlugins().keySet();
@@ -183,15 +147,6 @@ public class PluginManager implements OcelotEventQueueListener {
 		boolean enabled = false;
 		if (plugin instanceof HostedPlugin) {
 			enabled = ((HostedPlugin) plugin).isEnabled();
-		} else if (plugin instanceof ITSPlugin) {
-			ITSPlugin itsPlugin = (ITSPlugin) plugin;
-			enabled = itsPlugins.get(itsPlugin);
-		} else if (plugin instanceof SegmentPlugin) {
-			SegmentPlugin segPlugin = (SegmentPlugin) plugin;
-			enabled = segPlugins.get(segPlugin);
-		} else if (plugin instanceof ReportPlugin) {
-			ReportPlugin reportPlugin = (ReportPlugin) plugin;
-			enabled = reportPlugins.get(reportPlugin);
 		} else if (plugin instanceof QualityPlugin) {
 			QualityPlugin qualityPlugin = (QualityPlugin) plugin;
 			enabled = qualityPluginManager.getPlugins().get(qualityPlugin);
@@ -206,101 +161,11 @@ public class PluginManager implements OcelotEventQueueListener {
 			((HostedPlugin) plugin).setEnabled(enabled);
 			return;
 		}
-		if (plugin instanceof ITSPlugin) {
-			ITSPlugin itsPlugin = (ITSPlugin) plugin;
-			itsPlugins.put(itsPlugin, enabled);
-		} else if (plugin instanceof SegmentPlugin) {
-			SegmentPlugin segPlugin = (SegmentPlugin) plugin;
-			segPlugins.put(segPlugin, enabled);
-		} else if (plugin instanceof ReportPlugin) {
-			ReportPlugin reportPlugin = (ReportPlugin) plugin;
-			reportPlugins.put(reportPlugin, enabled);
-			reportMenu.setEnabled(enabled);
-		} else if (plugin instanceof QualityPlugin) {
+		if (plugin instanceof QualityPlugin) {
 			QualityPlugin qualityPlugin = (QualityPlugin) plugin;
 			qualityPluginManager.enablePlugin(qualityPlugin, enabled);
 		}
 		cfgService.savePluginEnabled(plugin, enabled);
-	}
-
-	/**
-	 * Return the set of all {@link ITSPlugin} that are currently enabled.
-	 * 
-	 * @return set of enabled plugins
-	 */
-	public Set<ITSPlugin> getEnabledITSPlugins() {
-		Set<ITSPlugin> enabled = new HashSet<ITSPlugin>();
-		for (ITSPlugin plugin : getITSPlugins()) {
-			if (isEnabled(plugin)) {
-				enabled.add(plugin);
-			}
-		}
-		return enabled;
-	}
-
-	/**
-	 * ITSPlugin handler for exporting LQI/Provenance metadata of segments.
-	 * 
-	 * @param sourceLang
-	 * @param targetLang
-	 * @param segmentService
-	 */
-	public void exportData(String sourceLang, String targetLang,
-	        SegmentService segmentService) {
-		for (int row = 0; row < segmentService.getNumSegments(); row++) {
-			OcelotSegment seg = segmentService.getSegment(row);
-			List<LanguageQualityIssue> lqi = seg.getLQI();
-			List<Provenance> prov = seg.getProvenance();
-			for (ITSPlugin plugin : getEnabledITSPlugins()) {
-				try {
-					plugin.sendLQIData(sourceLang, targetLang, seg, lqi);
-					plugin.sendProvData(sourceLang, targetLang, seg, prov);
-				} catch (Exception e) {
-					LOG.error("ITS Plugin '" + plugin.getPluginName()
-					        + "' threw an exception on ITS metadata export", e);
-				}
-			}
-		}
-	}
-
-	/**
-	 * SegmentPlugin handler for beginning a target segment edit.
-	 * 
-	 * @param event
-	 */
-	@Subscribe
-	public void notifySegmentTargetEnter(SegmentTargetEnterEvent event) {
-		OcelotSegment seg = event.getSegment();
-		for (SegmentPlugin segPlugin : segPlugins.keySet()) {
-			if (isEnabled(segPlugin)) {
-				try {
-					segPlugin.onSegmentTargetEnter(seg);
-				} catch (Exception e) {
-					LOG.error("Segment plugin '" + segPlugin.getPluginName()
-					        + "' threw an exception on segment target enter", e);
-				}
-			}
-		}
-	}
-
-	/**
-	 * SegmentPlugin handler for finishing a target segment edit.
-	 * 
-	 * @param event
-	 */
-	@Subscribe
-	public void notifySegmentTargetExit(SegmentTargetExitEvent event) {
-		OcelotSegment seg = event.getSegment();
-		for (SegmentPlugin segPlugin : segPlugins.keySet()) {
-			if (isEnabled(segPlugin)) {
-				try {
-					segPlugin.onSegmentTargetExit(seg);
-				} catch (Exception e) {
-					LOG.error("Segment plugin '" + segPlugin.getPluginName()
-					        + "' threw an exception on segment target exit", e);
-				}
-			}
-		}
 	}
 
 	@Subscribe
@@ -317,36 +182,7 @@ public class PluginManager implements OcelotEventQueueListener {
 	}
 
 	public void notifyOpenFile(String filename, List<OcelotSegment> segments) {
-		for (SegmentPlugin segPlugin : segPlugins.keySet()) {
-			if (isEnabled(segPlugin)) {
-				try {
-					segPlugin.onFileOpen(filename);
-				} catch (Exception e) {
-					LOG.error("Segment plugin '" + segPlugin.getPluginName()
-					        + "' threw an exception on file open", e);
-				}
-			}
-		}
-		if (isReportPluginEnabled()) {
-			ReportPlugin reportPlugin = reportPlugins.keySet().iterator()
-			        .next();
-			reportPlugin.onOpenFile(filename, segments);
-		}
 		qualityPluginManager.initOpenedFileSettings(segments, filename);
-	}
-
-	public void notifySavedFile(String filename) {
-		for (SegmentPlugin segPlugin : segPlugins.keySet()) {
-			if (isEnabled(segPlugin)) {
-				try {
-					segPlugin.onFileSave(filename);
-				} catch (Exception e) {
-					LOG.error("Segment plugin '" + segPlugin.getPluginName()
-					        + "' threw an exception on file save", e);
-				}
-			}
-		}
-		
 	}
 
 	/**
@@ -407,11 +243,6 @@ public class PluginManager implements OcelotEventQueueListener {
 			scanJar(f);
 		}
 
-		itsPlugins = loadPlugins(ITSPlugin.class);
-		segPlugins = loadPlugins(SegmentPlugin.class);
-		reportPlugins = loadPlugins(ReportPlugin.class);
-
-		// XXX special cases / non-standard interfaces
 		Map<QualityPlugin, Boolean> qualityPlugins = loadPlugins(QualityPlugin.class);
 		for (Map.Entry<QualityPlugin, Boolean> e : qualityPlugins.entrySet()) {
 			qualityPluginManager.getPlugins().put(e.getKey(), e.getValue());
@@ -478,6 +309,13 @@ public class PluginManager implements OcelotEventQueueListener {
 						// XXX shouldn't happen?
 						LOG.warn("Error scanning for plugins", ex);
 					} catch (LinkageError ex) {
+						String removedType = removedPluginType(ex);
+						if (removedType != null) {
+							LOG.warn("{} in {} is an {}, a plugin type Ocelot no longer supports. "
+									+ "It needs porting to the plugin API (ocelot-plugin-api).",
+									name, file.getName(), removedType);
+							continue;
+						}
 						// Plugin jars bundle their dependencies, which may contain
 						// classes that reference optional libraries we don't have
 						// (e.g. commons-logging's servlet support). They can't be
@@ -491,6 +329,24 @@ public class PluginManager implements OcelotEventQueueListener {
 			// XXX Log this and continue
 			LOG.warn("Error scanning for plugins", e);
 		}
+	}
+
+	private static final List<String> REMOVED_PLUGIN_TYPES = List.of("ITSPlugin", "SegmentPlugin",
+			"ReportPlugin", "FremePlugin");
+
+	/**
+	 * The removed plugin type a class failed to link against, if that's why it
+	 * failed, or null.
+	 */
+	static String removedPluginType(LinkageError error) {
+		String message = String.valueOf(error.getMessage());
+		for (String type : REMOVED_PLUGIN_TYPES) {
+			if (message.contains("com/vistatec/ocelot/plugins/" + type)
+					|| message.contains("com/vistatec/ocelot/plugins/freme/" + type)) {
+				return type;
+			}
+		}
+		return null;
 	}
 
 	private boolean isValidJar(File f) throws IOException {
@@ -524,36 +380,11 @@ public class PluginManager implements OcelotEventQueueListener {
 	public List<JMenu> getPluginMenuList(final JFrame ocelotFrame) {
 
 		List<JMenu> menuList = new ArrayList<JMenu>();
-		if (!reportPlugins.isEmpty()) {
-			reportMenu = new JMenu("Reports");
-			JMenuItem generateMenuItem = new JMenuItem("Generate Reports");
-			generateMenuItem.addActionListener(new ActionListener() {
-
-				@Override
-				public void actionPerformed(ActionEvent e) {
-					try {
-						reportPlugins.keySet().iterator().next()
-						        .generateReport(ocelotFrame);
-					} catch (ReportException e1) {
-						// TODO Auto-generated catch block
-						e1.printStackTrace();
-					}
-				}
-			});
-			reportMenu.add(generateMenuItem);
-			reportMenu.setEnabled(isReportPluginEnabled());
-			menuList.add(reportMenu);
-		}
 		if (qualityPluginManager.isQualityPluginLoaded()) {
 			qualityPluginManager.setOcelotMainFrame(ocelotFrame);
 			menuList.add(qualityPluginManager.getQualityPluginMenu());
 		}
 		return menuList;
-	}
-
-	public boolean isReportPluginEnabled() {
-		return reportPlugins != null && !reportPlugins.isEmpty()
-		        && reportPlugins.entrySet().iterator().next().getValue();
 	}
 
 	

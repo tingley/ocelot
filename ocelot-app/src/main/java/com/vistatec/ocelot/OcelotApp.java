@@ -191,7 +191,6 @@ public class OcelotApp implements OcelotEventQueueListener {
         Path tmpPath = writeToTemp(filename);
         this.fileDirty = false;
         editDistService.createEditDistanceReport(filename);
-        pluginManager.notifySavedFile(filename);
         Files.move(tmpPath, saveFile.toPath(), StandardCopyOption.REPLACE_EXISTING);
         openFile = saveFile;
         segErrorChecker.clear();

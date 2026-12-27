@@ -57,7 +57,6 @@ import com.vistatec.ocelot.extensions.HostedPlugin;
 import com.vistatec.ocelot.extensions.PluginSettingsDialog;
 import com.vistatec.ocelot.OcelotApp;
 import com.vistatec.ocelot.config.TransferException;
-import com.vistatec.ocelot.services.SegmentService;
 import com.vistatec.ocelot.ui.ODialogPanel;
 
 /**
@@ -70,22 +69,19 @@ public class PluginManagerView extends ODialogPanel implements ActionListener, I
     protected JButton selectPluginDir;
     protected PluginManager pluginManager;
     private HashMap<JCheckBox, Plugin> checkboxToPlugin;
-    private JButton export;
     private JButton settings;
     private final ExtensionHost extensionHost;
     private GridBagConstraints gridBag;
 
     private OcelotApp ocelotApp;
-    private SegmentService segmentService;
 
     @Inject
     public PluginManagerView(PluginManager pluginManager, OcelotApp ocelotApp,
-            SegmentService segmentService, ExtensionHost extensionHost) {
+            ExtensionHost extensionHost) {
         super(new GridBagLayout());
         this.extensionHost = extensionHost;
         this.pluginManager = pluginManager;
         this.ocelotApp = ocelotApp;
-        this.segmentService = segmentService;
 
         checkboxToPlugin = new HashMap<JCheckBox, Plugin>();
         setBorder(new EmptyBorder(10,10,10,10));
@@ -104,16 +100,9 @@ public class PluginManagerView extends ODialogPanel implements ActionListener, I
         gridBag.gridwidth = 2;
         add(selectPluginDir, gridBag);
 
-        export = new JButton("Export Data");
-        export.addActionListener(this);
-        gridBag.gridx = 2;
-        gridBag.gridy = 0;
-        gridBag.gridwidth = 2;
-        add(export, gridBag);
-
         settings = new JButton("Plugin Settings");
         settings.addActionListener(this);
-        gridBag.gridx = 4;
+        gridBag.gridx = 2;
         gridBag.gridy = 0;
         gridBag.gridwidth = 1;
         add(settings, gridBag);
@@ -148,13 +137,7 @@ public class PluginManagerView extends ODialogPanel implements ActionListener, I
      * is defined.
      * @param segController
      */
-    private void setExportEnabledState() {
-        export.setEnabled(ocelotApp.hasOpenFile() &&
-                          !pluginManager.getEnabledITSPlugins().isEmpty());
-    }
-
     public void initPlugins(Set<? extends Plugin> plugins) {
-        setExportEnabledState();
 
         for (JCheckBox pluginBox : checkboxToPlugin.keySet()) {
             remove(pluginBox);
@@ -202,11 +185,7 @@ public class PluginManagerView extends ODialogPanel implements ActionListener, I
 
     private String getPluginType(Plugin plugin) {
         if (plugin instanceof HostedPlugin) return ((HostedPlugin) plugin).describeType();
-        if (plugin instanceof ITSPlugin) return "ITS";
-        if (plugin instanceof SegmentPlugin) return "Segment";
         if (plugin instanceof QualityPlugin) return "Quality";
-        if (plugin instanceof ReportPlugin) return "Report";
-        if (plugin instanceof SegmentPlugin) return "Segment";
         return "Unknown";
     }
 
@@ -222,7 +201,6 @@ public class PluginManagerView extends ODialogPanel implements ActionListener, I
                 LOG.error("Failed to save enabling plugin", ex);
                 JOptionPane.showMessageDialog(getDialog(), "Could not save plugin enabled.");
             }
-            setExportEnabledState();
         }
     }
 
@@ -230,11 +208,6 @@ public class PluginManagerView extends ODialogPanel implements ActionListener, I
     public void actionPerformed(ActionEvent ae) {
         if (ae.getSource() == settings) {
             PluginSettingsDialog.show(SwingUtilities.getWindowAncestor(this), extensionHost);
-        }
-        else if (ae.getSource() == export) {
-            pluginManager.exportData(ocelotApp.getFileSourceLang(),
-                    ocelotApp.getFileTargetLang(),
-                    segmentService);
         }
         else if (ae.getSource() == selectPluginDir) {
             JFileChooser fc = new JFileChooser();

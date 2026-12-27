@@ -16,10 +16,16 @@ call someone might reasonably undo, and delete it once it has been revisited.
 
 ## Plugins
 
-- **Two plugin loaders.** PF4J (`ExtensionHost`) handles the new API. ITS,
-  Segment, Report and Quality plugins still go through the old `PluginManager`,
-  which skips PF4J jars. Retire it once those types are ported (`QualityPlugin`
-  was left alone on purpose).
+- **Two plugin loaders.** PF4J (`ExtensionHost`) handles the new API. Only
+  Quality plugins still go through the old `PluginManager`, which skips PF4J
+  jars. Retire it once `QualityPlugin` is ported, which needs API for the LQI
+  grid configuration (left alone on purpose so far).
+- **The ITS, Segment and Report plugin types were removed, not adapted.** The
+  PF4J API covers what they did (`ActionProvider`, `DocumentListener`), and the
+  only known implementations were two do-nothing samples, now ported as
+  `ocelot-samples`. A jar of one of those types is skipped with a warning. The
+  old Plugins dialog's "Export Data" button (for ITS plugins) and the Reports
+  menu went with them.
 - **The old FREME plugin type was removed, not ported.** The only
   implementation was Vistatec's internal plugin. With it went the FREME menu,
   automatic enrichment on open and on edit, the linked-data graph view (drawn by
