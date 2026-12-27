@@ -10,6 +10,7 @@
     <name>Ocelot Build</name>
 
     <modules>
+        <module>ocelot-plugin-api</module>
         <module>ocelot-app</module>
         <module>ocelot-azure</module>
         <module>ocelot-lingotek</module>
@@ -23,6 +24,7 @@
         <okapi.version>1.48.0</okapi.version>
         <languagetool.version>6.8</languagetool.version>
         <lucene.version>9.12.0</lucene.version>
+        <pf4j.version>3.16.1</pf4j.version>
         <jena.version>5.6.0</jena.version>
         <jackson.version>2.23.1</jackson.version>
         <slf4j.version>2.0.20</slf4j.version>
