@@ -41,6 +41,7 @@ import java.util.HashMap;
 import java.util.Set;
 
 import javax.swing.JButton;
+import javax.swing.SwingUtilities;
 import javax.swing.JCheckBox;
 import javax.swing.JFileChooser;
 import javax.swing.JLabel;
@@ -51,6 +52,9 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 import com.google.inject.Inject;
+import com.vistatec.ocelot.extensions.ExtensionHost;
+import com.vistatec.ocelot.extensions.HostedPlugin;
+import com.vistatec.ocelot.extensions.PluginSettingsDialog;
 import com.vistatec.ocelot.OcelotApp;
 import com.vistatec.ocelot.config.TransferException;
 import com.vistatec.ocelot.services.SegmentService;
@@ -67,6 +71,8 @@ public class PluginManagerView extends ODialogPanel implements ActionListener, I
     protected PluginManager pluginManager;
     private HashMap<JCheckBox, Plugin> checkboxToPlugin;
     private JButton export;
+    private JButton settings;
+    private final ExtensionHost extensionHost;
     private GridBagConstraints gridBag;
 
     private OcelotApp ocelotApp;
@@ -74,8 +80,9 @@ public class PluginManagerView extends ODialogPanel implements ActionListener, I
 
     @Inject
     public PluginManagerView(PluginManager pluginManager, OcelotApp ocelotApp,
-            SegmentService segmentService) {
+            SegmentService segmentService, ExtensionHost extensionHost) {
         super(new GridBagLayout());
+        this.extensionHost = extensionHost;
         this.pluginManager = pluginManager;
         this.ocelotApp = ocelotApp;
         this.segmentService = segmentService;
@@ -103,6 +110,13 @@ public class PluginManagerView extends ODialogPanel implements ActionListener, I
         gridBag.gridy = 0;
         gridBag.gridwidth = 2;
         add(export, gridBag);
+
+        settings = new JButton("Plugin Settings");
+        settings.addActionListener(this);
+        gridBag.gridx = 4;
+        gridBag.gridy = 0;
+        gridBag.gridwidth = 1;
+        add(settings, gridBag);
         
         JLabel title = new JLabel("Plugin Name");
         Font font = title.getFont().deriveFont(Font.BOLD, 14);
@@ -187,12 +201,11 @@ public class PluginManagerView extends ODialogPanel implements ActionListener, I
     }
 
     private String getPluginType(Plugin plugin) {
+        if (plugin instanceof HostedPlugin) return ((HostedPlugin) plugin).describeType();
         if (plugin instanceof ITSPlugin) return "ITS";
         if (plugin instanceof SegmentPlugin) return "Segment";
         if (plugin instanceof QualityPlugin) return "Quality";
         if (plugin instanceof ReportPlugin) return "Report";
-        if (plugin instanceof SaveProviderPlugin) return "Save Provider";
-        if (plugin instanceof OpenProviderPlugin) return "Open Provider";
         if (plugin instanceof SegmentPlugin) return "Segment";
         return "Unknown";
     }
@@ -215,7 +228,10 @@ public class PluginManagerView extends ODialogPanel implements ActionListener, I
 
     @Override
     public void actionPerformed(ActionEvent ae) {
-        if (ae.getSource() == export) {
+        if (ae.getSource() == settings) {
+            PluginSettingsDialog.show(SwingUtilities.getWindowAncestor(this), extensionHost);
+        }
+        else if (ae.getSource() == export) {
             pluginManager.exportData(ocelotApp.getFileSourceLang(),
                     ocelotApp.getFileTargetLang(),
                     segmentService);

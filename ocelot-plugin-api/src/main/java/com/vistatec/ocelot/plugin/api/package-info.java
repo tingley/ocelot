@@ -4,11 +4,13 @@
  * <h2>Packaging</h2>
  * A plugin is a PF4J plugin: a jar or zip with a {@code Plugin-Id},
  * {@code Plugin-Version} and {@code Plugin-Requires} (the Ocelot versions it
- * supports) in its manifest or {@code plugin.properties}. It declares this module
- * and {@code org.pf4j:pf4j} as {@code provided}, bundles any other dependencies,
- * and marks each implementation with {@code @org.pf4j.Extension}. Each plugin
- * gets its own class loader, so bundled libraries don't clash with Ocelot's or
- * with other plugins'.
+ * supports) in its manifest or {@code plugin.properties}. It declares this module,
+ * {@code org.pf4j:pf4j} and {@code org.slf4j:slf4j-api} as {@code provided}
+ * (logging goes to Ocelot's log), bundles any other dependencies, and marks each
+ * implementation with {@code @org.pf4j.Extension}. Each plugin gets its own class
+ * loader, so bundled libraries don't clash with Ocelot's or with other plugins'.
+ * {@code ocelot-azure} and {@code ocelot-lingotek} are complete examples, including
+ * the Maven setup.
  *
  * <h2>Extension points</h2>
  * Every extension point extends {@link com.vistatec.ocelot.plugin.api.OcelotExtension}.

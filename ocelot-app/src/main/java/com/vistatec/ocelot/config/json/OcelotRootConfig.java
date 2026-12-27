@@ -9,8 +9,6 @@ public class OcelotRootConfig implements RootConfig {
 	private ProvenanceConfig userProvenance;
 	private TmManagement tmManagement;
 	private LayoutConfig layout;
-	private LingoTekConfig lingoTek;
-	private OcelotAzureConfig azure;
     private SpellingConfig spellingConfig;
 	/** Whether to measure review time and save it in XLIFF 1.2 files. */
 	private boolean trackReviewTime;
@@ -79,21 +77,6 @@ public class OcelotRootConfig implements RootConfig {
 		return layout;
 	}
 	
-	public void setLingoTek(LingoTekConfig lingoTek){
-		this.lingoTek = lingoTek;
-	}
-	
-	public LingoTekConfig getLingoTek(){
-		return lingoTek;
-	}
-	
-	public void setAzure(OcelotAzureConfig azure) {
-		this.azure = azure;
-	}
-
-	public OcelotAzureConfig getAzure() {
-		return azure;
-	}
 
 	@Override
 	public String toString() {

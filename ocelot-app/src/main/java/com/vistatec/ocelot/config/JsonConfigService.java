@@ -4,8 +4,6 @@ import java.util.EnumMap;
 import java.util.List;
 
 import com.vistatec.ocelot.SegmentViewColumn;
-import com.vistatec.ocelot.config.json.LingoTekConfig;
-import com.vistatec.ocelot.config.json.OcelotAzureConfig;
 import com.vistatec.ocelot.config.json.PluginConfig;
 import com.vistatec.ocelot.config.json.SpellingConfig;
 import com.vistatec.ocelot.config.json.SpellingConfig.SpellingDictionary;
@@ -66,11 +64,6 @@ public interface JsonConfigService {
 
     public void saveTrackReviewTime(boolean track) throws TransferException;
     
-    public LingoTekConfig getLingoTekConfigurationParams();
-    
-    public boolean isLingoTekConfigured();
-    
-    public OcelotAzureConfig getOcelotAzureConfiguration();
 
     public SpellingConfig getSpellingConfig();
 

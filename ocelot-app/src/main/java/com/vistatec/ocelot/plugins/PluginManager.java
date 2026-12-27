@@ -81,6 +81,9 @@ import com.vistatec.ocelot.events.SegmentEditEvent;
 import com.vistatec.ocelot.events.SegmentTargetEnterEvent;
 import com.vistatec.ocelot.events.SegmentTargetExitEvent;
 import com.vistatec.ocelot.events.api.OcelotEventQueue;
+import com.vistatec.ocelot.extensions.ExtensionHost;
+import com.vistatec.ocelot.extensions.HostedPlugin;
+import com.vistatec.ocelot.extensions.PluginJars;
 import com.vistatec.ocelot.events.api.OcelotEventQueueListener;
 import com.vistatec.ocelot.freme.gui.EnrichmentFrame;
 import com.vistatec.ocelot.freme.gui.LDGraphFrame;
@@ -110,16 +113,12 @@ public class PluginManager implements OcelotEventQueueListener {
 			SegmentPlugin.class,
 			ReportPlugin.class,
 			FremePlugin.class,
-			QualityPlugin.class,
-			SaveProviderPlugin.class,
-			OpenProviderPlugin.class
+			QualityPlugin.class
 	));
 	private Map<ITSPlugin, Boolean> itsPlugins = new HashMap<>();
 	private Map<SegmentPlugin, Boolean> segPlugins = new HashMap<>();
 	private Map<ReportPlugin, Boolean> reportPlugins = new HashMap<>();
 	private Map<FremePlugin, Boolean> fremePlugins = new HashMap<>();
-	private Map<SaveProviderPlugin, Boolean> saveProviderPlugins = new HashMap<>();
-	private Map<OpenProviderPlugin, Boolean> openProviderPlugins = new HashMap<>();
 	private FremePluginManager fremeManager;
 	private OcelotEventQueue eventQueue;
 	private ClassLoader classLoader;
@@ -127,9 +126,17 @@ public class PluginManager implements OcelotEventQueueListener {
 	private final JsonConfigService cfgService;
 	private QualityPluginManager qualityPluginManager;
 	private JMenu reportMenu;
+	/** PF4J plugins; null when there are none to manage (tests). */
+	private final ExtensionHost extensionHost;
 
 	public PluginManager(JsonConfigService cfgService, File pluginDir,
 			OcelotEventQueue eventQueue) {
+		this(cfgService, pluginDir, eventQueue, null);
+	}
+
+	public PluginManager(JsonConfigService cfgService, File pluginDir,
+			OcelotEventQueue eventQueue, ExtensionHost extensionHost) {
+		this.extensionHost = extensionHost;
 		this.fremeManager = new FremePluginManager(eventQueue);
 		this.eventQueue = eventQueue;
 		this.cfgService = cfgService;
@@ -157,8 +164,9 @@ public class PluginManager implements OcelotEventQueueListener {
 		plugins.addAll(reportPlugins);
         plugins.addAll(fremePlugins);
         plugins.addAll(qualityPlugins);
-        plugins.addAll(getSaveProviderPlugins());
-        plugins.addAll(getOpenProviderPlugins());
+        if (extensionHost != null) {
+            plugins.addAll(extensionHost.plugins());
+        }
 		return plugins;
 	}
 
@@ -186,20 +194,15 @@ public class PluginManager implements OcelotEventQueueListener {
 	}
         
 
-	public Set<SaveProviderPlugin> getSaveProviderPlugins() {
-		return this.saveProviderPlugins.keySet();
-	}
-
-	public Set<OpenProviderPlugin> getOpenProviderPlugins() {
-		return this.openProviderPlugins.keySet();
-	}
 
 	/**
 	 * Return if the plugin should receive data from the workbench.
 	 */
 	public boolean isEnabled(Plugin plugin) {
 		boolean enabled = false;
-		if (plugin instanceof ITSPlugin) {
+		if (plugin instanceof HostedPlugin) {
+			enabled = ((HostedPlugin) plugin).isEnabled();
+		} else if (plugin instanceof ITSPlugin) {
 			ITSPlugin itsPlugin = (ITSPlugin) plugin;
 			enabled = itsPlugins.get(itsPlugin);
 		} else if (plugin instanceof SegmentPlugin) {
@@ -214,18 +217,17 @@ public class PluginManager implements OcelotEventQueueListener {
 		} else if (plugin instanceof QualityPlugin) {
 			QualityPlugin qualityPlugin = (QualityPlugin) plugin;
 			enabled = qualityPluginManager.getPlugins().get(qualityPlugin);
-		} else if (plugin instanceof SaveProviderPlugin) {
-			SaveProviderPlugin saveProviderPlugin = (SaveProviderPlugin) plugin;
-			enabled = saveProviderPlugins.get(saveProviderPlugin);
-		} else if (plugin instanceof OpenProviderPlugin) {
-			OpenProviderPlugin openProviderPlugin = (OpenProviderPlugin) plugin;
-			enabled = openProviderPlugins.get(openProviderPlugin);
 		}
 		return enabled;
 	}
 
 	public void setEnabled(Plugin plugin, boolean enabled)
 	        throws TransferException {
+		if (plugin instanceof HostedPlugin) {
+			// PF4J keeps its own enabled state.
+			((HostedPlugin) plugin).setEnabled(enabled);
+			return;
+		}
 		if (plugin instanceof ITSPlugin) {
 			ITSPlugin itsPlugin = (ITSPlugin) plugin;
 			itsPlugins.put(itsPlugin, enabled);
@@ -245,12 +247,6 @@ public class PluginManager implements OcelotEventQueueListener {
 		} else if (plugin instanceof QualityPlugin) {
 			QualityPlugin qualityPlugin = (QualityPlugin) plugin;
 			qualityPluginManager.enablePlugin(qualityPlugin, enabled);
-		} else if (plugin instanceof SaveProviderPlugin) {
-			SaveProviderPlugin saveProviderPlugin = (SaveProviderPlugin) plugin;
-			saveProviderPlugins.put(saveProviderPlugin, enabled);
-		} else if (plugin instanceof OpenProviderPlugin) {
-			OpenProviderPlugin openProviderPlugin = (OpenProviderPlugin) plugin;
-			openProviderPlugins.put(openProviderPlugin, enabled);
 		}
 		cfgService.savePluginEnabled(plugin, enabled);
 	}
@@ -458,7 +454,14 @@ public class PluginManager implements OcelotEventQueueListener {
 			return;
 		}
 
-		File[] jarFiles = pluginDirectory.listFiles(new JarFilenameFilter());
+		// PF4J plugin jars belong to the ExtensionHost, which gives each its own
+		// class loader.
+		File[] jarFiles = pluginDirectory.listFiles(
+				f -> new JarFilenameFilter().accept(f.getParentFile(), f.getName())
+						&& !PluginJars.isPf4jPlugin(f));
+		if (extensionHost != null && !pluginDirectory.getAbsoluteFile().equals(pluginDir.getAbsoluteFile())) {
+			extensionHost.loadFrom(pluginDirectory);
+		}
 
 		installClassLoader(jarFiles);
 
@@ -469,8 +472,6 @@ public class PluginManager implements OcelotEventQueueListener {
 		itsPlugins = loadPlugins(ITSPlugin.class);
 		segPlugins = loadPlugins(SegmentPlugin.class);
 		reportPlugins = loadPlugins(ReportPlugin.class);
-		saveProviderPlugins = loadPlugins(SaveProviderPlugin.class);
-		openProviderPlugins = loadPlugins(OpenProviderPlugin.class);
 
 		// XXX special cases / non-standard interfaces
 		loadFremePlugins();

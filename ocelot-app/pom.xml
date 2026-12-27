@@ -19,6 +19,13 @@
 	</properties>
 
 	<dependencies>
+		<!-- The plugin API, and PF4J with it. Bundled into the app jar; plugins
+		     declare both as provided. -->
+		<dependency>
+			<groupId>com.vistatec</groupId>
+			<artifactId>ocelot-plugin-api</artifactId>
+			<version>${project.version}</version>
+		</dependency>
 
 		<!-- Testing Dependencies -->
 		<dependency>

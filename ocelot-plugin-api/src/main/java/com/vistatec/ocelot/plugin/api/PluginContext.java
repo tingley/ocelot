@@ -31,7 +31,8 @@ public interface PluginContext {
 	/**
 	 * Runs slow work off the event thread, with a progress indicator labeled
 	 * {@code description}. If the task fails with a {@link PluginException},
-	 * Ocelot shows its message to the user.
+	 * Ocelot shows its message to the user; any other failure is logged and
+	 * reported as an error. The future completes on a background thread.
 	 */
 	<T> CompletableFuture<T> runInBackground(String description, Callable<T> task);
 }

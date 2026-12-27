@@ -35,6 +35,7 @@ import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
+import java.util.ArrayList;
 import java.util.List;
 
 import javax.swing.JFrame;
@@ -61,6 +62,8 @@ import com.vistatec.ocelot.services.EditDistanceReportService;
 import com.vistatec.ocelot.services.SegmentService;
 import com.vistatec.ocelot.services.XliffService;
 import com.vistatec.ocelot.timer.ReviewTimeController;
+import com.vistatec.ocelot.extensions.ExtensionHost;
+import com.vistatec.ocelot.extensions.ExtensionMenus;
 import com.vistatec.ocelot.xliff.XLIFFDocument;
 import com.vistatec.ocelot.xliff.freme.XliffFremeAnnotationWriter;
 
@@ -76,6 +79,8 @@ public class OcelotApp implements OcelotEventQueueListener {
 
     private final ReviewTimeController reviewTime;
 
+    private final ExtensionHost extensionHost;
+
     private final SegmentService segmentService;
     private final XliffService xliffService;
     private final EditDistanceReportService editDistService;
@@ -90,14 +95,16 @@ public class OcelotApp implements OcelotEventQueueListener {
     @Inject
     public OcelotApp(OcelotEventQueue eventQueue, PluginManager pluginManager,
             SegmentService segmentService, XliffService xliffService,
-            ReviewTimeController reviewTime) {
+            ReviewTimeController reviewTime, ExtensionHost extensionHost) {
         this.eventQueue = eventQueue;
+        this.extensionHost = extensionHost;
         this.reviewTime = reviewTime;
         this.pluginManager = pluginManager;
         this.segmentService = segmentService;
         this.xliffService = xliffService;
 		this.editDistService = new EditDistanceReportService(segmentService);
 		this.segErrorChecker = new SegmentErrorChecker();
+		eventQueue.registerListener(segErrorChecker);
     }
 
     public File getOpenFile() {
@@ -140,7 +147,11 @@ public class OcelotApp implements OcelotEventQueueListener {
     }
     
     public void openFile(File openFile, boolean temporaryFile) throws IOException, FileNotFoundException, XMLStreamException {
-        openXliffFile = xliffService.parse(openFile);
+        XLIFFDocument parsed = xliffService.parse(openFile);
+        if (hasOpenFile) {
+            extensionHost.documentClosing();
+        }
+        openXliffFile = parsed;
         segmentService.clearAllSegments();
         segmentService.setSegments(openXliffFile);
 
@@ -159,6 +170,7 @@ public class OcelotApp implements OcelotEventQueueListener {
         	fileName = openFile.getName();
         }
         segErrorChecker.clear();
+        extensionHost.documentOpened(openXliffFile, openFile, fileName);
         eventQueue.post(new OpenFileEvent(fileName, openXliffFile));
     }
     
@@ -176,10 +188,35 @@ public class OcelotApp implements OcelotEventQueueListener {
             throw new ErrorAlertException("Unable to save!",
                     "The file " + filename + " can not be saved, because the file is not writeable.");
         }
-        // Save to temp file, then move over actual target. This lets us ensure
-        // the output is well-formed, as we save and then parse again to save
-        // the annotations.
-        Path tmpPath = Files.createTempFile("ocelot", "save");
+        Path tmpPath = writeToTemp(filename);
+        this.fileDirty = false;
+        editDistService.createEditDistanceReport(filename);
+        pluginManager.notifySavedFile(filename);
+        Files.move(tmpPath, saveFile.toPath(), StandardCopyOption.REPLACE_EXISTING);
+        openFile = saveFile;
+        segErrorChecker.clear();
+        extensionHost.documentSaved(saveFile);
+    }
+
+    /**
+     * Saves a copy of the document to a new temporary file, for File &gt; Save
+     * To. Unlike {@link #saveFile}, this doesn't change the open file or its
+     * unsaved-changes state. The caller deletes the file.
+     */
+    public Path saveCopy() throws ErrorAlertException, IOException {
+        if (!hasOpenFile) {
+            throw new ErrorAlertException("No file to save!", "No file is open.");
+        }
+        return writeToTemp(getDefaultFileName());
+    }
+
+    /**
+     * Writes the document to a new temporary file. Saving to a temp file and
+     * then moving it over the target lets us ensure the output is well-formed,
+     * as we save and then parse again to save the annotations.
+     */
+    private Path writeToTemp(String filename) throws ErrorAlertException, IOException {
+        Path tmpPath = Files.createTempFile("ocelot", ".xlf");
         File tmpFile = tmpPath.toFile();
         xliffService.saveTime(reviewTime.secondsToSave());
         xliffService.save(openXliffFile, tmpFile);
@@ -198,12 +235,7 @@ public class OcelotApp implements OcelotEventQueueListener {
 	                    + "If you edited tags, ensure they are correctly nested.");
 	        }
         }
-        this.fileDirty = false;
-        editDistService.createEditDistanceReport(filename);
-        pluginManager.notifySavedFile(filename);
-        Files.move(tmpPath, saveFile.toPath(), StandardCopyOption.REPLACE_EXISTING);
-        openFile = saveFile;
-        segErrorChecker.clear();
+        return tmpPath;
     }
 
     public void saveLqiConfiguration(String lqiConfName) {
@@ -250,8 +282,10 @@ public class OcelotApp implements OcelotEventQueueListener {
 	public List<JMenuItem> getSegmentContexPluginMenues(OcelotSegment segment,
 			BaseSegmentVariant variant, boolean target) {
 
-		return pluginManager.getSegmentContextMenuItems(segment, variant,
-				target);
+		List<JMenuItem> items = new ArrayList<>(pluginManager.getSegmentContextMenuItems(segment, variant,
+				target));
+		items.addAll(ExtensionMenus.segmentItems(extensionHost, segment, target));
+		return items;
 	}
 
 
@@ -264,17 +298,6 @@ public class OcelotApp implements OcelotEventQueueListener {
 			final boolean target, Window ownerWindow) {
 		return pluginManager.getSegmentTextContextMenuItems(segment, text,
 				offset, target, ownerWindow);
-	}
-
-	public void initializeSegmentErrorChecker() {
-		segErrorChecker = new SegmentErrorChecker();
-		eventQueue.registerListener(segErrorChecker);
-	}
-
-	public void enableSegmentErrorChecker(boolean enabled) {
-		if(enabled){
-			eventQueue.registerListener(segErrorChecker);
-		}
 	}
 
 	public boolean checkEditedSegments(JFrame mainframe ) {

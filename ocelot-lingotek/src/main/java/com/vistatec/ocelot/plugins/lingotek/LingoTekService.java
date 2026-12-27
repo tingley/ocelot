@@ -3,11 +3,12 @@ package com.vistatec.ocelot.plugins.lingotek;
 import java.io.File;
 import java.io.IOException;
 import java.io.InputStream;
+import java.nio.file.Files;
+import java.nio.file.StandardCopyOption;
 import java.net.UnknownHostException;
 import java.util.HashMap;
 import java.util.Map;
 
-import org.apache.commons.io.FileUtils;
 import org.apache.http.HttpHeaders;
 import org.apache.http.HttpResponse;
 import org.apache.http.HttpStatus;
@@ -105,9 +106,10 @@ public class LingoTekService {
 			if (httpService.isSuccessful(response)) {
 				log.debug("HTTP response status code: "
 						+ response.getStatusLine());
-				InputStream fileStream = response.getEntity().getContent();
-				downloadedFile = File.createTempFile("ocelot", "lgk");
-				FileUtils.copyInputStreamToFile(fileStream, downloadedFile);
+				downloadedFile = File.createTempFile("ocelot-lgk", ".xlf");
+				try (InputStream fileStream = response.getEntity().getContent()) {
+					Files.copy(fileStream, downloadedFile.toPath(), StandardCopyOption.REPLACE_EXISTING);
+				}
 			} else {
 				log.error("HTTP response status code: "
 						+ response.getStatusLine() + " - message: "

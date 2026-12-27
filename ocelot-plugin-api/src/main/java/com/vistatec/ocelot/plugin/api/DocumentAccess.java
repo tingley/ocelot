@@ -29,13 +29,26 @@ public interface DocumentAccess {
 	 * Adds annotations to one side of a segment. They show in the editor and the
 	 * enrichment views, are written to the file as ITS Text Analysis /
 	 * Terminology markup, and are recorded as coming from this plugin.
+	 * <p>
+	 * <b>Not supported yet:</b> throws {@link UnsupportedOperationException}
+	 * in this version of Ocelot.
 	 */
 	void addAnnotations(int segmentNumber, Side side, List<Annotation> annotations);
 
-	/** Removes the annotations this plugin added to one side of a segment. */
+	/**
+	 * Removes the annotations this plugin added to one side of a segment.
+	 * <p>
+	 * <b>Not supported yet:</b> throws {@link UnsupportedOperationException}
+	 * in this version of Ocelot.
+	 */
 	void clearAnnotations(int segmentNumber, Side side);
 
-	/** Annotations on one side of a segment, from any source. */
+	/**
+	 * Annotations on one side of a segment, from any source.
+	 * <p>
+	 * <b>Not supported yet:</b> throws {@link UnsupportedOperationException}
+	 * in this version of Ocelot.
+	 */
 	List<Annotation> annotations(int segmentNumber, Side side);
 
 	// ---- Translation
@@ -45,6 +58,9 @@ public interface DocumentAccess {
 	 * labeled with {@code origin}; the user decides whether to use it. This is
 	 * how machine translation (e.g. FREME e-Translation) should work, rather
 	 * than overwriting the target.
+	 * <p>
+	 * <b>Not supported yet:</b> throws {@link UnsupportedOperationException}
+	 * in this version of Ocelot.
 	 */
 	void proposeTranslation(int segmentNumber, String plainText, String origin);
 

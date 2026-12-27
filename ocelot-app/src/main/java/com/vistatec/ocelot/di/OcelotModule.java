@@ -13,6 +13,7 @@ import com.vistatec.ocelot.DefaultPlatformSupport;
 import com.vistatec.ocelot.OSXPlatformSupport;
 import com.vistatec.ocelot.OcelotApp;
 import com.vistatec.ocelot.timer.ReviewTimeController;
+import com.vistatec.ocelot.extensions.ExtensionHost;
 import com.vistatec.ocelot.PlatformSupport;
 import com.vistatec.ocelot.config.Configs;
 import com.vistatec.ocelot.config.ConfigurationException;
@@ -78,6 +79,7 @@ public class OcelotModule extends AbstractModule {
         FindAndReplaceController frController = null;
         SpellcheckController scController = null;
         ReviewTimeController reviewTimeController = null;
+        ExtensionHost extensionHost = null;
         ProfileManager profileManager = null;
         try {
             File ocelotDir = new File(System.getProperty("user.home"), ".ocelot");
@@ -92,7 +94,12 @@ public class OcelotModule extends AbstractModule {
             Configs configs = confManager.getRulesConfigs();
             ruleConfig = new RulesParser().loadConfig(configs.getRulesReader());
 
-            pluginManager = new PluginManager(ocelotCfgService, confManager.getPluginsFolder(), eventQueue);
+            File pluginsFolder = confManager.getPluginsFolder();
+            extensionHost = new ExtensionHost(pluginsFolder,
+                    new File(pluginsFolder.getParentFile(), "plugin-data"), eventQueue, ocelotCfgService, true);
+            eventQueue.registerListener(extensionHost);
+            extensionHost.start();
+            pluginManager = new PluginManager(ocelotCfgService, pluginsFolder, eventQueue, extensionHost);
             pluginManager.discover();
             eventQueue.registerListener(pluginManager);
 
@@ -135,6 +142,7 @@ public class OcelotModule extends AbstractModule {
         bind(FindAndReplaceController.class).toInstance(frController);
         bind(SpellcheckController.class).toInstance(scController);
         bind(ReviewTimeController.class).toInstance(reviewTimeController);
+        bind(ExtensionHost.class).toInstance(extensionHost);
         bind(ProfileManager.class).toInstance(profileManager);
 
 		bindServices(eventQueue, profileCfgService, ocelotCfgService, lqiCfgService, docStats);

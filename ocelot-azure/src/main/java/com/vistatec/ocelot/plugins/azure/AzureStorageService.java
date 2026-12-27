@@ -52,7 +52,9 @@ public class AzureStorageService implements StorageService {
 				String blobURIString = blobEndpoint + "/" + prefix + "/" + fileId + "/" + urlEncodedFileName + "?" + sas;
 				CloudBlockBlob blob = new CloudBlockBlob(new URI(blobURIString));
 				File xlfFile = new File(filePath);
-				blob.upload(new FileInputStream(xlfFile), xlfFile.length());
+				try (FileInputStream in = new FileInputStream(xlfFile)) {
+					blob.upload(in, xlfFile.length());
+				}
 				logger.info("Uploading to blob: \n" + blobURIString);
 				uploaded = true;
 			} catch (StorageException e) {

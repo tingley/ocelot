@@ -1,4 +1,4 @@
-package com.vistatec.ocelot.storage.model;
+package com.vistatec.ocelot.plugins.azure;
 
 import java.io.Serializable;
 

@@ -1,110 +1,49 @@
 package com.vistatec.ocelot.plugins.azure;
 
 import static org.junit.Assert.assertTrue;
+import static org.junit.Assume.assumeTrue;
 
-import java.io.File;
-import java.net.URISyntaxException;
-import java.nio.file.Path;
 import java.nio.file.Paths;
 import java.util.UUID;
 
 import org.junit.Before;
 import org.junit.Test;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
 
-import com.vistatec.ocelot.config.ConfigurationException;
-import com.vistatec.ocelot.config.ConfigurationManager;
-import com.vistatec.ocelot.config.JsonConfigService;
-import com.vistatec.ocelot.config.json.OcelotAzureConfig;
-import com.vistatec.ocelot.storage.model.PostUploadRequest;
-
+/**
+ * Talks to a real Azure Storage account, so it is skipped unless one is given:
+ * {@code -Docelot.azure.sas=... -Docelot.azure.blob=... -Docelot.azure.queue=...}
+ * (messages go to the queue name with "-test" appended).
+ */
 public class AzureStorageServiceTest {
-	
-	private final Logger logger = LoggerFactory.getLogger(getClass());
-	
 	private AzureStorageService storageService;
-	
-	String jsonMessage;
-	String xlfFilePath;
-	String fileName;
-	String fileId;
-	String testQueue;
-	
-	boolean execute;
-	
+	private String jsonMessage;
+	private String xlfFilePath;
+	private final String fileName = "azure_test_file.xlf";
+	private String fileId;
+
 	@Before
-	public void setUp() {
-		
-		ConfigurationManager manager = new ConfigurationManager();
-		String refDir = System.getProperty("user.home") + File.separator + ".Ocelot" ;
-		try {
-			manager.readAndCheckConfiguration(new File(refDir));
-			JsonConfigService configService = manager.getOcelotConfigService();
-			OcelotAzureConfig ocelotAzureConfiguration = configService.getOcelotAzureConfiguration();
-			if(ocelotAzureConfiguration != null){
-				String sas = ocelotAzureConfiguration.getSas();
-				String blobEndpoint = ocelotAzureConfiguration.getBlobEndpoint();
-				String queueEndpoint = ocelotAzureConfiguration.getQueueEndpoint();
-				
-				execute = sas != null && blobEndpoint != null && queueEndpoint != null;
-				
-				if(execute){
-					storageService = new AzureStorageService(sas,blobEndpoint,queueEndpoint + "-test");
-					fileId = UUID.randomUUID().toString();
-					jsonMessage = getSerializedMessageForTest(fileId);
-					
-					ClassLoader loader = Thread.currentThread().getContextClassLoader();
-					try {
-						fileName = "azure_test_file.xlf";
-						Path path = Paths.get(loader.getResource(fileName).toURI());
-						xlfFilePath = path.toString();
-					} catch (URISyntaxException e) {
-						logger.error("There was an error while getting xlfFilePath.");
-					}
-				}
-			} 
-		} catch (ConfigurationException exc) {
-			logger.error("Configuration error");
-		}
-			
-		
+	public void setUp() throws Exception {
+		AzureSettings s = new AzureSettings(System.getProperty("ocelot.azure.sas"),
+				System.getProperty("ocelot.azure.blob"), System.getProperty("ocelot.azure.queue"));
+		assumeTrue("No Azure account configured", s.configured());
+		storageService = new AzureStorageService(s.sas(), s.blobEndpoint(), s.queueEndpoint() + "-test");
+		fileId = UUID.randomUUID().toString();
+		jsonMessage = Util.serializeToJson(Util.getPostUploadRequest(fileId));
+		xlfFilePath = Paths.get(getClass().getClassLoader().getResource(fileName).toURI()).toString();
 	}
 
 	@Test
 	public void testUploadFileToBlobStorage() {
-		if(execute){
-			boolean uploadedFileToBlobStorage = storageService.uploadFileToBlobStorage(xlfFilePath, "unit-tests", fileId, fileName);
-			assertTrue(uploadedFileToBlobStorage);
-		}
-		
+		assertTrue(storageService.uploadFileToBlobStorage(xlfFilePath, "unit-tests", fileId, fileName));
 	}
 
 	@Test
 	public void testSendMessageToPostUploadQueue() {
-		if(execute){
-			boolean sentMessageToPostUploadQueue = storageService.sendMessageToPostUploadQueue(jsonMessage);
-			assertTrue(sentMessageToPostUploadQueue);
-		}
+		assertTrue(storageService.sendMessageToPostUploadQueue(jsonMessage));
 	}
 
 	@Test
 	public void testPickMessageFromPostUploadQueue() {
-		if(execute){
-			boolean pickedMessageFromPostUploadQueue = storageService.pickMessageFromPostUploadQueue();
-			assertTrue(pickedMessageFromPostUploadQueue);
-		}
-		
+		assertTrue(storageService.pickMessageFromPostUploadQueue());
 	}
-
-	private String getSerializedMessageForTest(String fileId){
-		
-		PostUploadRequest request = new PostUploadRequest();
-		request.setFileId(fileId);
-		logger.info("Test Message {}.",request);
-		String serializedToJson = Util.serializeToJson(request);
-		logger.info("Test Message in json format {}.",serializedToJson);
-		return serializedToJson;
-	}
-
 }

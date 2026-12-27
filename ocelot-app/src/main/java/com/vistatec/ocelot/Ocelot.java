@@ -56,7 +56,8 @@ import java.io.File;
 import java.io.FileNotFoundException;
 import java.io.IOException;
 import java.util.List;
-import java.util.Set;
+import java.nio.file.Path;
+import java.util.Optional;
 import java.util.Vector;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
@@ -90,8 +91,10 @@ import com.vistatec.ocelot.OcelotApp.ErrorAlertException;
 import com.vistatec.ocelot.config.JsonConfigService;
 import com.vistatec.ocelot.config.OcelotJsonConfigService;
 import com.vistatec.ocelot.config.TransferException;
-import com.vistatec.ocelot.config.json.OcelotAzureConfig;
 import com.vistatec.ocelot.timer.ReviewTimeController;
+import com.vistatec.ocelot.extensions.ExtensionHost;
+import com.vistatec.ocelot.extensions.ExtensionMenus;
+import com.vistatec.ocelot.extensions.PluginSettingsDialog;
 import com.vistatec.ocelot.di.OcelotModule;
 import com.vistatec.ocelot.events.ConfigTmRequestEvent;
 import com.vistatec.ocelot.events.LQIConfigurationSelectionChangedEvent;
@@ -109,10 +112,8 @@ import com.vistatec.ocelot.lqi.LQIKeyEventHandler;
 import com.vistatec.ocelot.lqi.LQIKeyEventManager;
 import com.vistatec.ocelot.lqi.model.LQIGridConfiguration;
 import com.vistatec.ocelot.lqi.model.LQIGridConfigurations;
-import com.vistatec.ocelot.plugins.OpenProviderPlugin;
 import com.vistatec.ocelot.plugins.PluginManager;
 import com.vistatec.ocelot.plugins.PluginManagerView;
-import com.vistatec.ocelot.plugins.SaveProviderPlugin;
 import com.vistatec.ocelot.profile.ProfileManager;
 import com.vistatec.ocelot.rules.FilterView;
 import com.vistatec.ocelot.segment.view.SegmentAttributeView;
@@ -148,7 +149,9 @@ public class Ocelot extends JPanel
 	private JMenuItem menuSaveAsTmx;
 	private JMenuItem menuLqiGrid;
 	private JMenu menuSaveTo;
-	private JMenuItem menuOpenFrom;
+	private JMenu menuOpenFrom;
+	private JMenuItem menuPluginSettings;
+	private final ExtensionHost extensionHost;
 
 	private OcelotToolBar toolBar;
 	private JFrame mainframe;
@@ -176,7 +179,6 @@ public class Ocelot extends JPanel
 
 	private PluginManager pluginManager;
 
-	private boolean enableStorage;
 
 	public Ocelot(Injector ocelotScope) throws IOException, InstantiationException, IllegalAccessException {
 		super(new BorderLayout());
@@ -192,7 +194,7 @@ public class Ocelot extends JPanel
         this.scController = ocelotScope.getInstance(SpellcheckController.class);
 		this.reviewTime = ocelotScope.getInstance(ReviewTimeController.class);
 		this.configService = (OcelotJsonConfigService) ocelotScope.getInstance(JsonConfigService.class);
-		setEnableStorage(configService);
+		this.extensionHost = ocelotScope.getInstance(ExtensionHost.class);
 		this.profileManager = ocelotScope.getInstance(ProfileManager.class);
 		platformSupport = ocelotScope.getInstance(PlatformSupport.class);
 		platformSupport.init(this);
@@ -266,6 +268,8 @@ public class Ocelot extends JPanel
 			promptOpenXLIFFFile();
 		} else if (e.getSource() == this.menuRules) {
 			showModelessDialog(ocelotScope.getInstance(FilterView.class), "Filters");
+		} else if (e.getSource() == this.menuPluginSettings) {
+			PluginSettingsDialog.show(mainframe, extensionHost);
 		} else if (e.getSource() == this.menuPlugins) {
 			showModelessDialog(ocelotScope.getInstance(PluginManagerView.class), "Plugin Manager");
 
@@ -350,9 +354,6 @@ public class Ocelot extends JPanel
 				menuSave.setEnabled(true);
 				menuSaveAs.setEnabled(true);
 				menuSaveAsTmx.setEnabled(true);
-				for (int i = 0; i < menuSaveTo.getItemCount(); i++) {
-					menuSaveTo.getItem(i).setEnabled(false);
-				}
                 menuFindReplace.setEnabled(true);
                 menuSpellcheck.setEnabled(true);
 				toolBar.loadFontsAndSizes(ocelotApp.getFileSourceLang(), ocelotApp.getFileTargetLang());
@@ -467,28 +468,7 @@ public class Ocelot extends JPanel
 		menuOpenXLIFF.setAccelerator(KeyStroke.getKeyStroke(KeyEvent.VK_O, getPlatformKeyMask()));
 		menuFile.add(menuOpenXLIFF);
 
-		menuOpenFrom = new JMenu("Open From....");
-		Set<OpenProviderPlugin> openFromPlugins = pluginManager.getOpenProviderPlugins();
-		menuOpenFrom.setEnabled(!openFromPlugins.isEmpty());
-		for (OpenProviderPlugin p : openFromPlugins) {
-			final JMenuItem item = p.getMenuItem();
-			item.setEnabled(configService.wasPluginEnabled(p));
-			item.addActionListener(new ActionListener() {
-				@Override
-				public void actionPerformed(ActionEvent e) {
-					if (e.getSource() == item) {
-						try {
-							File file = p.handleOpen(configService, ocelotApp, mainframe);
-							openFile(file, true);
-						}
-						catch (ErrorAlertException ex) {
-							alertUser(ex.title, ex.body);
-						}
-					}
-				}
-			});
-			menuOpenFrom.add(item);
-		}
+		menuOpenFrom = ExtensionMenus.openFrom(extensionHost, path -> openFile(path.toFile(), true));
 		menuFile.add(menuOpenFrom);
 
 		menuSave = new JMenuItem("Save");
@@ -503,28 +483,7 @@ public class Ocelot extends JPanel
 		menuSaveAs.setAccelerator(KeyStroke.getKeyStroke(KeyEvent.VK_S, Event.SHIFT_MASK | getPlatformKeyMask()));
 		menuFile.add(menuSaveAs);
 
-		menuSaveTo = new JMenu("Save To...");
-		Set<SaveProviderPlugin> saveToPlugins = pluginManager.getSaveProviderPlugins();
-		menuSaveTo.setEnabled(!saveToPlugins.isEmpty());
-		for (SaveProviderPlugin p : saveToPlugins) {
-			final JMenuItem item = p.getMenuItem();
-			item.setEnabled(configService.wasPluginEnabled(p));
-			item.addActionListener(new ActionListener() {
-				@Override
-				public void actionPerformed(ActionEvent e) {
-					if (e.getSource() == item &&
-							ocelotApp.checkEditedSegments(mainframe)) {
-						try {
-							p.handleSave(configService, ocelotApp, mainframe);
-						}
-						catch (ErrorAlertException ex) {
-							alertUser(ex.title, ex.body);
-						}
-					}
-				}
-			});
-			menuSaveTo.add(item);
-		}
+		menuSaveTo = ExtensionMenus.saveTo(extensionHost, ocelotApp::hasOpenFile, this::saveCopyForPlugin);
 		menuFile.add(menuSaveTo);
 
 		menuSaveAsTmx = new JMenuItem("Save As tmx");
@@ -619,10 +578,15 @@ public class Ocelot extends JPanel
 		menuPlugins = new JMenuItem("Plugins");
 		menuPlugins.addActionListener(this);
 		menuExtensions.add(menuPlugins);
+		menuPluginSettings = new JMenuItem("Plugin Settings...");
+		menuPluginSettings.addActionListener(this);
+		menuExtensions.add(menuPluginSettings);
 		List<JMenu> pluginMenuList = ocelotApp.getPluginMenuList(mainframe);
 		for (JMenu menu : pluginMenuList) {
 			menuExtensions.add(menu);
 		}
+		// PF4J plugin actions go after the fixed items, rebuilt on each opening.
+		ExtensionMenus.addActions(extensionHost, menuExtensions, menuExtensions.getMenuComponentCount());
 	}
 
 	@Subscribe
@@ -652,6 +616,7 @@ public class Ocelot extends JPanel
 	@Override
 	public void run() {
 		mainframe = new JFrame(APPNAME);
+		extensionHost.setMainWindow(mainframe);
 		mainframe.setDefaultCloseOperation(JFrame.DO_NOTHING_ON_CLOSE);
 		mainframe.addWindowListener(new WindowAdapter() {
 			public void windowClosing(WindowEvent e) {
@@ -667,7 +632,7 @@ public class Ocelot extends JPanel
 		initializeMenuBar();
 		try {
 			toolBar = new OcelotToolBar(this, lqiGridController.getConfigService().readLQIConfig(), eventQueue);
-			toolBar.setWidgets(List.of(reviewTime.widget()));
+			toolBar.setWidgets(List.of(reviewTime.widget(), extensionHost.backgroundTasksWidget()));
 		} catch (TransferException e1) {
 			// TODO Auto-generated catch block
 			e1.printStackTrace();
@@ -804,6 +769,8 @@ public class Ocelot extends JPanel
 	}
 
 	private void quitOcelot() {
+		extensionHost.documentClosing();
+		extensionHost.shutdown();
 		close();
 		System.exit(0);
 	}
@@ -973,13 +940,20 @@ public class Ocelot extends JPanel
 	}
 
 
-	private void setEnableStorage(OcelotJsonConfigService configService) {
-
-		OcelotAzureConfig ocelotAzureConfiguration = configService.getOcelotAzureConfiguration();
-		if (ocelotAzureConfiguration != null) {
-			enableStorage = ocelotAzureConfiguration.isComplete();
-			ocelotApp.enableSegmentErrorChecker(enableStorage);
+	/** Save To: checks edited segments, then saves a temporary copy for the plugin. */
+	private Optional<Path> saveCopyForPlugin() {
+		if (!ocelotApp.checkEditedSegments(mainframe)) {
+			return Optional.empty();
 		}
+		try {
+			return Optional.of(ocelotApp.saveCopy());
+		} catch (ErrorAlertException ex) {
+			alertUser(ex.title, ex.body);
+		} catch (IOException ex) {
+			LOG.error("Failed to save a copy of the document", ex);
+			alertUser("Save Error", "Error saving file: " + ex.getMessage());
+		}
+		return Optional.empty();
 	}
 
 }

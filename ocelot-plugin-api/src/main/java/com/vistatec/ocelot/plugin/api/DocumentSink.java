@@ -1,13 +1,15 @@
 package com.vistatec.ocelot.plugin.api;
 
 import java.nio.file.Path;
+import java.util.concurrent.CompletionStage;
 
 /**
  * Somewhere documents can be saved to: adds an entry to File &gt; Save To.
  * Replaces {@code SaveProviderPlugin} (e.g. Azure).
  * <p>
- * Ocelot saves the document to a temporary file first. The plugin no longer
- * needs {@code OcelotApp} to do that.
+ * Ocelot saves a copy of the document to a temporary file first. Saving to a
+ * sink doesn't change where Save writes the document, or whether it has unsaved
+ * changes.
  */
 public interface DocumentSink extends OcelotExtension {
 
@@ -20,13 +22,15 @@ public interface DocumentSink extends OcelotExtension {
 	}
 
 	/**
-	 * Sends a saved copy of the document somewhere.
+	 * Sends a saved copy of the document somewhere. Runs on the event thread;
+	 * return the upload as {@link PluginContext#runInBackground}.
 	 *
 	 * @param savedCopy the document as just saved, in a temporary file that
-	 *            Ocelot deletes when this returns. To upload in the background
-	 *            with {@link PluginContext#runInBackground}, copy it first.
+	 *            Ocelot deletes when the returned stage completes
 	 * @param document the document; {@code displayName()} is a good default
 	 *            name for the uploaded file
+	 * @return completes when the copy has been sent. If it fails with a
+	 *         {@link PluginException}, Ocelot shows the message.
 	 */
-	void save(Path savedCopy, DocumentInfo document) throws PluginException;
+	CompletionStage<?> save(Path savedCopy, DocumentInfo document) throws PluginException;
 }

@@ -9,9 +9,12 @@ spellcheck (LanguageTool), LQI grids, and a jar-based plugin system.
 - `ocelot-app/` — the application (`com.vistatec.ocelot`). Entry point `Ocelot.java`
   (Swing main frame); `OcelotApp` holds open/save logic; `di/OcelotModule` wires
   everything (Guice 7, mostly `toInstance` bindings built by hand).
-- `ocelot-azure/`, `ocelot-lingotek/` — plugins split out of the app (SaveProvider /
-  OpenProvider plugins). They depend on the `ocelot` artifact (`provided`) and
-  shade their own dependencies into the plugin jar.
+- `ocelot-plugin-api/` — the PF4J plugin API (`com.vistatec.ocelot.plugin.api`):
+  extension points, snapshots, `PluginContext`. Only JDK and API types cross it.
+- `ocelot-azure/`, `ocelot-lingotek/` — PF4J plugins (a Save To sink and an Open
+  From source), and the reference for packaging one. They depend only on the API, with
+  API, pf4j and slf4j as `provided`, and shade everything else into the plugin jar,
+  with the PF4J descriptor in its manifest.
 - `sample_plugins/` — example ITS/Segment plugins; **not** in the parent `<modules>`
   and not maintained.
 - Origin is `vistatec/ocelot` (fallow); active work is on the `ct` remote
@@ -33,6 +36,8 @@ spellcheck (LanguageTool), LQI grids, and a jar-based plugin system.
   `java -Duser.home=<scratch dir> -jar ocelot-app/target/ocelot-3.1-SNAPSHOT.jar`.
   To check plugin discovery, copy the plugin jars into
   `<home>/.ocelot/config/Default/plugins/`. `ocelot.log` is written to the cwd.
+- Building one module alone needs the reactor (the parent pom isn't installed):
+  `./mvnw -pl ocelot-azure -am package`.
 
 ## Dependency constraints (non-obvious)
 
@@ -61,7 +66,17 @@ spellcheck (LanguageTool), LQI grids, and a jar-based plugin system.
 - **Segments**: `OcelotSegment` with `SegmentVariant` source/target/original;
   concrete variants extend `BaseSegmentVariant` (also carries enrichments).
   Okapi-specific code is in `xliff/okapi` and `segment/model/okapi`.
-- **Plugins** (`plugins/PluginManager`): tries to load every class in each jar
+- **PF4J plugins** (`extensions/ExtensionHost`): loads jars with a PF4J
+  descriptor from the plugins folder, each with its own class loader; one instance
+  per extension (`SingletonExtensionFactory`), `init`ed with a per-plugin
+  `HostedPluginContext`. Every call into a plugin is wrapped so failures are logged
+  or reported, never thrown. Enabled state is PF4J's (`disabled.txt` in the plugins
+  folder). Settings and data live in `<profile>/plugin-data/<plugin id>/`.
+  Menus from plugins (`ExtensionMenus`) are rebuilt each time they open. Annotations
+  and `proposeTranslation` in `DocumentAccess` are not implemented yet (they throw).
+  `TestExtensionHost` builds a real plugin jar at test time.
+- **Old-style plugins** (`plugins/PluginManager`, still used for ITS, Segment,
+  Report, Quality and FREME plugins): skips PF4J jars, tries to load every class in each jar
   under the plugins folder and matches it against a fixed list of interfaces
   (`pluginClasses`). It keeps one `Map<XPlugin, Boolean>` per type. To add a plugin type, edit that list,
   add a map, and add `loadPlugins(...)`, `getPlugins()`, `isEnabled`/`setEnabled`
@@ -81,7 +96,9 @@ spellcheck (LanguageTool), LQI grids, and a jar-based plugin system.
   on open and added to. XLIFF 2.0 has no place for it (`updateTiming` is a no-op).
 - Link-enrichment images are downloaded lazily in `LinkEnrichment.getImage()`.
   Parsing must not do network I/O.
-- Config lives in `~/.ocelot` (`ConfigurationManager`).
+- Config lives in `~/.ocelot` (`ConfigurationManager`). Unknown keys in the main config
+  (`JsonConfigTransferService`) are ignored and dropped on the next save, so removing
+  a config field is safe. Other config readers may still be strict.
 
 ## Conventions
 

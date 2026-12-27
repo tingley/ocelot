@@ -2,6 +2,7 @@ package com.vistatec.ocelot.plugin.api;
 
 import java.nio.file.Path;
 import java.util.Optional;
+import java.util.concurrent.CompletionStage;
 
 /**
  * Somewhere documents can be opened from: adds an entry to File &gt; Open From.
@@ -19,11 +20,14 @@ public interface DocumentSource extends OcelotExtension {
 
 	/**
 	 * Lets the user pick a document and fetches it. Runs on the event thread,
-	 * so it may show dialogs; use {@link PluginContext#runInBackground} for the
-	 * download itself.
+	 * so it may show dialogs, then should return the download as
+	 * {@link PluginContext#runInBackground}; Ocelot opens the file when it
+	 * completes. A source with nothing slow to do can return
+	 * {@code CompletableFuture.completedFuture(...)}.
 	 *
 	 * @return a local XLIFF file for Ocelot to open, or empty if the user
-	 *         cancelled
+	 *         cancelled. Ocelot treats the file as temporary: Save asks for a
+	 *         new location.
 	 */
-	Optional<Path> open() throws PluginException;
+	CompletionStage<Optional<Path>> open() throws PluginException;
 }
