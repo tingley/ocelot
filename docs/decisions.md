@@ -1,0 +1,84 @@
+# Decisions to revisit
+
+Judgment calls made while modernizing Ocelot (the `okapi_148` branch). Each is
+a reasonable default rather than a settled answer. Add an entry when you make a
+call someone might reasonably undo, and delete it once it has been revisited.
+
+## Build and platform
+
+- **Java 17, not 21.** Okapi 1.48 targets 17, and Jena 5 is the newest Jena that
+  runs on 17 (Jena 6 needs 21). Revisit when Okapi moves to 21 or Jena 5 stops
+  getting fixes.
+- **All LanguageTool languages are bundled**, which makes the app jar about 280 MB.
+  Shipping a few languages, or downloading them on demand, would shrink it a lot.
+  The JSON library choice barely matters by comparison.
+- **Jackson, not Gson**, for the planned core `ex:json-ld` reader. Core already uses
+  Jackson for its config, so Gson would be a second JSON library.
+
+## Plugins
+
+- **Two plugin loaders.** PF4J (`ExtensionHost`) handles the new API. ITS,
+  Segment, Report, Quality and FREME plugins still go through the old
+  `PluginManager`, which skips PF4J jars. Retire it once those types are ported
+  (FREME is next; `QualityPlugin` was left alone on purpose).
+- **Enabled state is PF4J's** `disabled.txt` in the plugins folder, not Ocelot's
+  config, where old-style plugins keep theirs. It was the simplest option, but it
+  means two places to look.
+- **Plugins bundle their dependencies**, apart from the API, PF4J and slf4j. For
+  example, Azure ships its own jackson-databind (the jar is 6.6 MB). Plugins can't
+  share Ocelot's libraries, but they also can't break when Ocelot upgrades them.
+- **Plugin settings are plain JSON** in `<profile>/plugin-data/<id>/settings.json`,
+  including the Azure SAS token and the Lingotek API key. That's no worse than the
+  old `ocelot_cfg.json` sections, but an OS keychain would be better for secrets.
+- **The settings dialog applies tabs in order.** If a later tab is rejected,
+  earlier tabs are already saved. The alternative is a validate step before any
+  apply, which would add a method to `SettingsPage`.
+- **Not implemented in `DocumentAccess` yet:** annotations, which wait for the
+  core `ex:json-ld` reader and the FREME split, and `proposeTranslation`, which
+  needs a way to add entries to the TM match panel. Both throw
+  `UnsupportedOperationException`.
+- **Issue ids are per session** (`issue-N`), and they're kept only while the
+  issue object exists. They aren't saved in the file, so a plugin can't match
+  issues across sessions.
+- **Plugin failures show a modal dialog**, once per exception. A noisy plugin
+  could pop up a lot of them. A status area or notification list would be gentler.
+- **Background tasks can't be cancelled.** The toolbar indicator only shows
+  what's running.
+- **`Plugin-Requires` is compared with Ocelot's version as a semantic version**,
+  so "3.1-SNAPSHOT" counts as 3.1.0, and the bundled plugins require `>=3.1.0`.
+
+## Save To
+
+- **Save To writes a copy.** The open file and its unsaved-changes state are left
+  alone (before, the open document ended up pointing at a deleted temp file).
+  Some might expect Save To to count as a save.
+- **The "edited segments without an issue" check runs before any Save To
+  plugin.** Before, it ran only when Azure was configured. It's really a Vistatec
+  workflow rule, so it might belong in the Azure plugin, or behind a setting.
+- **Azure: a failed queue message is only logged**, and the user still sees
+  "saved". That's the old behavior, kept as it was.
+
+## Configuration
+
+- **Old configs aren't migrated.** The main config now ignores unknown keys
+  (dropped on the next save), so the removed `lingoTek`/`azure` sections don't
+  break startup. Other config readers, such as the profile config, are still
+  strict.
+
+## Review time
+
+- **Built in and off by default** (View > Track Review Time), replacing the
+  timer plugin type. The 5-minute idle timeout is fixed, not a setting. It's
+  stored only in XLIFF 1.2, in whole seconds. XLIFF 2.0 has no agreed place for it.
+
+## Known issues (found, not fixed yet)
+
+- **TM settings are reset on every start.** `TmGuiConfigController`'s
+  constructor saves the default fuzzy threshold (0.75) and max results (5), which
+  overwrites whatever the user set in TM Settings. This is also why the config is
+  saved twice at startup.
+- **The fuzzy threshold is ignored.** It's stored as a fraction (0.75), but
+  `OkapiTmService` truncates it to an int percentage, so every search uses
+  threshold 0. Fixing it will change which matches users see.
+- **The LQI grid config is read from disk on every `readLQIConfig()` call**, five
+  times at startup. It's harmless, apart from the repeated log lines.

@@ -102,6 +102,8 @@ spellcheck (LanguageTool), LQI grids, and a jar-based plugin system.
 
 ## Conventions
 
+- `docs/decisions.md` lists judgment calls that might be worth revisiting, plus
+  known bugs not yet fixed. When you make such a call, or find such a bug, add it there.
 - Tabs for indentation in most files (some files mix tabs and spaces; match the
   surrounding code).
 - The repo stores LF (`.gitattributes`), but checkouts may be CRLF
