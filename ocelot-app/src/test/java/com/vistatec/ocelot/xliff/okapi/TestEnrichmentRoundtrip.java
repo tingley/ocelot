@@ -40,6 +40,7 @@ import com.vistatec.ocelot.xliff.freme.XliffFremeAnnotationWriter;
  */
 public class TestEnrichmentRoundtrip {
 
+	private static final String ENRICHED_12 = "/com/vistatec/ocelot/xliff/okapi/xliff1.2.enriched.xlf";
 	private static final String ENRICHED_20 = "/xliff20/xliff2.0.enriched.xlf";
 
 	private XliffService xliffService;
@@ -79,6 +80,16 @@ public class TestEnrichmentRoundtrip {
 		String before = original(ENRICHED_20);
 		String after = save();
 		assertEquals(markers(before), markers(after));
+		assertEquals(triples(before), triples(after));
+	}
+
+	@Test
+	public void unchangedXliff12FileKeepsItsEnrichments() throws Exception {
+		open(ENRICHED_12);
+		String before = original(ENRICHED_12);
+		String after = save();
+		assertEquals(8, count(after, "its:taIdentRef="));
+		assertEquals(count(before, "mtype=\"term\""), count(after, "mtype=\"term\""));
 		assertEquals(triples(before), triples(after));
 	}
 

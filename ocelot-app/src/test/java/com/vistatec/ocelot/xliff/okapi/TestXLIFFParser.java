@@ -43,7 +43,6 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 
-import org.junit.Ignore;
 import org.junit.Test;
 
 import com.vistatec.ocelot.its.model.LanguageQualityIssue;
@@ -102,7 +101,6 @@ public class TestXLIFFParser {
         testReadMTConfidence(segments.get(13));
     }
 
-    @Ignore
     @Test
     public void testEnrichedFile() throws Exception {
     	

@@ -99,6 +99,12 @@ call someone might reasonably undo, and delete it once it has been revisited.
   entity and term markup (the parser takes it out of the segments). The cost
   is a DOM re-parse and rewrite of the saved file, which can change its
   formatting.
+- **Entity markers' `mtype="its:any"` is dropped on read and re-created on
+  write.** Okapi 1.48 keeps a non-standard XLIFF 1.2 `mtype` as an annotation
+  of its own (`xliff_mrk_custom_type`). Left in place, it kept the marker's code
+  in the segment, so the offsets went wrong and opening the file threw an NPE.
+  The annotation writer writes entity markers with `its:any`, so nothing is
+  lost. Other custom `mtype`s are kept, and their codes count in the offsets.
 - **Links read from a file are written back from the triples they were read
   from**, not rebuilt from their fields. Rebuilding tagged every literal with
   the link's language (so each save added `@en` and `@fr` copies of untagged
@@ -107,10 +113,6 @@ call someone might reasonably undo, and delete it once it has been revisited.
 
 ## Known issues (found, not fixed yet)
 
-- **Ocelot can't open the XLIFF 1.2 enriched sample** (`xliff1.2.enriched.xlf`):
-  `BaseSegmentVariant.adjustOffsets` throws a NullPointerException while adding
-  the enrichments. Its parser test has been `@Ignore`d since 2020. The XLIFF 2.0
-  sample opens fine.
 
 - **The LQI grid config is read from disk on every `readLQIConfig()` call**, five
   times at startup. It's harmless, apart from the repeated log lines.

@@ -1100,6 +1100,9 @@ public class EnrichmentBuilder {
 		
 		//segment 6
 		enrichments = new ArrayList<Enrichment>();
+		// Offsets with tags count the codes as Okapi 1.48 displays them ("<x-label-tag6/>",
+		// "<Xpt1>"), five characters longer than when this data was written, so terms
+		// after the placeholder are five further on than their NIF offsets.
 		termEnrich = new TerminologyEnrichment("char=2,8", Arrays.asList(new String[]{"single"}), Arrays.asList(new String[]{"célibataire"}), "information technology and data processing", null);
 		termEnrich.setOffsetNoTagsStartIdx(2);
 		termEnrich.setOffsetNoTagsEndIdx(8);
@@ -1251,114 +1254,152 @@ public class EnrichmentBuilder {
 		enrichments.add(termEnrich);
 		
 		termEnrich = new TerminologyEnrichment("char=59,65", Arrays.asList(new String[]{"pairing"}), Arrays.asList(new String[]{"jumelage"}), "information technology and data processing", "The process of establishing a Bluetooth link or connection between two Bluetooth–enabled devices.");
+		termEnrich.setOffsetStartIdx(64);
+		termEnrich.setOffsetEndIdx(70);
 		termEnrich.setOffsetNoTagsStartIdx(43);
 		termEnrich.setOffsetNoTagsEndIdx(49);
 		termEnrich.setTermInfoRef("http://freme-project.eu/#char=59,65");
 		enrichments.add(termEnrich);
 		
 		termEnrich = new TerminologyEnrichment("char=59,65", Arrays.asList(new String[]{"pair"}), Arrays.asList(new String[]{"paire"}), "natural and applied sciences", null);
+		termEnrich.setOffsetStartIdx(64);
+		termEnrich.setOffsetEndIdx(70);
 		termEnrich.setOffsetNoTagsStartIdx(43);
 		termEnrich.setOffsetNoTagsEndIdx(49);
 		termEnrich.setTermInfoRef("http://freme-project.eu/#char=59,65");
 		enrichments.add(termEnrich);
 		
 		termEnrich = new TerminologyEnrichment("char=59,65", Arrays.asList(new String[]{"Pairing"}), Arrays.asList(new String[]{"Appariement"}), null, null);
+		termEnrich.setOffsetStartIdx(64);
+		termEnrich.setOffsetEndIdx(70);
 		termEnrich.setOffsetNoTagsStartIdx(43);
 		termEnrich.setOffsetNoTagsEndIdx(49);
 		termEnrich.setTermInfoRef("http://freme-project.eu/#char=59,65");
 		enrichments.add(termEnrich);
 		
 		termEnrich = new TerminologyEnrichment("char=59,65", Arrays.asList(new String[]{"pair"}), Arrays.asList(new String[]{"jumeler"}), "information technology and data processing", "To establish a Bluetooth link or connection between two Bluetooth–enabled devices.");
+		termEnrich.setOffsetStartIdx(64);
+		termEnrich.setOffsetEndIdx(70);
 		termEnrich.setOffsetNoTagsStartIdx(43);
 		termEnrich.setOffsetNoTagsEndIdx(49);
 		termEnrich.setTermInfoRef("http://freme-project.eu/#char=59,65");
 		enrichments.add(termEnrich);
 		
 		termEnrich = new TerminologyEnrichment("char=59,65", Arrays.asList(new String[]{"pair"}), Arrays.asList(new String[]{"couple"}), "information and information processing", null);
+		termEnrich.setOffsetStartIdx(64);
+		termEnrich.setOffsetEndIdx(70);
 		termEnrich.setOffsetNoTagsStartIdx(43);
 		termEnrich.setOffsetNoTagsEndIdx(49);
 		termEnrich.setTermInfoRef("http://freme-project.eu/#char=59,65");
 		enrichments.add(termEnrich);
 		
 		termEnrich = new TerminologyEnrichment("char=73,77", Arrays.asList(new String[]{"tag"}), Arrays.asList(new String[]{"balise"}), "information technology and data processing", "A marker used to identify a physical object. An RFID tag is an electronic marker that stores identification data.");
+		termEnrich.setOffsetStartIdx(78);
+		termEnrich.setOffsetEndIdx(82);
 		termEnrich.setOffsetNoTagsStartIdx(50);
 		termEnrich.setOffsetNoTagsEndIdx(54);
 		termEnrich.setTermInfoRef("http://freme-project.eu/#char=73,77");
 		enrichments.add(termEnrich);
 		
 		termEnrich = new TerminologyEnrichment("char=73,77", Arrays.asList(new String[]{"tag"}), Arrays.asList(new String[]{"bout", "étiquette"}), null, null);
+		termEnrich.setOffsetStartIdx(78);
+		termEnrich.setOffsetEndIdx(82);
 		termEnrich.setOffsetNoTagsStartIdx(50);
 		termEnrich.setOffsetNoTagsEndIdx(54);
 		termEnrich.setTermInfoRef("http://freme-project.eu/#char=73,77");
 		enrichments.add(termEnrich);
 		
 		termEnrich = new TerminologyEnrichment("char=73,77", Arrays.asList(new String[]{"tag"}), Arrays.asList(new String[]{"mot-clé"}), "information technology and data processing", "One or more characters containing information about a file, record type, or other structure.");
+		termEnrich.setOffsetStartIdx(78);
+		termEnrich.setOffsetEndIdx(82);
 		termEnrich.setOffsetNoTagsStartIdx(50);
 		termEnrich.setOffsetNoTagsEndIdx(54);
 		termEnrich.setTermInfoRef("http://freme-project.eu/#char=73,77");
 		enrichments.add(termEnrich);
 		
 		termEnrich = new TerminologyEnrichment("char=73,77", Arrays.asList(new String[]{"tag"}), Arrays.asList(new String[]{"étiquette"}), "international trade", null);
+		termEnrich.setOffsetStartIdx(78);
+		termEnrich.setOffsetEndIdx(82);
 		termEnrich.setOffsetNoTagsStartIdx(50);
 		termEnrich.setOffsetNoTagsEndIdx(54);
 		termEnrich.setTermInfoRef("http://freme-project.eu/#char=73,77");
 		enrichments.add(termEnrich);
 		
 		termEnrich = new TerminologyEnrichment("char=73,77", Arrays.asList(new String[]{"tag"}), Arrays.asList(new String[]{"graff", "inscription murale faite à l'aérosol", "tag"}), null, null);
+		termEnrich.setOffsetStartIdx(78);
+		termEnrich.setOffsetEndIdx(82);
 		termEnrich.setOffsetNoTagsStartIdx(50);
 		termEnrich.setOffsetNoTagsEndIdx(54);
 		termEnrich.setTermInfoRef("http://freme-project.eu/#char=73,77");
 		enrichments.add(termEnrich);
 		
 		termEnrich = new TerminologyEnrichment("char=73,77", Arrays.asList(new String[]{"tag", "HTML tag", "document control marker"}), Arrays.asList(new String[]{"marqueur", "balise", "ferret", "étiquette"}), null, null);
+		termEnrich.setOffsetStartIdx(78);
+		termEnrich.setOffsetEndIdx(82);
 		termEnrich.setOffsetNoTagsStartIdx(50);
 		termEnrich.setOffsetNoTagsEndIdx(54);
 		termEnrich.setTermInfoRef("http://freme-project.eu/#char=73,77");
 		enrichments.add(termEnrich);
 		
 		termEnrich = new TerminologyEnrichment("char=73,77", Arrays.asList(new String[]{"tag"}), Arrays.asList(new String[]{"étiqueter"}), "information technology and data processing", "To apply an identification marker to an item, case, or pallet.");
+		termEnrich.setOffsetStartIdx(78);
+		termEnrich.setOffsetEndIdx(82);
 		termEnrich.setOffsetNoTagsStartIdx(50);
 		termEnrich.setOffsetNoTagsEndIdx(54);
 		termEnrich.setTermInfoRef("http://freme-project.eu/#char=73,77");
 		enrichments.add(termEnrich);
 		
 		termEnrich = new TerminologyEnrichment("char=73,77", Arrays.asList(new String[]{"ear tag", "tag"}), Arrays.asList(new String[]{"pendentif"}), null, null);
+		termEnrich.setOffsetStartIdx(78);
+		termEnrich.setOffsetEndIdx(82);
 		termEnrich.setOffsetNoTagsStartIdx(50);
 		termEnrich.setOffsetNoTagsEndIdx(54);
 		termEnrich.setTermInfoRef("http://freme-project.eu/#char=73,77");
 		enrichments.add(termEnrich);
 		
 		termEnrich = new TerminologyEnrichment("char=73,77",  Arrays.asList(new String[]{"market"}), Arrays.asList(new String[]{"repère"}), "natural and applied sciences", null);
+		termEnrich.setOffsetStartIdx(78);
+		termEnrich.setOffsetEndIdx(82);
 		termEnrich.setOffsetNoTagsStartIdx(50);
 		termEnrich.setOffsetNoTagsEndIdx(54);
 		termEnrich.setTermInfoRef("http://freme-project.eu/#char=73,77");
 		enrichments.add(termEnrich);
 		
 		termEnrich = new TerminologyEnrichment("char=73,77", Arrays.asList(new String[]{"tag"}), Arrays.asList(new String[]{"bracelet électronique"}), null, null);
+		termEnrich.setOffsetStartIdx(78);
+		termEnrich.setOffsetEndIdx(82);
 		termEnrich.setOffsetNoTagsStartIdx(50);
 		termEnrich.setOffsetNoTagsEndIdx(54);
 		termEnrich.setTermInfoRef("http://freme-project.eu/#char=73,77");
 		enrichments.add(termEnrich);
 		
 		termEnrich = new TerminologyEnrichment("char=73,77", Arrays.asList(new String[]{"tag"}), Arrays.asList(new String[]{"mot-clef"}), null, null);
+		termEnrich.setOffsetStartIdx(78);
+		termEnrich.setOffsetEndIdx(82);
 		termEnrich.setOffsetNoTagsStartIdx(50);
 		termEnrich.setOffsetNoTagsEndIdx(54);
 		termEnrich.setTermInfoRef("http://freme-project.eu/#char=73,77");
 		enrichments.add(termEnrich);
 		
 		termEnrich = new TerminologyEnrichment("char=73,77", Arrays.asList(new String[]{"tag"}), Arrays.asList(new String[]{"étiquette"}), "communications", null);
+		termEnrich.setOffsetStartIdx(78);
+		termEnrich.setOffsetEndIdx(82);
 		termEnrich.setOffsetNoTagsStartIdx(50);
 		termEnrich.setOffsetNoTagsEndIdx(54);
 		termEnrich.setTermInfoRef("http://freme-project.eu/#char=73,77");
 		enrichments.add(termEnrich);
 		
 		termEnrich = new TerminologyEnrichment("char=73,77", Arrays.asList(new String[]{"tag"}), Arrays.asList(new String[]{"repère"}), "information technology and data processing", "A geometrical arrangement of shapes that define a value that the Surface Vision System can recognize. These geometrical arrangements are added to physical objects (then called tagged objects) to work with Surface applications (for example, a glass tile that acts as a puzzle piece in a puzzle application)." );
+		termEnrich.setOffsetStartIdx(78);
+		termEnrich.setOffsetEndIdx(82);
 		termEnrich.setOffsetNoTagsStartIdx(50);
 		termEnrich.setOffsetNoTagsEndIdx(54);
 		termEnrich.setTermInfoRef("http://freme-project.eu/#char=73,77");
 		enrichments.add(termEnrich);
 		
 		termEnrich = new TerminologyEnrichment("char=73,77", Arrays.asList(new String[]{"tag"}), Arrays.asList(new String[]{"attache"}), null, null);
+		termEnrich.setOffsetStartIdx(78);
+		termEnrich.setOffsetEndIdx(82);
 		termEnrich.setOffsetNoTagsStartIdx(50);
 		termEnrich.setOffsetNoTagsEndIdx(54);
 		termEnrich.setTermInfoRef("http://freme-project.eu/#char=73,77");

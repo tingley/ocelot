@@ -34,6 +34,9 @@ public class EnrichmentConverterXLIFF12 extends EnrichmentConverter {
 	 * @param targetLang
 	 *            the XLIFF file target language
 	 */
+	/** The mtype of an entity marker: see {@link EntityEnrichment#getTagType()}. */
+	private static final String ENTITY_MTYPE = "its:any";
+
 	public EnrichmentConverterXLIFF12(String sourceLang, String targetLang) {
 
 		super(sourceLang, targetLang, LoggerFactory
@@ -75,15 +78,21 @@ public class EnrichmentConverterXLIFF12 extends EnrichmentConverter {
 						index = TextFragment.toIndex(codedText.charAt(++i));
 						openingCode = part.getContent().getCodes().get(index);
 						if (hasAnnotations(openingCode)) {
-							currEnrichments.addAll(convertAnnots2Enrichments(
-										openingCode, wholeText.length()));
-
-							// all the annotations from this code have been
-							// translated to enrichments.
-							// the code must be removed
+							List<Enrichment> found = convertAnnots2Enrichments(
+							        openingCode, wholeText.length());
 							if (!hasAnnotations(openingCode)) {
+								// all the annotations from this code have been
+								// translated to enrichments: the code must be removed
 								codesToRemove.add(openingCode);
+							} else {
+								// The code stays, so it is in the display text:
+								// the enrichments start after it.
+								wholeText.append(variant.getCodeText(openingCode, false));
+								for (Enrichment enrich : found) {
+									enrich.setOffsetStartIdx(wholeText.length());
+								}
 							}
+							currEnrichments.addAll(found);
 						} else {
 							wholeText.append(variant.getCodeText(openingCode, false));
 						}
@@ -94,15 +103,21 @@ public class EnrichmentConverterXLIFF12 extends EnrichmentConverter {
 						if (hasAnnotations(code)) {
 							// check annotations in the closing code.
 							manageClosingCodeAnnots(code, openingCode);
+							// the enrichments end before this code
+							for (Enrichment enrich : currEnrichments) {
+								enrich.setOffsetEndIdx(wholeText.length());
+							}
 							if (code.getGenericAnnotations() == null || code.getGenericAnnotations().size() == 0) {
 								codesToRemove.add(code);
+							} else {
+								wholeText.append(variant.getCodeText(code, false));
 							}
 						} else {
 							wholeText.append(variant.getCodeText(code, false));
-						}
-						// update end index for all current enrichments.
-						for (Enrichment enrich : currEnrichments) {
-							enrich.setOffsetEndIdx(wholeText.length());
+							// update end index for all current enrichments.
+							for (Enrichment enrich : currEnrichments) {
+								enrich.setOffsetEndIdx(wholeText.length());
+							}
 						}
 						enrichments.addAll(currEnrichments);
 						currEnrichments.clear();
@@ -191,6 +206,18 @@ public class EnrichmentConverterXLIFF12 extends EnrichmentConverter {
 					break;
 				default:
 					break;
+				}
+			}
+			// Okapi (1.48 at least) records a non-standard mtype, such as the
+			// "its:any" of an entity marker, as an annotation of its own. The
+			// annotation writer writes entity markers back with mtype="its:any",
+			// so that annotation can go too, and with it the code.
+			if (enrichments.stream().anyMatch(e -> e instanceof EntityEnrichment)) {
+				for (GenericAnnotation annot : code.getGenericAnnotations()) {
+					if (GenericAnnotationType.CUSTOM_TYPE.equals(annot.getType())
+					        && ENTITY_MTYPE.equals(annot.getString(GenericAnnotationType.CUSTOM_TYPE))) {
+						annotationsToDelete.add(annot);
+					}
 				}
 			}
 			for (GenericAnnotation annot : annotationsToDelete) {
