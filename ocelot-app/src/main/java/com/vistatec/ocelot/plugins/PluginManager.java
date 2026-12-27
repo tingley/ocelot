@@ -28,14 +28,12 @@
  */
 package com.vistatec.ocelot.plugins;
 
-import java.awt.Window;
 import java.awt.event.ActionEvent;
 import java.awt.event.ActionListener;
 import java.io.File;
 import java.io.FileInputStream;
 import java.io.FilenameFilter;
 import java.io.IOException;
-import java.lang.reflect.Constructor;
 import java.lang.reflect.Modifier;
 import java.net.URL;
 import java.net.URLClassLoader;
@@ -58,7 +56,6 @@ import java.util.jar.JarInputStream;
 import javax.swing.JFrame;
 import javax.swing.JMenu;
 import javax.swing.JMenuItem;
-import javax.swing.JOptionPane;
 import javax.swing.SwingUtilities;
 
 import com.google.common.collect.Lists;
@@ -70,14 +67,12 @@ import com.google.common.collect.ListMultimap;
 import com.google.common.eventbus.Subscribe;
 import com.vistatec.ocelot.config.JsonConfigService;
 import com.vistatec.ocelot.config.TransferException;
-import com.vistatec.ocelot.events.EnrichingStartedStoppedEvent;
 import com.vistatec.ocelot.events.EnrichmentViewEvent;
 import com.vistatec.ocelot.events.LQIAdditionEvent;
 import com.vistatec.ocelot.events.LQIConfigurationSelectionChangedEvent;
 import com.vistatec.ocelot.events.LQIEditEvent;
 import com.vistatec.ocelot.events.LQIRemoveEvent;
 import com.vistatec.ocelot.events.PluginAddedEvent;
-import com.vistatec.ocelot.events.SegmentEditEvent;
 import com.vistatec.ocelot.events.SegmentTargetEnterEvent;
 import com.vistatec.ocelot.events.SegmentTargetExitEvent;
 import com.vistatec.ocelot.events.api.OcelotEventQueue;
@@ -86,14 +81,9 @@ import com.vistatec.ocelot.extensions.HostedPlugin;
 import com.vistatec.ocelot.extensions.PluginJars;
 import com.vistatec.ocelot.events.api.OcelotEventQueueListener;
 import com.vistatec.ocelot.freme.gui.EnrichmentFrame;
-import com.vistatec.ocelot.freme.gui.LDGraphFrame;
 import com.vistatec.ocelot.its.model.LanguageQualityIssue;
 import com.vistatec.ocelot.its.model.Provenance;
 import com.vistatec.ocelot.plugins.ReportPlugin.ReportException;
-import com.vistatec.ocelot.plugins.freme.FremeMenu;
-import com.vistatec.ocelot.plugins.freme.FremePlugin;
-import com.vistatec.ocelot.plugins.freme.FremePluginManager;
-import com.vistatec.ocelot.segment.model.BaseSegmentVariant;
 import com.vistatec.ocelot.segment.model.OcelotSegment;
 import com.vistatec.ocelot.services.SegmentService;
 
@@ -112,14 +102,12 @@ public class PluginManager implements OcelotEventQueueListener {
 			ITSPlugin.class,
 			SegmentPlugin.class,
 			ReportPlugin.class,
-			FremePlugin.class,
 			QualityPlugin.class
 	));
 	private Map<ITSPlugin, Boolean> itsPlugins = new HashMap<>();
 	private Map<SegmentPlugin, Boolean> segPlugins = new HashMap<>();
 	private Map<ReportPlugin, Boolean> reportPlugins = new HashMap<>();
-	private Map<FremePlugin, Boolean> fremePlugins = new HashMap<>();
-	private FremePluginManager fremeManager;
+
 	private OcelotEventQueue eventQueue;
 	private ClassLoader classLoader;
 	private File pluginDir;
@@ -137,7 +125,6 @@ public class PluginManager implements OcelotEventQueueListener {
 	public PluginManager(JsonConfigService cfgService, File pluginDir,
 			OcelotEventQueue eventQueue, ExtensionHost extensionHost) {
 		this.extensionHost = extensionHost;
-		this.fremeManager = new FremePluginManager(eventQueue);
 		this.eventQueue = eventQueue;
 		this.cfgService = cfgService;
 		this.pluginDir = pluginDir;
@@ -157,12 +144,10 @@ public class PluginManager implements OcelotEventQueueListener {
 		Set<? extends Plugin> itsPlugins = getITSPlugins();
 		Set<? extends Plugin> segmentPlugins = getSegmentPlugins();
 		Set<? extends Plugin> reportPlugins = getReportPlugins();
-        Set<? extends Plugin> fremePlugins = getFremePlugins();
         Set<? extends Plugin> qualityPlugins = getQualityPlugins();
 		plugins.addAll(itsPlugins);
 		plugins.addAll(segmentPlugins);
 		plugins.addAll(reportPlugins);
-        plugins.addAll(fremePlugins);
         plugins.addAll(qualityPlugins);
         if (extensionHost != null) {
             plugins.addAll(extensionHost.plugins());
@@ -183,10 +168,6 @@ public class PluginManager implements OcelotEventQueueListener {
 
 	public Set<ReportPlugin> getReportPlugins() {
 		return this.reportPlugins.keySet();
-	}
-
-	public Set<FremePlugin> getFremePlugins() {
-		return this.fremePlugins.keySet();
 	}
 
 	public Set<QualityPlugin> getQualityPlugins() {
@@ -211,9 +192,6 @@ public class PluginManager implements OcelotEventQueueListener {
 		} else if (plugin instanceof ReportPlugin) {
 			ReportPlugin reportPlugin = (ReportPlugin) plugin;
 			enabled = reportPlugins.get(reportPlugin);
-		} else if (plugin instanceof FremePlugin) {
-			FremePlugin fremePlugin = (FremePlugin) plugin;
-			enabled = fremePlugins.get(fremePlugin);
 		} else if (plugin instanceof QualityPlugin) {
 			QualityPlugin qualityPlugin = (QualityPlugin) plugin;
 			enabled = qualityPluginManager.getPlugins().get(qualityPlugin);
@@ -238,12 +216,6 @@ public class PluginManager implements OcelotEventQueueListener {
 			ReportPlugin reportPlugin = (ReportPlugin) plugin;
 			reportPlugins.put(reportPlugin, enabled);
 			reportMenu.setEnabled(enabled);
-		} else if (plugin instanceof FremePlugin) {
-			FremePlugin fremePlugin = (FremePlugin) plugin;
-			fremePlugins.put(fremePlugin, enabled);
-			if (fremeManager.getFremeMenu(fremePlugin) != null) {
-				fremeManager.setFremeMenuEnabled(enabled);
-			}
 		} else if (plugin instanceof QualityPlugin) {
 			QualityPlugin qualityPlugin = (QualityPlugin) plugin;
 			qualityPluginManager.enablePlugin(qualityPlugin, enabled);
@@ -338,21 +310,6 @@ public class PluginManager implements OcelotEventQueueListener {
 				EnrichmentFrame enrichFrame = new EnrichmentFrame(
 				        e.getVariant(), null);
 				SwingUtilities.invokeLater(enrichFrame);
-			} else if(isFremePluginEnabled()){
-				if (e.getVariant().getTripleModel() == null) {
-					JOptionPane.showMessageDialog(null,
-					        "Impossible to create the graph. Some information is missing. Please, try to enrich this segment again.",
-					        "Enrichment Graph View",
-					        JOptionPane.WARNING_MESSAGE);
-				} else {
-					LDGraphFrame graphFrame = new LDGraphFrame(null,
-					        fremePlugins.keySet().iterator().next()
-					                .getGraphComponent(
-					                        e.getVariant().getTripleModel(),
-					                        e.getSegNum()),
-					        e.getSegNum(), e.isTarget());
-					graphFrame.open();
-				}
 			}
 		} catch (Exception ex) {
 			ex.printStackTrace();
@@ -422,25 +379,6 @@ public class PluginManager implements OcelotEventQueueListener {
 		return map;
 	}
 
-	private void loadFremePlugins() {
-		for (String s : pluginImplClassNames.get(FremePlugin.class)) {
-			try {
-				@SuppressWarnings("unchecked")
-				Class<? extends FremePlugin> c = (Class<FremePlugin>) Class.forName(s, false, classLoader);
-				Constructor<? extends FremePlugin> constructor = c.getDeclaredConstructor(String.class);
-				FremePlugin plugin = constructor.newInstance(pluginDir.getAbsolutePath());
-				fremePlugins.put(plugin, false);
-				setEnabled(plugin, cfgService.wasPluginEnabled(plugin));
-			} catch (ClassNotFoundException e) {
-				// XXX Shouldn't happen?
-				System.out.println("Warning: " + e.getMessage());
-			} catch (Exception e) {
-				// TODO Auto-generated catch block
-				e.printStackTrace();
-			}
-		}
-	}
-
 	/**
 	 * Search the provided directory for any JAR files containing valid plugin
 	 * classes. Instantiate and configure any such classes.
@@ -474,7 +412,6 @@ public class PluginManager implements OcelotEventQueueListener {
 		reportPlugins = loadPlugins(ReportPlugin.class);
 
 		// XXX special cases / non-standard interfaces
-		loadFremePlugins();
 		Map<QualityPlugin, Boolean> qualityPlugins = loadPlugins(QualityPlugin.class);
 		for (Map.Entry<QualityPlugin, Boolean> e : qualityPlugins.entrySet()) {
 			qualityPluginManager.getPlugins().put(e.getKey(), e.getValue());
@@ -584,88 +521,6 @@ public class PluginManager implements OcelotEventQueueListener {
 		}
 	}
 
-	@Subscribe
-	public void handleEnrichingStartedStoppedEvent(
-	        EnrichingStartedStoppedEvent event) {
-
-		fremeManager
-		        .setEnriching(event.getAction() == EnrichingStartedStoppedEvent.STARTED);
-		FremeMenu fremeMenu = (FremeMenu) fremeManager
-		        .getFremeMenu(fremePlugins.keySet().iterator().next());
-		if (fremeMenu != null) {
-			((FremeMenu) fremeMenu)
-			        .setEnrichMenuEnabled(event.getAction() == EnrichingStartedStoppedEvent.STOPPED);
-		}
-		fremeManager
-		        .setContextMenuItemEnabled(event.getAction() == EnrichingStartedStoppedEvent.STOPPED);
-	}
-
-	public void enrichSegments(List<OcelotSegment> segments) {
-
-		fremeManager.setSegments(segments);
-		enrichSegments(FremePluginManager.OVERRIDE_ENRICHMENTS);
-	}
-
-	public void setSourceAndTargetLangs(String sourceLang, String targetLang) {
-
-		if (fremePlugins != null && !fremePlugins.isEmpty()) {
-			int dashIdx = sourceLang.indexOf("-");
-			if (dashIdx != -1) {
-				sourceLang = sourceLang.substring(0, dashIdx);
-			}
-			dashIdx = targetLang.indexOf("-");
-			if (dashIdx != -1) {
-				targetLang = targetLang.substring(0, dashIdx);
-			}
-			fremePlugins.keySet().iterator().next()
-			        .setSourceAndTargetLanguages(sourceLang, targetLang);
-		}
-	}
-
-	private void enrichSegments(int action) {
-
-		if (fremePlugins != null && !fremePlugins.isEmpty()) {
-			Entry<FremePlugin, Boolean> fremeEntry = fremePlugins.entrySet()
-			        .iterator().next();
-			if (fremeEntry.getValue()) {
-				fremeManager.enrich(fremeEntry.getKey(), action);
-			}
-		}
-	}
-
-	@Subscribe
-	public void segmentEdit(SegmentEditEvent e) {
-		if (e.getSegment().getTarget() instanceof BaseSegmentVariant) {
-			enrichVariant((BaseSegmentVariant) e.getSegment().getTarget(), e
-			        .getSegment().getSegmentNumber(), true,
-			        FremePluginManager.OVERRIDE_ENRICHMENTS);
-		}
-	}
-
-	public void enrichVariant(BaseSegmentVariant variant, int segmentNumber,
-	        boolean target, int action) {
-
-		if (fremePlugins != null && !fremePlugins.isEmpty()) {
-			Entry<FremePlugin, Boolean> fremeEntry = fremePlugins.entrySet()
-			        .iterator().next();
-			if (fremeEntry.getValue()) {
-				fremeManager.enrich(fremeEntry.getKey(), variant,
-				        segmentNumber, target, action);
-			}
-		}
-	}
-
-	private JMenu getFremeMenu() {
-
-		JMenu fremeMenu = null;
-		if (fremePlugins != null && !fremePlugins.isEmpty()) {
-			FremePlugin fremePlugin = fremePlugins.keySet().iterator().next();
-			fremeMenu = fremeManager.getFremeMenu(fremePlugin);
-			fremeMenu.setEnabled(isFremePluginEnabled());
-		}
-		return fremeMenu;
-	}
-
 	public List<JMenu> getPluginMenuList(final JFrame ocelotFrame) {
 
 		List<JMenu> menuList = new ArrayList<JMenu>();
@@ -689,9 +544,6 @@ public class PluginManager implements OcelotEventQueueListener {
 			reportMenu.setEnabled(isReportPluginEnabled());
 			menuList.add(reportMenu);
 		}
-		if (fremePlugins != null && !fremePlugins.isEmpty()) {
-			menuList.add(getFremeMenu());
-		}
 		if (qualityPluginManager.isQualityPluginLoaded()) {
 			qualityPluginManager.setOcelotMainFrame(ocelotFrame);
 			menuList.add(qualityPluginManager.getQualityPluginMenu());
@@ -703,12 +555,6 @@ public class PluginManager implements OcelotEventQueueListener {
 		return reportPlugins != null && !reportPlugins.isEmpty()
 		        && reportPlugins.entrySet().iterator().next().getValue();
 	}
-
-	public boolean isFremePluginEnabled() {
-		return fremePlugins != null && !fremePlugins.isEmpty()
-		        && fremePlugins.entrySet().iterator().next().getValue();
-	}
-
 
 	
 	@Subscribe
@@ -735,32 +581,7 @@ public class PluginManager implements OcelotEventQueueListener {
 		qualityPluginManager.loadConfiguration(e.getNewSelectedConfiguration());
 	}
 
-	public List<JMenuItem> getSegmentContextMenuItems(
-	        final OcelotSegment segment, final BaseSegmentVariant variant,
-	        final boolean target) {
-
-		List<JMenuItem> items = new ArrayList<JMenuItem>();
-		if (fremePlugins != null && !fremePlugins.isEmpty()) {
-			FremePlugin fremePlugin = fremePlugins.keySet().iterator().next();
-			if (fremePlugins.get(fremePlugin)) {
-				items = fremeManager.getSegmentContextMenuItems(fremePlugin,
-				        segment, variant, target);
-			}
-		}
-		return items;
-	}
-	
-	public List<JMenuItem> getSegmentTextContextMenuItems(final OcelotSegment segment, final String text, final int offset, final boolean target, final Window ownerWindow){		
 		
-		List<JMenuItem> items = new ArrayList<JMenuItem>();		
-		if(fremePlugins != null && !fremePlugins.isEmpty()){		
-			FremePlugin fremePlugin = fremePlugins.keySet().iterator().next();		
-			if (fremePlugins.get(fremePlugin)) {		
-				items = fremeManager.getTextContextMenuItems(segment, text, offset, target, ownerWindow);		
-			}		
-		}		
-		return items;		
-	}		
 	public void pluginsAdded() {		
 		eventQueue.post(new PluginAddedEvent());		
     }

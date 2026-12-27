@@ -7,8 +7,6 @@ public class EnrichmentViewEvent implements OcelotEvent {
 
 	public static final int STD_VIEW = 0;
 	
-	public static final int GRAPH_VIEW = 1;
-	
 	private BaseSegmentVariant variant;
 	
 	private int segNum;

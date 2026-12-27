@@ -16,6 +16,7 @@ import java.util.Set;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.CompletionStage;
 import java.util.concurrent.atomic.AtomicLong;
+import java.util.function.BiConsumer;
 import java.util.function.Consumer;
 import java.util.function.Supplier;
 import java.util.regex.Matcher;
@@ -213,7 +214,7 @@ public class ExtensionHost implements OcelotEventQueueListener {
 
 	private void activate(String id) {
 		String name = displayName(id);
-		HostedPluginContext context = new HostedPluginContext(this, name, dataRoot.resolve(safeDirName(id)));
+		HostedPluginContext context = new HostedPluginContext(this, id, name, dataRoot.resolve(safeDirName(id)));
 		List<OcelotExtension> extensions = new ArrayList<>();
 		List<OcelotExtension> found;
 		try {
@@ -516,15 +517,17 @@ public class ExtensionHost implements OcelotEventQueueListener {
 
 	public void documentOpened(XLIFFDocument xliff, File file, String displayName) {
 		document = new OpenDocument(xliff, file.toPath(), displayName, eventQueue, this::issueId);
-		notifyDocumentListeners("documentOpened", l -> l.documentOpened(document));
+		OpenDocument opened = document;
+		notifyDocumentListeners("documentOpened", (l, id) -> l.documentOpened(opened.forPlugin(id)));
 	}
 
 	public void documentSaved(File file) {
 		OpenDocument doc = document;
 		if (doc != null) {
 			// The path may have changed (Save As).
-			document = new OpenDocument(doc.xliff(), file.toPath(), file.getName(), eventQueue, this::issueId);
-			notifyDocumentListeners("documentSaved", l -> l.documentSaved(document));
+			document = doc.withPath(file.toPath(), file.getName());
+			OpenDocument saved = document;
+			notifyDocumentListeners("documentSaved", (l, id) -> l.documentSaved(saved.forPlugin(id)));
 		}
 	}
 
@@ -537,6 +540,12 @@ public class ExtensionHost implements OcelotEventQueueListener {
 	}
 
 	/** The open document as plugins see it, or null. */
+	/** The open document as one plugin sees it, or null. */
+	OpenDocument openDocument(String pluginId) {
+		OpenDocument doc = document;
+		return doc == null ? null : doc.forPlugin(pluginId);
+	}
+
 	OpenDocument openDocument() {
 		return document;
 	}
@@ -548,9 +557,14 @@ public class ExtensionHost implements OcelotEventQueueListener {
 	}
 
 	private void notifyDocumentListeners(String what, Consumer<DocumentListener> call) {
+		notifyDocumentListeners(what, (l, id) -> call.accept(l));
+	}
+
+	/** Calls each document listener, with the id of its plugin. */
+	private void notifyDocumentListeners(String what, BiConsumer<DocumentListener, String> call) {
 		for (Named<DocumentListener> n : extensions(DocumentListener.class)) {
 			quietly(n.pluginId, what, () -> {
-				call.accept(n.extension);
+				call.accept(n.extension, n.pluginId);
 				return null;
 			}, null);
 		}

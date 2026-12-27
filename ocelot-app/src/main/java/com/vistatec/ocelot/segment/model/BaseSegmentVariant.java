@@ -9,7 +9,6 @@ import java.util.Set;
 
 import com.google.common.collect.Lists;
 import com.google.common.collect.Range;
-import org.apache.jena.rdf.model.Model;
 import com.vistatec.ocelot.segment.model.TextAtom.HighlightBoundaries;
 import com.vistatec.ocelot.segment.model.enrichment.Enrichment;
 import com.vistatec.ocelot.segment.model.enrichment.TranslationEnrichment;
@@ -19,12 +18,6 @@ public abstract class BaseSegmentVariant implements SegmentVariant {
 
 //	private boolean enriched;
 	
-	private boolean fremeSuccess;
-	
-	private boolean sentToFreme;
-
-	private Model tripleModel;
-	
 	private Set<Enrichment> enrichments;
 	
 	private TranslationEnrichment transEnrichment;
@@ -32,6 +25,10 @@ public abstract class BaseSegmentVariant implements SegmentVariant {
     private boolean dirty;
     
     private Integer[] enrichIndexMapping;
+    
+    /** The display text {@link #enrichIndexMapping} was built from. */
+    
+    private String enrichIndexMappingText;
 
 protected List<HighlightData> highlightDataList;
     
@@ -434,13 +431,7 @@ protected List<HighlightData> highlightDataList;
 		currentHighlightedIndex = -1;
 		clearHighlightedTextInAtoms();
 	}
-	public boolean isFremeSuccess(){
-		return fremeSuccess;
-	}
-	
-	public void setFremeSuccess(boolean success){
-		this.fremeSuccess = success;
-	}
+
 	
 	private void clearHighlightedTextInAtoms() {
 		
@@ -579,13 +570,6 @@ protected List<HighlightData> highlightDataList;
 //		this.enriched = enriched;
 //	}
 
-	public void setSentToFreme(boolean sentToFreme){
-		this.sentToFreme = sentToFreme;
-	}
-	
-	public boolean isSentToFreme(){
-		return sentToFreme;
-	}
 	
     public void replaced(String newString){
     	
@@ -682,7 +666,8 @@ protected List<HighlightData> highlightDataList;
     }
 	
 	private void adjustOffsets(final Enrichment enrichment ){
-		if(enrichIndexMapping == null){
+		// Rebuild if the text has changed since (e.g. the target was edited).
+		if (enrichIndexMapping == null || !getDisplayText().equals(enrichIndexMappingText)) {
 			buildIndexMapping();
 		}
 		enrichment.setOffsetNoTagsStartIdx(enrichIndexMapping[enrichment.getOffsetStartIdx()]);
@@ -690,6 +675,35 @@ protected List<HighlightData> highlightDataList;
 	}
 	
 	
+	/**
+	 * Converts an offset in {@link #getPlainText()} to one in
+	 * {@link #getDisplayText()}, which counts tags too. Where tags sit at the
+	 * offset, a start offset goes after them and an end offset before them.
+	 */
+	public int plainToDisplayOffset(int plainOffset, boolean start) {
+		int plain = 0;
+		int display = 0;
+		for (SegmentAtom atom : getAtoms()) {
+			String data = atom.getData();
+			if (atom instanceof TextAtom) {
+				int end = plain + data.length();
+				if (start ? plainOffset < end : plainOffset <= end) {
+					return display + Math.max(0, plainOffset - plain);
+				}
+				plain = end;
+			}
+			display += data.length();
+		}
+		return display;
+	}
+
+	/** Removes an enrichment added with {@link #addEnrichment(Enrichment)}. */
+	public void removeEnrichment(Enrichment enrichment) {
+		if (enrichments != null) {
+			enrichments.remove(enrichment);
+		}
+	}
+
 	public String getPlainText(){
 		
 		StringBuilder plainTextSb = new StringBuilder();
@@ -704,6 +718,7 @@ protected List<HighlightData> highlightDataList;
 	
 	private void buildIndexMapping(){
 		String enrichedText = getDisplayText();
+		enrichIndexMappingText = enrichedText;
 		String plainText = getPlainText();
 		enrichIndexMapping = new Integer[enrichedText.length() + 1];
 		if(enrichedText.equals(plainText)){
@@ -743,8 +758,6 @@ protected List<HighlightData> highlightDataList;
     
     public void clearEnrichments(){
     	
-    	sentToFreme = false;
-    	fremeSuccess = false;
 //    	enriched = false;
     	enrichments = null;
     	transEnrichment = null;
@@ -753,14 +766,6 @@ protected List<HighlightData> highlightDataList;
     public TranslationEnrichment getTranslationEnrichment(){
     	
     	return transEnrichment;
-    }
-    
-    public void setTripleModel(Model model){
-    	this.tripleModel = model;
-    }
-    
-    public Model getTripleModel(){
-    	return tripleModel;
     }
 
     @Override

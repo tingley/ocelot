@@ -18,12 +18,14 @@ import com.vistatec.ocelot.plugin.api.UserInfo;
 /** One plugin's view of Ocelot. Shared by all of the plugin's extensions. */
 class HostedPluginContext implements PluginContext {
 	private final ExtensionHost host;
+	private final String pluginId;
 	private final String pluginName;
 	private final Path dataDirectory;
 	private final JsonPluginSettings settings;
 
-	HostedPluginContext(ExtensionHost host, String pluginName, Path dataDirectory) {
+	HostedPluginContext(ExtensionHost host, String pluginId, String pluginName, Path dataDirectory) {
 		this.host = host;
+		this.pluginId = pluginId;
 		this.pluginName = pluginName;
 		this.dataDirectory = dataDirectory;
 		this.settings = new JsonPluginSettings(dataDirectory.resolve("settings.json"));
@@ -31,7 +33,7 @@ class HostedPluginContext implements PluginContext {
 
 	@Override
 	public Optional<DocumentAccess> document() {
-		return Optional.ofNullable(host.openDocument());
+		return Optional.ofNullable(host.openDocument(pluginId));
 	}
 
 	@Override

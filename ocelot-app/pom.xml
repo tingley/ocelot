@@ -121,11 +121,13 @@
 			<artifactId>guice</artifactId>
 			<version>${guice.version}</version>
 		</dependency>
+		<!-- Tests only: they check the core JSON-LD reader and writer against Jena. -->
 		<dependency>
 			<groupId>org.apache.jena</groupId>
 			<artifactId>apache-jena-libs</artifactId>
 			<type>pom</type>
 			<version>${jena.version}</version>
+			<scope>test</scope>
 		</dependency>
 
 		<!-- Spellcheck -->

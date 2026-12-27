@@ -1115,10 +1115,6 @@ public class SegmentView extends JScrollPane implements RuleListener,
 	public class IntegerRenderer extends JLabel implements TableCellRenderer {
 		private static final long serialVersionUID = 1L;
 
-		private final Color enrichedColor = new Color(5, 169, 71);
-
-		private final Color sentToFremeColor = Color.red;
-
 		public IntegerRenderer() {
 			setOpaque(true);
 		}
@@ -1150,18 +1146,6 @@ public class SegmentView extends JScrollPane implements RuleListener,
 			//TODO check what color the segment number should be. If grey, it is not visible on the state qualifier background 
 //			Color foreground = isSelected ? jtable.getSelectionForeground() : jtable.getForeground();
 			Color foreground = SegmentView.getForeground(seg, isSelected, jtable, stateQualifierBackground);
-
-			if (seg.getSource() instanceof BaseSegmentVariant
-			        && ((BaseSegmentVariant) seg.getSource()).isFremeSuccess()
-			        && (((BaseSegmentVariant) seg.getTarget()).isFremeSuccess()
-			                || seg.getTarget().getDisplayText() == null || seg
-			                .getTarget().getDisplayText().isEmpty())) {
-				foreground = enrichedColor;
-			} else if (seg.getSource() instanceof BaseSegmentVariant
-			        && ((BaseSegmentVariant) seg.getSource()).isSentToFreme()
-			        && (((BaseSegmentVariant) seg.getTarget()).isSentToFreme())) {
-				foreground = sentToFremeColor;
-			}
 
 			setHorizontalAlignment(JLabel.LEFT);
 			setVerticalAlignment(JLabel.TOP);

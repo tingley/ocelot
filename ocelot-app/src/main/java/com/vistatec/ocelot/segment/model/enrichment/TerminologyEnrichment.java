@@ -270,6 +270,10 @@ public class TerminologyEnrichment extends Enrichment {
 		}
 	}
 	
+	public List<String> getSourceTermList(){
+		return sourceTermList;
+	}
+
 	public List<String> getTargetTermList(){
 		return targetTermList;
 	}

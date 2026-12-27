@@ -48,6 +48,7 @@ import org.slf4j.LoggerFactory;
 
 import com.google.common.eventbus.Subscribe;
 import com.google.inject.Inject;
+import com.vistatec.ocelot.events.EnrichmentsChangedEvent;
 import com.vistatec.ocelot.events.NewPluginsInstalled;
 import com.vistatec.ocelot.events.OpenFileEvent;
 import com.vistatec.ocelot.events.ProvenanceAddEvent;
@@ -62,6 +63,7 @@ import com.vistatec.ocelot.services.EditDistanceReportService;
 import com.vistatec.ocelot.services.SegmentService;
 import com.vistatec.ocelot.services.XliffService;
 import com.vistatec.ocelot.timer.ReviewTimeController;
+import com.vistatec.ocelot.freme.gui.NewLinkedDataDialog;
 import com.vistatec.ocelot.extensions.ExtensionHost;
 import com.vistatec.ocelot.extensions.ExtensionMenus;
 import com.vistatec.ocelot.xliff.XLIFFDocument;
@@ -157,8 +159,6 @@ public class OcelotApp implements OcelotEventQueueListener {
 
         reviewTime.documentOpened(openXliffFile);
         this.pluginManager.notifyOpenFile(openFile.getName(), openXliffFile.getSegments());
-        this.pluginManager.setSourceAndTargetLangs(openXliffFile.getSrcLocale().toString(), openXliffFile.getTgtLocale().toString());
-        this.pluginManager.enrichSegments(openXliffFile.getSegments());
         this.openFile = openFile;
         hasOpenFile = true;
         fileDirty = false;
@@ -263,6 +263,11 @@ public class OcelotApp implements OcelotEventQueueListener {
     }
 
     @Subscribe
+    public void enrichmentsChanged(EnrichmentsChangedEvent e) {
+        this.fileDirty = true;
+    }
+
+    @Subscribe
     public void noteEdit(SegmentNoteEditEvent e) {
         this.fileDirty = true;
     }
@@ -284,10 +289,7 @@ public class OcelotApp implements OcelotEventQueueListener {
 	public List<JMenuItem> getSegmentContexPluginMenues(OcelotSegment segment,
 			BaseSegmentVariant variant, boolean target) {
 
-		List<JMenuItem> items = new ArrayList<>(pluginManager.getSegmentContextMenuItems(segment, variant,
-				target));
-		items.addAll(ExtensionMenus.segmentItems(extensionHost, segment, target));
-		return items;
+		return new ArrayList<>(ExtensionMenus.segmentItems(extensionHost, segment, target));
 	}
 
 
@@ -298,8 +300,10 @@ public class OcelotApp implements OcelotEventQueueListener {
 	public List<JMenuItem> getSegmentTextContexPluginMenues(
 			final OcelotSegment segment, final String text, final int offset,
 			final boolean target, Window ownerWindow) {
-		return pluginManager.getSegmentTextContextMenuItems(segment, text,
-				offset, target, ownerWindow);
+		JMenuItem addLinkedData = new JMenuItem("Add Linked Data");
+		addLinkedData.addActionListener(e -> new NewLinkedDataDialog(ownerWindow, text,
+				offset, segment, target, eventQueue).open());
+		return List.of(addLinkedData);
 	}
 
 	public boolean checkEditedSegments(JFrame mainframe ) {

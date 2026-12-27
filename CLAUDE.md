@@ -51,7 +51,7 @@ spellcheck (LanguageTool), LQI grids, and a jar-based plugin system.
   `OkapiTmManager.verifyExistingTm` rebuilds an index from its TMX files when
   the index is unreadable. `FSDirectory.open` creates the directory, so check
   for an index with `DirectoryReader.indexExists`, not `File.exists()`.
-- **Jena 5.x** is the newest Jena on Java 17 (Jena 6 needs Java 21).
+- **Jena 5.x** (tests only) is the newest Jena on Java 17 (Jena 6 needs Java 21).
 - **Logging:** slf4j 2 over reload4j (a maintained fork of log4j 1.2), so
   `log4j.properties` and `PropertyConfigurator` in `Ocelot.main` still work. Use
   slf4j in code, not `org.apache.log4j`.
@@ -72,16 +72,19 @@ spellcheck (LanguageTool), LQI grids, and a jar-based plugin system.
   `HostedPluginContext`. Every call into a plugin is wrapped so failures are logged
   or reported, never thrown. Enabled state is PF4J's (`disabled.txt` in the plugins
   folder). Settings and data live in `<profile>/plugin-data/<plugin id>/`.
-  Menus from plugins (`ExtensionMenus`) are rebuilt each time they open. Annotations
-  and `proposeTranslation` in `DocumentAccess` are not implemented yet (they throw).
+  Menus from plugins (`ExtensionMenus`) are rebuilt each time they open.
+  Each plugin gets its own view of the document (`OpenDocument.forPlugin`), so
+  annotations it adds (`extensions/Annotations`, enrichments plus ITS metadata) can
+  be cleared per plugin. `proposeTranslation` in `DocumentAccess` is not
+  implemented yet (it throws).
   `TestExtensionHost` builds a real plugin jar at test time.
 - **Old-style plugins** (`plugins/PluginManager`, still used for ITS, Segment,
-  Report, Quality and FREME plugins): skips PF4J jars, tries to load every class in each jar
+  Report and Quality plugins): skips PF4J jars, tries to load every class in each jar
   under the plugins folder and matches it against a fixed list of interfaces
   (`pluginClasses`). It keeps one `Map<XPlugin, Boolean>` per type. To add a plugin type, edit that list,
   add a map, and add `loadPlugins(...)`, `getPlugins()`, `isEnabled`/`setEnabled`
   branches. Several types are "first one wins" (`iterator().next()`).
-  `QualityPlugin` and `FremePlugin` are special-cased. Classes that fail to link
+  `QualityPlugin` is special-cased. Classes that fail to link
   (bundled optional deps) are skipped.
 - **Enrichments / JSON-LD**: XLIFF files can carry linked-data enrichments
   (entities, terms, links): inline ITS markup plus an `<ex:json-ld>` block per
@@ -93,9 +96,9 @@ spellcheck (LanguageTool), LQI grids, and a jar-based plugin system.
   document has enrichments, or a save drops the markup. Links and terms keep the
   triples they were read from, so a save writes them back unchanged. Enrichments
   map to ITS Text Analysis / Terminology metadata (`its/model/*MetaData`).
-  Jena is still used by the old FREME plugin type (`FremePlugin`, which returns
-  a Jena `Model`, `FremePluginManager`, `BaseSegmentVariant.tripleModel`) and by
-  a few tests that cross-check `jsonld/` against it.
+  The old FREME plugin type is gone; plugins add enrichments through the API's
+  annotation methods. The `freme`/`xliff.freme` package names are historical.
+  Jena is a test-only dependency, used to cross-check `jsonld/`.
 - **Review time** is a core feature (`timer/`), off by default (View > Track
   Review Time, `trackReviewTime` in `ocelot_cfg.json`). It is stored in the
   XLIFF 1.2 header as `<count-group name="review_time">` (in seconds), read back

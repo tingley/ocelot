@@ -28,26 +28,27 @@ public interface DocumentAccess {
 	/**
 	 * Adds annotations to one side of a segment. They show in the editor and the
 	 * enrichment views, are written to the file as ITS Text Analysis /
-	 * Terminology markup, and are recorded as coming from this plugin.
-	 * <p>
-	 * <b>Not supported yet:</b> throws {@link UnsupportedOperationException}
-	 * in this version of Ocelot.
+	 * Terminology markup (an entity's properties as linked data), and are
+	 * recorded as coming from this plugin: their annotatorsRef is
+	 * {@code urn:ocelot-plugin:<plugin id>}. The document then has changes to save.
+	 *
+	 * @throws IllegalArgumentException if there is no such segment, or an
+	 *             annotation's offsets are outside its plain text; nothing is
+	 *             added then
 	 */
 	void addAnnotations(int segmentNumber, Side side, List<Annotation> annotations);
 
 	/**
-	 * Removes the annotations this plugin added to one side of a segment.
-	 * <p>
-	 * <b>Not supported yet:</b> throws {@link UnsupportedOperationException}
-	 * in this version of Ocelot.
+	 * Removes the annotations this plugin added to one side of a segment while
+	 * the document has been open. Annotations that were in the file, or that
+	 * another plugin added, stay, even where they are equal to this plugin's.
 	 */
 	void clearAnnotations(int segmentNumber, Side side);
 
 	/**
-	 * Annotations on one side of a segment, from any source.
-	 * <p>
-	 * <b>Not supported yet:</b> throws {@link UnsupportedOperationException}
-	 * in this version of Ocelot.
+	 * Annotations on one side of a segment, from any source (the file, plugins,
+	 * the user), ordered by offset. A file can hold several terms for one span,
+	 * one per entry.
 	 */
 	List<Annotation> annotations(int segmentNumber, Side side);
 

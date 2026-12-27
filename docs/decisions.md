@@ -6,9 +6,8 @@ call someone might reasonably undo, and delete it once it has been revisited.
 
 ## Build and platform
 
-- **Java 17, not 21.** Okapi 1.48 targets 17, and Jena 5 is the newest Jena that
-  runs on 17 (Jena 6 needs 21). Revisit when Okapi moves to 21 or Jena 5 stops
-  getting fixes.
+- **Java 17, not 21.** Okapi 1.48 targets 17. (Jena, now only used by tests,
+  also needs 21 from Jena 6.) Revisit when Okapi moves to 21.
 - **All LanguageTool languages are bundled**, which makes the app jar about 280 MB.
   Shipping a few languages, or downloading them on demand, would shrink it a lot.
   The JSON library choice barely matters by comparison.
@@ -18,9 +17,18 @@ call someone might reasonably undo, and delete it once it has been revisited.
 ## Plugins
 
 - **Two plugin loaders.** PF4J (`ExtensionHost`) handles the new API. ITS,
-  Segment, Report, Quality and FREME plugins still go through the old
-  `PluginManager`, which skips PF4J jars. Retire it once those types are ported
-  (FREME is next; `QualityPlugin` was left alone on purpose).
+  Segment, Report and Quality plugins still go through the old `PluginManager`,
+  which skips PF4J jars. Retire it once those types are ported (`QualityPlugin`
+  was left alone on purpose).
+- **The old FREME plugin type was removed, not ported.** The only
+  implementation was Vistatec's internal plugin. With it went the FREME menu,
+  automatic enrichment on open and on edit, the linked-data graph view (drawn by
+  the plugin), and the green/red segment numbers for FREME success. A plugin can
+  bring enrichment back through `DocumentAccess.addAnnotations`; there is no
+  `ocelot-freme` plugin.
+- **"Add Linked Data" is always in the text right-click menu** (it was only there
+  with a FREME plugin enabled). It adds Text Analysis and an entity enrichment by
+  hand, and now marks the document as changed, which it didn't before.
 - **Enabled state is PF4J's** `disabled.txt` in the plugins folder, not Ocelot's
   config, where old-style plugins keep theirs. It was the simplest option, but it
   means two places to look.
@@ -33,10 +41,15 @@ call someone might reasonably undo, and delete it once it has been revisited.
 - **The settings dialog applies tabs in order.** If a later tab is rejected,
   earlier tabs are already saved. The alternative is a validate step before any
   apply, which would add a method to `SettingsPage`.
-- **Not implemented in `DocumentAccess` yet:** annotations, which wait for the
-  core `ex:json-ld` reader and the FREME split, and `proposeTranslation`, which
-  needs a way to add entries to the TM match panel. Both throw
+- **Not implemented in `DocumentAccess` yet:** `proposeTranslation`, which needs
+  a way to add entries to the TM match panel. It throws
   `UnsupportedOperationException`.
+- **Which plugin added an annotation is known only while the document is
+  open.** `clearAnnotations` removes what that plugin added this session. In the
+  file, a plugin's annotations carry annotatorsRef `urn:ocelot-plugin:<id>` (an
+  ITS annotator IRI, made up here), but nothing reads that back yet.
+- **An entity annotation's first class URI only** becomes its:taClassRef, which
+  holds one value; the rest are not kept.
 - **Issue ids are per session** (`issue-N`), and they're kept only while the
   issue object exists. They aren't saved in the file, so a plugin can't match
   issues across sessions.

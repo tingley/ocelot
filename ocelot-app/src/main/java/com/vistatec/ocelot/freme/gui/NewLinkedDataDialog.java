@@ -1,4 +1,4 @@
-package com.vistatec.ocelot.plugins.freme;
+package com.vistatec.ocelot.freme.gui;
 
 import java.awt.BorderLayout;
 import java.awt.Component;
@@ -21,6 +21,7 @@ import javax.swing.SwingConstants;
 import javax.swing.event.CaretEvent;
 import javax.swing.event.CaretListener;
 
+import com.vistatec.ocelot.events.EnrichmentsChangedEvent;
 import com.vistatec.ocelot.events.ItsDocStatsRecalculateEvent;
 import com.vistatec.ocelot.events.TextAnalysisAddedEvent;
 import com.vistatec.ocelot.events.api.OcelotEventQueue;
@@ -190,6 +191,7 @@ public class NewLinkedDataDialog extends JDialog implements ActionListener,
 		}
 		
 		eventQueue.post(new TextAnalysisAddedEvent());
+		eventQueue.post(new EnrichmentsChangedEvent(segment));
 		eventQueue.post(new ItsDocStatsRecalculateEvent(Arrays
 		        .asList(new OcelotSegment[] { segment })));
 		close();
