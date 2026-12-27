@@ -28,19 +28,14 @@
  */
 package com.vistatec.ocelot;
 
-import java.awt.Window;
 import java.io.File;
 import java.io.FileNotFoundException;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
-import java.util.ArrayList;
-import java.util.List;
 
 import javax.swing.JFrame;
-import javax.swing.JMenu;
-import javax.swing.JMenuItem;
 import javax.xml.stream.XMLStreamException;
 
 import org.slf4j.Logger;
@@ -49,7 +44,6 @@ import org.slf4j.LoggerFactory;
 import com.google.common.eventbus.Subscribe;
 import com.google.inject.Inject;
 import com.vistatec.ocelot.events.EnrichmentsChangedEvent;
-import com.vistatec.ocelot.events.NewPluginsInstalled;
 import com.vistatec.ocelot.events.OpenFileEvent;
 import com.vistatec.ocelot.events.ProvenanceAddEvent;
 import com.vistatec.ocelot.events.SegmentEditEvent;
@@ -57,15 +51,11 @@ import com.vistatec.ocelot.events.SegmentNoteEditEvent;
 import com.vistatec.ocelot.events.api.OcelotEventQueue;
 import com.vistatec.ocelot.events.api.OcelotEventQueueListener;
 import com.vistatec.ocelot.plugins.PluginManager;
-import com.vistatec.ocelot.segment.model.BaseSegmentVariant;
-import com.vistatec.ocelot.segment.model.OcelotSegment;
 import com.vistatec.ocelot.services.EditDistanceReportService;
 import com.vistatec.ocelot.services.SegmentService;
 import com.vistatec.ocelot.services.XliffService;
 import com.vistatec.ocelot.timer.ReviewTimeController;
-import com.vistatec.ocelot.freme.gui.NewLinkedDataDialog;
 import com.vistatec.ocelot.extensions.ExtensionHost;
-import com.vistatec.ocelot.extensions.ExtensionMenus;
 import com.vistatec.ocelot.xliff.XLIFFDocument;
 import com.vistatec.ocelot.xliff.freme.XliffFremeAnnotationWriter;
 
@@ -280,30 +270,6 @@ public class OcelotApp implements OcelotEventQueueListener {
             this.body = body;
         }
     }
-
-	public List<JMenu> getPluginMenuList(JFrame mainframe) {
-		return pluginManager.getPluginMenuList(mainframe);
-	}
-
-	public List<JMenuItem> getSegmentContexPluginMenues(OcelotSegment segment,
-			BaseSegmentVariant variant, boolean target) {
-
-		return new ArrayList<>(ExtensionMenus.segmentItems(extensionHost, segment, target));
-	}
-
-
-	public void handleNewPluginInstalled() {
-		
-		eventQueue.post(new NewPluginsInstalled());
-	}
-	public List<JMenuItem> getSegmentTextContexPluginMenues(
-			final OcelotSegment segment, final String text, final int offset,
-			final boolean target, Window ownerWindow) {
-		JMenuItem addLinkedData = new JMenuItem("Add Linked Data");
-		addLinkedData.addActionListener(e -> new NewLinkedDataDialog(ownerWindow, text,
-				offset, segment, target, eventQueue).open());
-		return List.of(addLinkedData);
-	}
 
 	public boolean checkEditedSegments(JFrame mainframe ) {
 		return segErrorChecker.checkIncompleteEditedSegments(mainframe, eventQueue);

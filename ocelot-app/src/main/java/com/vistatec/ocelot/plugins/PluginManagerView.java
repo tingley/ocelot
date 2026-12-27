@@ -55,7 +55,6 @@ import com.google.inject.Inject;
 import com.vistatec.ocelot.extensions.ExtensionHost;
 import com.vistatec.ocelot.extensions.HostedPlugin;
 import com.vistatec.ocelot.extensions.PluginSettingsDialog;
-import com.vistatec.ocelot.OcelotApp;
 import com.vistatec.ocelot.config.TransferException;
 import com.vistatec.ocelot.ui.ODialogPanel;
 
@@ -73,15 +72,11 @@ public class PluginManagerView extends ODialogPanel implements ActionListener, I
     private final ExtensionHost extensionHost;
     private GridBagConstraints gridBag;
 
-    private OcelotApp ocelotApp;
-
     @Inject
-    public PluginManagerView(PluginManager pluginManager, OcelotApp ocelotApp,
-            ExtensionHost extensionHost) {
+    public PluginManagerView(PluginManager pluginManager, ExtensionHost extensionHost) {
         super(new GridBagLayout());
         this.extensionHost = extensionHost;
         this.pluginManager = pluginManager;
-        this.ocelotApp = ocelotApp;
 
         checkboxToPlugin = new HashMap<JCheckBox, Plugin>();
         setBorder(new EmptyBorder(10,10,10,10));
@@ -216,7 +211,6 @@ public class PluginManagerView extends ODialogPanel implements ActionListener, I
                     pluginManager.discover(fc.getSelectedFile());
                     pluginManager.pluginsAdded();
                     initPlugins(pluginManager.getPlugins());
-                    ocelotApp.handleNewPluginInstalled();
                     revalidate();
                 } catch (IOException ex) {
                     LOG.warn("Plugin directory IOException", ex);

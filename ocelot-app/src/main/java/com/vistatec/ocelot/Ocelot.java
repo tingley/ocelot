@@ -630,7 +630,7 @@ public class Ocelot extends JPanel
 		menuPluginSettings = new JMenuItem("Plugin Settings...");
 		menuPluginSettings.addActionListener(this);
 		menuExtensions.add(menuPluginSettings);
-		List<JMenu> pluginMenuList = ocelotApp.getPluginMenuList(mainframe);
+		List<JMenu> pluginMenuList = pluginManager.getPluginMenuList(mainframe);
 		for (JMenu menu : pluginMenuList) {
 			menuExtensions.add(menu);
 		}

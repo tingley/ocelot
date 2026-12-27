@@ -108,7 +108,6 @@ import org.slf4j.LoggerFactory;
 import com.google.common.eventbus.Subscribe;
 import com.google.inject.Inject;
 import com.vistatec.ocelot.ContextMenu;
-import com.vistatec.ocelot.OcelotApp;
 import com.vistatec.ocelot.SegmentViewColumn;
 import com.vistatec.ocelot.TextContextMenu;
 import com.vistatec.ocelot.config.LqiJsonConfigService;
@@ -135,6 +134,8 @@ import com.vistatec.ocelot.events.SegmentTargetUpdateEvent;
 import com.vistatec.ocelot.events.SegmentTargetUpdateFromMatchEvent;
 import com.vistatec.ocelot.events.api.OcelotEventQueue;
 import com.vistatec.ocelot.events.api.OcelotEventQueueListener;
+import com.vistatec.ocelot.extensions.ExtensionHost;
+import com.vistatec.ocelot.extensions.ExtensionMenus;
 import com.vistatec.ocelot.findrep.FindResult;
 import com.vistatec.ocelot.its.model.ITSMetadata;
 import com.vistatec.ocelot.its.model.LanguageQualityIssue;
@@ -178,7 +179,7 @@ public class SegmentView extends JScrollPane implements RuleListener,
 	private TableColumnModel tableColumnModel;
 	protected SegmentTableSorter sort;
 	private boolean enabledTargetDiff = true;
-	private OcelotApp ocelotApp;
+	private final ExtensionHost extensionHost;
 
 	protected RuleConfiguration ruleConfig;
 	private boolean showNotTransSegments;
@@ -303,14 +304,14 @@ public class SegmentView extends JScrollPane implements RuleListener,
 	@Inject
 	public SegmentView(OcelotEventQueue eventQueue,
 	        SegmentTableModel segmentTableModel, RuleConfiguration ruleConfig,
-	        OcelotApp ocelotApp, LqiJsonConfigService lqiService) throws IOException, InstantiationException,
+	        ExtensionHost extensionHost, LqiJsonConfigService lqiService) throws IOException, InstantiationException,
 	        InstantiationException, IllegalAccessException, TransferException {
 		this.eventQueue = eventQueue;
 		this.segmentTableModel = segmentTableModel;
 		this.ruleConfig = ruleConfig;
 		this.ruleConfig.addRuleListener(this);
                 this.lqiGrid = lqiService.readLQIConfig();
-		this.ocelotApp = ocelotApp;
+		this.extensionHost = extensionHost;
 		UIManager.put("Table.focusCellHighlightBorder",
 		        BorderFactory.createLineBorder(Color.BLUE, 2));
 		initializeTable();
@@ -1672,21 +1673,12 @@ public class SegmentView extends JScrollPane implements RuleListener,
 			SegmentTextCell sourceCell = (SegmentTextCell) e.getSource();
 			if (sourceCell.getSelectedText() != null) {
 				if (isPointInlcudedInSelection(e.getPoint(), sourceCell)) {
-					TextContextMenu ctxMenu = new TextContextMenu(eventQueue,
-					        sourceCell.getSelectedText(), target);
 					int selectedRow = sourceTargetTable.getSelectedRow();
 					OcelotSegment selSegment = segmentTableModel
 					        .getSegment(selectedRow);
-					List<JMenuItem> items = ocelotApp
-					        .getSegmentTextContexPluginMenues(selSegment,
-					                sourceCell.getSelectedText(), sourceCell.getSelectionStart(), target,
-					                SwingUtilities
-					                        .getWindowAncestor(sourceCell));
-					if (items != null) {
-						for (JMenuItem item : items) {
-							ctxMenu.add(item);
-						}
-					}
+					TextContextMenu ctxMenu = new TextContextMenu(eventQueue, selSegment,
+					        sourceCell.getSelectedText(), sourceCell.getSelectionStart(), target,
+					        SwingUtilities.getWindowAncestor(sourceCell));
 					ctxMenu.show(e.getComponent(), e.getX(), e.getY());
 				}
 			}
@@ -1768,8 +1760,7 @@ public class SegmentView extends JScrollPane implements RuleListener,
 			if (seg != null) {
 				ContextMenu menu = new ContextMenu(xliff, seg, variant, selLqi,
 				        eventQueue, lqiGrid);
-				List<JMenuItem> pluginsItems = ocelotApp
-				        .getSegmentContexPluginMenues(seg, variant, target);
+				List<JMenuItem> pluginsItems = ExtensionMenus.segmentItems(extensionHost, seg, target);
 				if (pluginsItems != null) {
 					for (JMenuItem item : pluginsItems) {
 						menu.add(item);

@@ -1,5 +1,6 @@
 package com.vistatec.ocelot;
 
+import java.awt.Window;
 import java.awt.event.ActionEvent;
 import java.awt.event.ActionListener;
 
@@ -8,6 +9,8 @@ import javax.swing.JPopupMenu;
 
 import com.vistatec.ocelot.events.ConcordanceSearchEvent;
 import com.vistatec.ocelot.events.api.OcelotEventQueue;
+import com.vistatec.ocelot.freme.gui.NewLinkedDataDialog;
+import com.vistatec.ocelot.segment.model.OcelotSegment;
 
 public class TextContextMenu extends JPopupMenu implements ActionListener {
 
@@ -22,11 +25,21 @@ public class TextContextMenu extends JPopupMenu implements ActionListener {
 	
 	private String selectedText;
 	
-	public TextContextMenu(final OcelotEventQueue eventQueue, final String selectedText, final boolean target) {
+	/**
+	 * @param segment the segment the text is selected in
+	 * @param offset where the selection starts in the segment's text
+	 * @param ownerWindow the window dialogs opened from the menu belong to
+	 */
+	public TextContextMenu(final OcelotEventQueue eventQueue, final OcelotSegment segment,
+			final String selectedText, final int offset, final boolean target, final Window ownerWindow) {
 		
 		this.eventQueue = eventQueue;
 		this.selectedText = selectedText;
 		buildMenu(target);
+		JMenuItem addLinkedData = new JMenuItem("Add Linked Data");
+		addLinkedData.addActionListener(e -> new NewLinkedDataDialog(ownerWindow, selectedText,
+				offset, segment, target, eventQueue).open());
+		add(addLinkedData);
 	}
 	
 	private void buildMenu(boolean target){		
