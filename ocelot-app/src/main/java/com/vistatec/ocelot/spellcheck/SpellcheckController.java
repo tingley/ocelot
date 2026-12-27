@@ -119,9 +119,9 @@ public class SpellcheckController implements OcelotEventQueueListener {
 		segments = e.getDocument().getSegments();
 		sortedIndexMap = null;
         sourceLocale = Locale.forLanguageTag(e.getDocument().getSrcLocale()
-				.getOriginalLocId());
+				.toBCP47());
         targetLocale = Locale.forLanguageTag(e.getDocument().getTgtLocale()
-				.getOriginalLocId());
+				.toBCP47());
         spellchecker.setLocale(targetLocale);
 		clear();
         closeDialog();

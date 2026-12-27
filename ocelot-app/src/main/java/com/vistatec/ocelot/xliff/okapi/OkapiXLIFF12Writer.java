@@ -65,8 +65,7 @@ import net.sf.okapi.common.annotation.GenericAnnotation;
 import net.sf.okapi.common.annotation.GenericAnnotationType;
 import net.sf.okapi.common.annotation.ITSLQIAnnotations;
 import net.sf.okapi.common.annotation.ITSProvenanceAnnotations;
-import net.sf.okapi.common.annotation.XLIFFNote;
-import net.sf.okapi.common.annotation.XLIFFNoteAnnotation;
+import net.sf.okapi.common.annotation.NoteAnnotation;
 import net.sf.okapi.common.annotation.XLIFFTool;
 import net.sf.okapi.common.encoder.EncoderManager;
 import net.sf.okapi.common.filters.IFilter;
@@ -279,13 +278,13 @@ public class OkapiXLIFF12Writer implements XLIFFWriter {
             ITextUnit textUnit = event.getTextUnit();
 
             Note ocelotNote = seg.getNotes() != null ? seg.getNotes().getOcelotNote() : null;
-            XLIFFNoteAnnotation noteAnnotation = textUnit.getAnnotation(XLIFFNoteAnnotation.class);
-            noteAnnotation = noteAnnotation != null ? noteAnnotation : new XLIFFNoteAnnotation();
-            XLIFFNote ocelotOkapiNote = parser.readOcelotNote(noteAnnotation);	
+            NoteAnnotation noteAnnotation = textUnit.getAnnotation(NoteAnnotation.class);
+            noteAnnotation = noteAnnotation != null ? noteAnnotation : new NoteAnnotation();
+            net.sf.okapi.common.annotation.Note ocelotOkapiNote = parser.readOcelotNote(noteAnnotation);	
             if(ocelotNote != null ){
             	// CASE 1 - new note created for this segment
             	if(ocelotOkapiNote == null){
-            		ocelotOkapiNote = new XLIFFNote(ocelotNote.getContent());
+            		ocelotOkapiNote = new net.sf.okapi.common.annotation.Note(ocelotNote.getContent());
             		ocelotOkapiNote.setFrom(Note.OCELOT_FROM_PROPERTY);
             		noteAnnotation.add(ocelotOkapiNote);
             		textUnit.setAnnotation(noteAnnotation);
@@ -314,7 +313,7 @@ public class OkapiXLIFF12Writer implements XLIFFWriter {
         for (Event event : events) {
             switch (event.getEventType()) {
                 case START_DOCUMENT:
-                    tmp.append(skelWriter.processStartDocument(locId, "UTF-8", null, encoderManager,
+                    tmp.append(skelWriter.processStartDocument(locId, "UTF-8", encoderManager,
                                     event.getStartDocument()));
                     break;
                 case END_DOCUMENT:

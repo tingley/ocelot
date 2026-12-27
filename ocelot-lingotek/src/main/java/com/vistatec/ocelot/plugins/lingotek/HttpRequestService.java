@@ -8,7 +8,7 @@ import org.apache.http.HttpResponse;
 import org.apache.http.HttpStatus;
 import org.apache.http.client.HttpClient;
 import org.apache.http.client.methods.HttpGet;
-import org.apache.http.impl.client.DefaultHttpClient;
+import org.apache.http.impl.client.HttpClients;
 
 /**
  * This class provides methods for sending HTTP request.
@@ -19,7 +19,7 @@ public class HttpRequestService implements IHttpRequestService {
 	public HttpResponse executeGetRequest(String url,
 			Map<String, String> headerParams) throws IOException {
 
-		HttpClient client = new DefaultHttpClient();
+		HttpClient client = HttpClients.createDefault();
 		HttpGet request = new HttpGet(url);
 		setHeader(request, headerParams);
 		HttpResponse response = client.execute(request);

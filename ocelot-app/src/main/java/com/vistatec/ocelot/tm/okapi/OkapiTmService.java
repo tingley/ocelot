@@ -60,9 +60,9 @@ public class OkapiTmService implements TmService {
         while(tmPairs.hasNext()) {
             OkapiTmManager.TmPair tmPair = tmPairs.next();
             if (checkTmEnabled(tmPair)) {
-                List<TmHit> results = tmPair.getSeeker().searchSimpleConcordance(
+                List<TmHit> results = tmPair.getSeeker().searchConcordance(
                         getSearchText(segment), pensieveThreshold,
-                        cfgService.getMaxResults(), null);
+                        cfgService.getMaxResults());
 
                 matches.addAll(convertOkapiTmHit(tmPair.getTmOrigin(), results));
             }

@@ -10,7 +10,6 @@ import java.util.Collections;
 import java.util.Comparator;
 import java.util.List;
 
-import javax.xml.bind.JAXBException;
 
 import org.apache.commons.io.FileUtils;
 import org.junit.Assert;
@@ -31,7 +30,7 @@ public class TestLQIConfig {
 
 	@Test
 	public void testWriteConfiguration() throws IOException, TransferException,
-	        JAXBException, URISyntaxException, SAXException,
+	        URISyntaxException, SAXException,
 	        ConfigurationException {
 
 		File configFile = File.createTempFile("lqi_config", "json");
@@ -51,7 +50,7 @@ public class TestLQIConfig {
 
 	@Test
 	public void testReadConfiguration() throws URISyntaxException,
-	        TransferException, JAXBException, ConfigurationException {
+	        TransferException, ConfigurationException {
 
 		File configFile = new File(getClass().getResource(
 		        RES_FOLDER + "lqi_config.json").toURI());
@@ -62,7 +61,7 @@ public class TestLQIConfig {
 	}
 
 	private LqiJsonConfigService createConfigService(final File configFile)
-	        throws TransferException, JAXBException, ConfigurationException {
+	        throws TransferException, ConfigurationException {
 		return new LqiJsonConfigService(new LqiJsonConfigTransferService(
 		        configFile));
 

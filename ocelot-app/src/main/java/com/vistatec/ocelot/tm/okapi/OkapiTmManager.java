@@ -9,9 +9,12 @@ import java.util.Iterator;
 import java.util.List;
 import java.util.Set;
 
-import net.sf.okapi.tm.pensieve.seeker.PensieveSeeker;
 import net.sf.okapi.tm.pensieve.writer.PensieveWriter;
 
+import org.apache.lucene.index.CorruptIndexException;
+import org.apache.lucene.index.DirectoryReader;
+import org.apache.lucene.index.IndexFormatTooNewException;
+import org.apache.lucene.index.IndexFormatTooOldException;
 import org.apache.lucene.store.Directory;
 import org.apache.lucene.store.FSDirectory;
 import org.slf4j.Logger;
@@ -98,6 +101,12 @@ public class OkapiTmManager implements TmManager {
         } else {
             File pensieve = getDefaultPensieveDir(tmConfig.getTmName());
             if (!pensieve.exists()) {
+                regenerateTm(tmConfig.getTmName());
+            } else if (!isIndexReadable(pensieve)) {
+                // Typically an index written by an older Lucene, from before
+                // the Okapi 1.48 upgrade. The TMX files are the source of
+                // truth, so rebuild from them.
+                LOG.warn("Rebuilding unreadable TM index for '{}'", tmConfig.getTmName());
                 regenerateTm(tmConfig.getTmName());
             }
             return true;
@@ -290,6 +299,20 @@ public class OkapiTmManager implements TmManager {
 		}
 	}
 
+	private static boolean isIndexReadable(File pensieveIndex) throws IOException {
+		try (Directory dir = FSDirectory.open(pensieveIndex.toPath())) {
+			if (!DirectoryReader.indexExists(dir)) {
+				return true; // empty index; PensieveWriter will create it
+			}
+			try (DirectoryReader reader = DirectoryReader.open(dir)) {
+				return true;
+			}
+		} catch (IndexFormatTooOldException | IndexFormatTooNewException | CorruptIndexException e) {
+			LOG.debug("Unreadable index at " + pensieveIndex, e);
+			return false;
+		}
+	}
+
 	private String constructDefaultTmDataDir(String tmName) {
 		String fileSeparator = System.getProperty("file.separator");
 		return this.tmRootDir.getAbsolutePath() + fileSeparator + tmName
@@ -398,8 +421,10 @@ public class OkapiTmManager implements TmManager {
 		}
 
 		File pensieveIndex = getDefaultPensieveDir(tmName);
-		return new DirectoryWrapper(FSDirectory.open(pensieveIndex),
-		        pensieveIndex.exists());
+		// FSDirectory.open() creates the directory, so ask Lucene whether
+		// there is an index in it rather than checking for the directory.
+		Directory dir = FSDirectory.open(pensieveIndex.toPath());
+		return new DirectoryWrapper(dir, DirectoryReader.indexExists(dir));
 	}
 
 	/**
@@ -410,7 +435,7 @@ public class OkapiTmManager implements TmManager {
 		for (TmConfig tm : this.cfgService.getTms()) {
 			try {
 				DirectoryWrapper luceneIndex = loadTm(tm.getTmName());
-				seekers.add(new TmPair(tm.getTmName(), new PensieveSeeker(
+				seekers.add(new TmPair(tm.getTmName(), new OcelotPensieveSeeker(
 				        luceneIndex.luceneDir)));
 			} catch (TransferException e) {
 				LOG.error("Failed to create TM config for '" + tm.getTmName()
@@ -442,9 +467,9 @@ public class OkapiTmManager implements TmManager {
 	 */
 	static class TmPair {
 		private final String tmOrigin;
-		private final PensieveSeeker seeker;
+		private final OcelotPensieveSeeker seeker;
 
-		public TmPair(String tmOrigin, PensieveSeeker seeker) {
+		public TmPair(String tmOrigin, OcelotPensieveSeeker seeker) {
 			this.tmOrigin = tmOrigin;
 			this.seeker = seeker;
 		}
@@ -453,7 +478,7 @@ public class OkapiTmManager implements TmManager {
 			return tmOrigin;
 		}
 
-		public PensieveSeeker getSeeker() {
+		public OcelotPensieveSeeker getSeeker() {
 			return seeker;
 		}
 

@@ -339,7 +339,7 @@ public class EnrichmentConverterXLIFF20 extends EnrichmentConverter {
 		                .equals(EnrichmentAnnotationsConstants.JSON_TAG_LOCAL_NAME);
 
 		boolean isRelatedToSegment = segmentId == null
-		        || segmentId.equals(elem.getAttributes().getAttributeValue("",
+		        || segmentId.equals(elem.getExtAttributeValue("",
 		                EnrichmentAnnotationsConstants.JSON_TAG_SEG_ATTR));
 		return isJsonLDNode && isRelatedToSegment;
 	}

@@ -7,7 +7,6 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 
-import javax.xml.bind.JAXBException;
 import javax.xml.stream.XMLStreamException;
 
 import org.junit.Assert;
@@ -34,7 +33,7 @@ public class FindTest {
 	private static WordFinder frManager;
 
 	@BeforeClass
-	public static void setup() throws JAXBException,
+	public static void setup() throws
 			IOException, XMLStreamException, ConfigurationException {
 		OcelotEventQueue eventQueue = new EventBusWrapper(new EventBus());
 		File ocelotDir = new File(System.getProperty("user.home"), ".ocelot");

@@ -2176,12 +2176,12 @@ public class EnrichmentBuilder {
 			termEnrich.setTermTriples(termTriples);
 			enrichments.add(termEnrich);
 			
-			termEnrich = new TerminologyEnrichment("char=59,65", Arrays.asList(new String[]{"pairing"}), Arrays.asList(new String[]{"jumelage"}), "information technology and data processing", "The process of establishing a Bluetooth link or connection between two Bluetooth–enabled devices.");
+			termEnrich = new TerminologyEnrichment("char=64,70", Arrays.asList(new String[]{"pairing"}), Arrays.asList(new String[]{"jumelage"}), "information technology and data processing", "The process of establishing a Bluetooth link or connection between two Bluetooth–enabled devices.");
 			termEnrich.setOffsetNoTagsStartIdx(43);
 			termEnrich.setOffsetNoTagsEndIdx(49);
-			termEnrich.setTermInfoRef("http://freme-project.eu/#char=59,65");
+			termEnrich.setTermInfoRef("http://freme-project.eu/#char=64,70");
 			termTriples = new ArrayList<Statement>();
-			termTriples.add(new StatementImpl(model.createResource("http://freme-project.eu/#char=59,65"), model.createProperty("http://www.w3.org/2005/11/its/rdf#termInfoRef"), model.createResource("https://term.tilde.com/terms/1227171")));
+			termTriples.add(new StatementImpl(model.createResource("http://freme-project.eu/#char=64,70"), model.createProperty("http://www.w3.org/2005/11/its/rdf#termInfoRef"), model.createResource("https://term.tilde.com/terms/1227171")));
 			termTriples.add(new StatementImpl(model.createResource("https://term.tilde.com/terms/1227171"), model.createProperty("http://www.w3.org/2000/01/rdf-schema#comment"), model.createLiteral("information technology and data processing", "en")));
 			termTriples.add(new StatementImpl(model.createResource("https://term.tilde.com/terms/1227171"), model.createProperty("http://tbx2rdf.lider-project.eu/tbx#definition"), model.createLiteral("The process of establishing a Bluetooth link or connection between two Bluetooth–enabled devices.", "en")));
 			termTriples.add(new StatementImpl(model.createResource("https://term.tilde.com/terms/pairing-en#Sense"), model.createProperty("http://www.w3.org/ns/lemon/ontolex#reference"), model.createResource("https://term.tilde.com/terms/1227171")));
@@ -2191,12 +2191,12 @@ public class EnrichmentBuilder {
 			termEnrich.setTermTriples(termTriples);
 			enrichments.add(termEnrich);
 			
-			termEnrich = new TerminologyEnrichment("char=59,65", Arrays.asList(new String[]{"pair"}), Arrays.asList(new String[]{"paire"}), "natural and applied sciences", null);
+			termEnrich = new TerminologyEnrichment("char=64,70", Arrays.asList(new String[]{"pair"}), Arrays.asList(new String[]{"paire"}), "natural and applied sciences", null);
 			termEnrich.setOffsetNoTagsStartIdx(43);
 			termEnrich.setOffsetNoTagsEndIdx(49);
-			termEnrich.setTermInfoRef("http://freme-project.eu/#char=59,65");
+			termEnrich.setTermInfoRef("http://freme-project.eu/#char=64,70");
 			termTriples = new ArrayList<Statement>();
-			termTriples.add(new StatementImpl(model.createResource("http://freme-project.eu/#char=59,65"), model.createProperty("http://www.w3.org/2005/11/its/rdf#termInfoRef"), model.createResource("https://term.tilde.com/terms/587621")));
+			termTriples.add(new StatementImpl(model.createResource("http://freme-project.eu/#char=64,70"), model.createProperty("http://www.w3.org/2005/11/its/rdf#termInfoRef"), model.createResource("https://term.tilde.com/terms/587621")));
 			termTriples.add(new StatementImpl(model.createResource("https://term.tilde.com/terms/587621"), model.createProperty("http://www.w3.org/2000/01/rdf-schema#comment"), model.createLiteral("natural and applied sciences", "en")));
 			termTriples.add(new StatementImpl(model.createResource("https://term.tilde.com/terms/paire-fr#Sense"), model.createProperty("http://www.w3.org/ns/lemon/ontolex#reference"), model.createResource("https://term.tilde.com/terms/587621")));
 			termTriples.add(new StatementImpl(model.createResource("https://term.tilde.com/terms/paire-fr#CanonicalForm"), model.createProperty("http://www.w3.org/ns/lemon/ontolex#writtenRep"), model.createLiteral("paire", "fr")));
@@ -2205,12 +2205,12 @@ public class EnrichmentBuilder {
 			termEnrich.setTermTriples(termTriples);
 			enrichments.add(termEnrich);
 			
-			termEnrich = new TerminologyEnrichment("char=59,65", Arrays.asList(new String[]{"Pairing"}), Arrays.asList(new String[]{"Appariement"}), null, null);
+			termEnrich = new TerminologyEnrichment("char=64,70", Arrays.asList(new String[]{"Pairing"}), Arrays.asList(new String[]{"Appariement"}), null, null);
 			termEnrich.setOffsetNoTagsStartIdx(43);
 			termEnrich.setOffsetNoTagsEndIdx(49);
-			termEnrich.setTermInfoRef("http://freme-project.eu/#char=59,65");
+			termEnrich.setTermInfoRef("http://freme-project.eu/#char=64,70");
 			termTriples = new ArrayList<Statement>();
-			termTriples.add(new StatementImpl(model.createResource("http://freme-project.eu/#char=59,65"), model.createProperty("http://www.w3.org/2005/11/its/rdf#termInfoRef"), model.createResource("https://term.tilde.com/terms/2730805")));
+			termTriples.add(new StatementImpl(model.createResource("http://freme-project.eu/#char=64,70"), model.createProperty("http://www.w3.org/2005/11/its/rdf#termInfoRef"), model.createResource("https://term.tilde.com/terms/2730805")));
 			termTriples.add(new StatementImpl(model.createResource("https://term.tilde.com/terms/Pairing-en#Sense"), model.createProperty("http://www.w3.org/ns/lemon/ontolex#reference"), model.createResource("https://term.tilde.com/terms/2730805")));
 			termTriples.add(new StatementImpl(model.createResource("https://term.tilde.com/terms/Pairing-en#CanonicalForm"), model.createProperty("http://www.w3.org/ns/lemon/ontolex#writtenRep"), model.createLiteral("Pairing", "en")));
 			termTriples.add(new StatementImpl(model.createResource("https://term.tilde.com/terms/Appariement-fr#Sense"), model.createProperty("http://www.w3.org/ns/lemon/ontolex#reference"), model.createResource("https://term.tilde.com/terms/2730805")));
@@ -2218,12 +2218,12 @@ public class EnrichmentBuilder {
 			termEnrich.setTermTriples(termTriples);
 			enrichments.add(termEnrich);
 			
-			termEnrich = new TerminologyEnrichment("char=59,65", Arrays.asList(new String[]{"pair"}), Arrays.asList(new String[]{"jumeler"}), "information technology and data processing", "To establish a Bluetooth link or connection between two Bluetooth–enabled devices.");
+			termEnrich = new TerminologyEnrichment("char=64,70", Arrays.asList(new String[]{"pair"}), Arrays.asList(new String[]{"jumeler"}), "information technology and data processing", "To establish a Bluetooth link or connection between two Bluetooth–enabled devices.");
 			termEnrich.setOffsetNoTagsStartIdx(43);
 			termEnrich.setOffsetNoTagsEndIdx(49);
-			termEnrich.setTermInfoRef("http://freme-project.eu/#char=59,65");
+			termEnrich.setTermInfoRef("http://freme-project.eu/#char=64,70");
 			termTriples = new ArrayList<Statement>();
-			termTriples.add(new StatementImpl(model.createResource("http://freme-project.eu/#char=59,65"), model.createProperty("http://www.w3.org/2005/11/its/rdf#termInfoRef"), model.createResource("https://term.tilde.com/terms/1227169")));
+			termTriples.add(new StatementImpl(model.createResource("http://freme-project.eu/#char=64,70"), model.createProperty("http://www.w3.org/2005/11/its/rdf#termInfoRef"), model.createResource("https://term.tilde.com/terms/1227169")));
 			termTriples.add(new StatementImpl(model.createResource("https://term.tilde.com/terms/1227169"), model.createProperty("http://www.w3.org/2000/01/rdf-schema#comment"), model.createLiteral("information technology and data processing", "en")));
 			termTriples.add(new StatementImpl(model.createResource("https://term.tilde.com/terms/1227169"), model.createProperty("http://tbx2rdf.lider-project.eu/tbx#definition"), model.createLiteral("To establish a Bluetooth link or connection between two Bluetooth–enabled devices.", "en")));
 			termTriples.add(new StatementImpl(model.createResource("https://term.tilde.com/terms/jumeler-fr#Sense"), model.createProperty("http://www.w3.org/ns/lemon/ontolex#reference"), model.createResource("https://term.tilde.com/terms/1227169")));
@@ -2233,12 +2233,12 @@ public class EnrichmentBuilder {
 			termEnrich.setTermTriples(termTriples);
 			enrichments.add(termEnrich);
 			
-			termEnrich = new TerminologyEnrichment("char=59,65", Arrays.asList(new String[]{"pair"}), Arrays.asList(new String[]{"couple"}), "information and information processing", null);
+			termEnrich = new TerminologyEnrichment("char=64,70", Arrays.asList(new String[]{"pair"}), Arrays.asList(new String[]{"couple"}), "information and information processing", null);
 			termEnrich.setOffsetNoTagsStartIdx(43);
 			termEnrich.setOffsetNoTagsEndIdx(49);
-			termEnrich.setTermInfoRef("http://freme-project.eu/#char=59,65");
+			termEnrich.setTermInfoRef("http://freme-project.eu/#char=64,70");
 			termTriples = new ArrayList<Statement>();
-			termTriples.add(new StatementImpl(model.createResource("http://freme-project.eu/#char=59,65"), model.createProperty("http://www.w3.org/2005/11/its/rdf#termInfoRef"), model.createResource("https://term.tilde.com/terms/400734")));
+			termTriples.add(new StatementImpl(model.createResource("http://freme-project.eu/#char=64,70"), model.createProperty("http://www.w3.org/2005/11/its/rdf#termInfoRef"), model.createResource("https://term.tilde.com/terms/400734")));
 			termTriples.add(new StatementImpl(model.createResource("https://term.tilde.com/terms/400734"), model.createProperty("http://www.w3.org/2000/01/rdf-schema#comment"), model.createLiteral("information and information processing", "en")));
 			termTriples.add(new StatementImpl(model.createResource("https://term.tilde.com/terms/pair-en#Sense"), model.createProperty("http://www.w3.org/ns/lemon/ontolex#reference"), model.createResource("https://term.tilde.com/terms/400734")));
 			termTriples.add(new StatementImpl(model.createResource("https://term.tilde.com/terms/pair-en#CanonicalForm"), model.createProperty("http://www.w3.org/ns/lemon/ontolex#writtenRep"), model.createLiteral("pair", "en")));
@@ -2247,12 +2247,12 @@ public class EnrichmentBuilder {
 			termEnrich.setTermTriples(termTriples);
 			enrichments.add(termEnrich);
 			
-			termEnrich = new TerminologyEnrichment("char=73,77", Arrays.asList(new String[]{"tag"}), Arrays.asList(new String[]{"balise"}), "information technology and data processing", "A marker used to identify a physical object. An RFID tag is an electronic marker that stores identification data.");
+			termEnrich = new TerminologyEnrichment("char=78,82", Arrays.asList(new String[]{"tag"}), Arrays.asList(new String[]{"balise"}), "information technology and data processing", "A marker used to identify a physical object. An RFID tag is an electronic marker that stores identification data.");
 			termEnrich.setOffsetNoTagsStartIdx(50);
 			termEnrich.setOffsetNoTagsEndIdx(54);
-			termEnrich.setTermInfoRef("http://freme-project.eu/#char=73,77");
+			termEnrich.setTermInfoRef("http://freme-project.eu/#char=78,82");
 			termTriples = new ArrayList<Statement>();
-			termTriples.add(new StatementImpl(model.createResource("http://freme-project.eu/#char=73,77"), model.createProperty("http://www.w3.org/2005/11/its/rdf#termInfoRef"), model.createResource("https://term.tilde.com/terms/1232241")));
+			termTriples.add(new StatementImpl(model.createResource("http://freme-project.eu/#char=78,82"), model.createProperty("http://www.w3.org/2005/11/its/rdf#termInfoRef"), model.createResource("https://term.tilde.com/terms/1232241")));
 			termTriples.add(new StatementImpl(model.createResource("https://term.tilde.com/terms/1232241"), model.createProperty("http://www.w3.org/2000/01/rdf-schema#comment"), model.createLiteral("information technology and data processing", "en")));
 			termTriples.add(new StatementImpl(model.createResource("https://term.tilde.com/terms/1232241"), model.createProperty("http://tbx2rdf.lider-project.eu/tbx#definition"), model.createLiteral("A marker that can be applied to content or items (like photos or text) to identify certain types of information. This allows the user to find, view and sort tagged items with ease.", "en")));
 			termTriples.add(new StatementImpl(model.createResource("https://term.tilde.com/terms/balise-fr#Sense"), model.createProperty("http://www.w3.org/ns/lemon/ontolex#reference"), model.createResource("https://term.tilde.com/terms/1232241")));
@@ -2262,12 +2262,12 @@ public class EnrichmentBuilder {
 			termEnrich.setTermTriples(termTriples);
 			enrichments.add(termEnrich);
 			
-			termEnrich = new TerminologyEnrichment("char=73,77", Arrays.asList(new String[]{"tag"}), Arrays.asList(new String[]{"bout", "étiquette"}), null, null);
+			termEnrich = new TerminologyEnrichment("char=78,82", Arrays.asList(new String[]{"tag"}), Arrays.asList(new String[]{"bout", "étiquette"}), null, null);
 			termEnrich.setOffsetNoTagsStartIdx(50);
 			termEnrich.setOffsetNoTagsEndIdx(54);
-			termEnrich.setTermInfoRef("http://freme-project.eu/#char=73,77");
+			termEnrich.setTermInfoRef("http://freme-project.eu/#char=78,82");
 			termTriples = new ArrayList<Statement>();
-			termTriples.add(new StatementImpl(model.createResource("http://freme-project.eu/#char=73,77"), model.createProperty("http://www.w3.org/2005/11/its/rdf#termInfoRef"), model.createResource("https://term.tilde.com/terms/2748159")));
+			termTriples.add(new StatementImpl(model.createResource("http://freme-project.eu/#char=78,82"), model.createProperty("http://www.w3.org/2005/11/its/rdf#termInfoRef"), model.createResource("https://term.tilde.com/terms/2748159")));
 			termTriples.add(new StatementImpl(model.createResource("https://term.tilde.com/terms/bout-fr#Sense"), model.createProperty("http://www.w3.org/ns/lemon/ontolex#reference"), model.createResource("https://term.tilde.com/terms/2748159")));
 			termTriples.add(new StatementImpl(model.createResource("https://term.tilde.com/terms/bout-fr#CanonicalForm"), model.createProperty("http://www.w3.org/ns/lemon/ontolex#writtenRep"), model.createLiteral("bout", "fr")));
 			termTriples.add(new StatementImpl(model.createResource("https://term.tilde.com/terms/tag-en#Sense"), model.createProperty("http://www.w3.org/ns/lemon/ontolex#reference"), model.createResource("https://term.tilde.com/terms/2748159")));
@@ -2277,12 +2277,12 @@ public class EnrichmentBuilder {
 			termEnrich.setTermTriples(termTriples);
 			enrichments.add(termEnrich);
 			
-			termEnrich = new TerminologyEnrichment("char=73,77", Arrays.asList(new String[]{"tag"}), Arrays.asList(new String[]{"mot-clé"}), "information technology and data processing", "One or more characters containing information about a file, record type, or other structure.");
+			termEnrich = new TerminologyEnrichment("char=78,82", Arrays.asList(new String[]{"tag"}), Arrays.asList(new String[]{"mot-clé"}), "information technology and data processing", "One or more characters containing information about a file, record type, or other structure.");
 			termEnrich.setOffsetNoTagsStartIdx(50);
 			termEnrich.setOffsetNoTagsEndIdx(54);
-			termEnrich.setTermInfoRef("http://freme-project.eu/#char=73,77");
+			termEnrich.setTermInfoRef("http://freme-project.eu/#char=78,82");
 			termTriples = new ArrayList<Statement>();
-			termTriples.add(new StatementImpl(model.createResource("http://freme-project.eu/#char=73,77"), model.createProperty("http://www.w3.org/2005/11/its/rdf#termInfoRef"), model.createResource("https://term.tilde.com/terms/1232243")));
+			termTriples.add(new StatementImpl(model.createResource("http://freme-project.eu/#char=78,82"), model.createProperty("http://www.w3.org/2005/11/its/rdf#termInfoRef"), model.createResource("https://term.tilde.com/terms/1232243")));
 			termTriples.add(new StatementImpl(model.createResource("https://term.tilde.com/terms/1232243"), model.createProperty("http://www.w3.org/2000/01/rdf-schema#comment"), model.createLiteral("information technology and data processing", "en")));
 			termTriples.add(new StatementImpl(model.createResource("https://term.tilde.com/terms/1232243"), model.createProperty("http://tbx2rdf.lider-project.eu/tbx#definition"), model.createLiteral("One or more characters containing information about a file, record type, or other structure.", "en")));
 			termTriples.add(new StatementImpl(model.createResource("https://term.tilde.com/terms/mot-cl%C3%A9-fr#Sense"), model.createProperty("http://www.w3.org/ns/lemon/ontolex#reference"), model.createResource("https://term.tilde.com/terms/1232243")));
@@ -2292,12 +2292,12 @@ public class EnrichmentBuilder {
 			termEnrich.setTermTriples(termTriples);
 			enrichments.add(termEnrich);
 			
-			termEnrich = new TerminologyEnrichment("char=73,77", Arrays.asList(new String[]{"tag"}), Arrays.asList(new String[]{"étiquette"}), "international trade", null);
+			termEnrich = new TerminologyEnrichment("char=78,82", Arrays.asList(new String[]{"tag"}), Arrays.asList(new String[]{"étiquette"}), "international trade", null);
 			termEnrich.setOffsetNoTagsStartIdx(50);
 			termEnrich.setOffsetNoTagsEndIdx(54);
-			termEnrich.setTermInfoRef("http://freme-project.eu/#char=73,77");
+			termEnrich.setTermInfoRef("http://freme-project.eu/#char=78,82");
 			termTriples = new ArrayList<Statement>();
-			termTriples.add(new StatementImpl(model.createResource("http://freme-project.eu/#char=73,77"), model.createProperty("http://www.w3.org/2005/11/its/rdf#termInfoRef"), model.createResource("https://term.tilde.com/terms/855542")));
+			termTriples.add(new StatementImpl(model.createResource("http://freme-project.eu/#char=78,82"), model.createProperty("http://www.w3.org/2005/11/its/rdf#termInfoRef"), model.createResource("https://term.tilde.com/terms/855542")));
 			termTriples.add(new StatementImpl(model.createResource("https://term.tilde.com/terms/855542"), model.createProperty("http://www.w3.org/2000/01/rdf-schema#comment"), model.createLiteral("international trade", "en")));
 			termTriples.add(new StatementImpl(model.createResource("https://term.tilde.com/terms/tag-en#Sense"), model.createProperty("http://www.w3.org/ns/lemon/ontolex#reference"), model.createResource("https://term.tilde.com/terms/855542")));
 			termTriples.add(new StatementImpl(model.createResource("https://term.tilde.com/terms/tag-en#CanonicalForm"), model.createProperty("http://www.w3.org/ns/lemon/ontolex#writtenRep"), model.createLiteral("tag", "en")));
@@ -2306,12 +2306,12 @@ public class EnrichmentBuilder {
 			termEnrich.setTermTriples(termTriples);
 			enrichments.add(termEnrich);
 			
-			termEnrich = new TerminologyEnrichment("char=73,77", Arrays.asList(new String[]{"tag"}), Arrays.asList(new String[]{"graff", "inscription murale faite à l'aérosol", "tag"}), null, null);
+			termEnrich = new TerminologyEnrichment("char=78,82", Arrays.asList(new String[]{"tag"}), Arrays.asList(new String[]{"graff", "inscription murale faite à l'aérosol", "tag"}), null, null);
 			termEnrich.setOffsetNoTagsStartIdx(50);
 			termEnrich.setOffsetNoTagsEndIdx(54);
-			termEnrich.setTermInfoRef("http://freme-project.eu/#char=73,77");
+			termEnrich.setTermInfoRef("http://freme-project.eu/#char=78,82");
 			termTriples = new ArrayList<Statement>();
-			termTriples.add(new StatementImpl(model.createResource("http://freme-project.eu/#char=73,77"), model.createProperty("http://www.w3.org/2005/11/its/rdf#termInfoRef"), model.createResource("https://term.tilde.com/terms/2890440")));
+			termTriples.add(new StatementImpl(model.createResource("http://freme-project.eu/#char=78,82"), model.createProperty("http://www.w3.org/2005/11/its/rdf#termInfoRef"), model.createResource("https://term.tilde.com/terms/2890440")));
 			termTriples.add(new StatementImpl(model.createResource("https://term.tilde.com/terms/graff-fr#Sense"), model.createProperty("http://www.w3.org/ns/lemon/ontolex#reference"), model.createResource("https://term.tilde.com/terms/2890440")));
 			termTriples.add(new StatementImpl(model.createResource("https://term.tilde.com/terms/graff-fr#CanonicalForm"), model.createProperty("http://www.w3.org/ns/lemon/ontolex#writtenRep"), model.createLiteral("graff", "fr")));
 			termTriples.add(new StatementImpl(model.createResource("https://term.tilde.com/terms/inscription+murale+faite+%C3%A0+l'a%C3%A9rosol-fr#Sense"), model.createProperty("http://www.w3.org/ns/lemon/ontolex#reference"), model.createResource("https://term.tilde.com/terms/2890440")));
@@ -2323,12 +2323,12 @@ public class EnrichmentBuilder {
 			termEnrich.setTermTriples(termTriples);
 			enrichments.add(termEnrich);
 			
-			termEnrich = new TerminologyEnrichment("char=73,77", Arrays.asList(new String[]{"tag", "HTML tag", "document control marker"}), Arrays.asList(new String[]{"marqueur", "balise", "ferret", "étiquette"}), null, null);
+			termEnrich = new TerminologyEnrichment("char=78,82", Arrays.asList(new String[]{"tag", "HTML tag", "document control marker"}), Arrays.asList(new String[]{"marqueur", "balise", "ferret", "étiquette"}), null, null);
 			termEnrich.setOffsetNoTagsStartIdx(50);
 			termEnrich.setOffsetNoTagsEndIdx(54);
-			termEnrich.setTermInfoRef("http://freme-project.eu/#char=73,77");
+			termEnrich.setTermInfoRef("http://freme-project.eu/#char=78,82");
 			termTriples = new ArrayList<Statement>();
-			termTriples.add(new StatementImpl(model.createResource("http://freme-project.eu/#char=73,77"), model.createProperty("http://www.w3.org/2005/11/its/rdf#termInfoRef"), model.createResource("https://term.tilde.com/terms/2955474")));
+			termTriples.add(new StatementImpl(model.createResource("http://freme-project.eu/#char=78,82"), model.createProperty("http://www.w3.org/2005/11/its/rdf#termInfoRef"), model.createResource("https://term.tilde.com/terms/2955474")));
 			termTriples.add(new StatementImpl(model.createResource("https://term.tilde.com/terms/marqueur-fr#Sense"), model.createProperty("http://www.w3.org/ns/lemon/ontolex#reference"), model.createResource("https://term.tilde.com/terms/2955474")));
 			termTriples.add(new StatementImpl(model.createResource("https://term.tilde.com/terms/marqueur-fr#CanonicalForm"), model.createProperty("http://www.w3.org/ns/lemon/ontolex#writtenRep"), model.createLiteral("marqueur", "fr")));
 			termTriples.add(new StatementImpl(model.createResource("https://term.tilde.com/terms/balise-fr#Sense"), model.createProperty("http://www.w3.org/ns/lemon/ontolex#reference"), model.createResource("https://term.tilde.com/terms/2955474")));
@@ -2346,12 +2346,12 @@ public class EnrichmentBuilder {
 			termEnrich.setTermTriples(termTriples);
 			enrichments.add(termEnrich);
 			
-			termEnrich = new TerminologyEnrichment("char=73,77", Arrays.asList(new String[]{"tag"}), Arrays.asList(new String[]{"étiqueter"}), "information technology and data processing", "To apply an identification marker to an item, case, or pallet.");
+			termEnrich = new TerminologyEnrichment("char=78,82", Arrays.asList(new String[]{"tag"}), Arrays.asList(new String[]{"étiqueter"}), "information technology and data processing", "To apply an identification marker to an item, case, or pallet.");
 			termEnrich.setOffsetNoTagsStartIdx(50);
 			termEnrich.setOffsetNoTagsEndIdx(54);
-			termEnrich.setTermInfoRef("http://freme-project.eu/#char=73,77");
+			termEnrich.setTermInfoRef("http://freme-project.eu/#char=78,82");
 			termTriples = new ArrayList<Statement>();
-			termTriples.add(new StatementImpl(model.createResource("http://freme-project.eu/#char=73,77"), model.createProperty("http://www.w3.org/2005/11/its/rdf#termInfoRef"), model.createResource("https://term.tilde.com/terms/1232244")));
+			termTriples.add(new StatementImpl(model.createResource("http://freme-project.eu/#char=78,82"), model.createProperty("http://www.w3.org/2005/11/its/rdf#termInfoRef"), model.createResource("https://term.tilde.com/terms/1232244")));
 			termTriples.add(new StatementImpl(model.createResource("https://term.tilde.com/terms/1232244"), model.createProperty("http://www.w3.org/2000/01/rdf-schema#comment"), model.createLiteral("information technology and data processing", "en")));
 			termTriples.add(new StatementImpl(model.createResource("https://term.tilde.com/terms/1232244"), model.createProperty("http://tbx2rdf.lider-project.eu/tbx#definition"), model.createLiteral("To apply an identification marker to an item, case, or pallet.", "en")));
 			termTriples.add(new StatementImpl(model.createResource("https://term.tilde.com/terms/%C3%A9tiqueter-fr#Sense"), model.createProperty("http://www.w3.org/ns/lemon/ontolex#reference"), model.createResource("https://term.tilde.com/terms/1232244")));
@@ -2361,12 +2361,12 @@ public class EnrichmentBuilder {
 			termEnrich.setTermTriples(termTriples);
 			enrichments.add(termEnrich);
 			
-			termEnrich = new TerminologyEnrichment("char=73,77", Arrays.asList(new String[]{"ear tag", "tag"}), Arrays.asList(new String[]{"pendentif"}), null, null);
+			termEnrich = new TerminologyEnrichment("char=78,82", Arrays.asList(new String[]{"ear tag", "tag"}), Arrays.asList(new String[]{"pendentif"}), null, null);
 			termEnrich.setOffsetNoTagsStartIdx(50);
 			termEnrich.setOffsetNoTagsEndIdx(54);
-			termEnrich.setTermInfoRef("http://freme-project.eu/#char=73,77");
+			termEnrich.setTermInfoRef("http://freme-project.eu/#char=78,82");
 			termTriples = new ArrayList<Statement>();
-			termTriples.add(new StatementImpl(model.createResource("http://freme-project.eu/#char=73,77"), model.createProperty("http://www.w3.org/2005/11/its/rdf#termInfoRef"), model.createResource("https://term.tilde.com/terms/2891402")));
+			termTriples.add(new StatementImpl(model.createResource("http://freme-project.eu/#char=78,82"), model.createProperty("http://www.w3.org/2005/11/its/rdf#termInfoRef"), model.createResource("https://term.tilde.com/terms/2891402")));
 			termTriples.add(new StatementImpl(model.createResource("https://term.tilde.com/terms/ear+tag-en#Sense"), model.createProperty("http://www.w3.org/ns/lemon/ontolex#reference"), model.createResource("https://term.tilde.com/terms/2891402")));
 			termTriples.add(new StatementImpl(model.createResource("https://term.tilde.com/terms/ear+tag-en#CanonicalForm"), model.createProperty("http://www.w3.org/ns/lemon/ontolex#writtenRep"), model.createLiteral("ear tag", "en")));
 			termTriples.add(new StatementImpl(model.createResource("https://term.tilde.com/terms/tag-en#Sense"), model.createProperty("http://www.w3.org/ns/lemon/ontolex#reference"), model.createResource("https://term.tilde.com/terms/2891402")));
@@ -2376,12 +2376,12 @@ public class EnrichmentBuilder {
 			termEnrich.setTermTriples(termTriples);
 			enrichments.add(termEnrich);
 			
-			termEnrich = new TerminologyEnrichment("char=73,77",  Arrays.asList(new String[]{"market"}), Arrays.asList(new String[]{"repère"}), "natural and applied sciences", null);
+			termEnrich = new TerminologyEnrichment("char=78,82",  Arrays.asList(new String[]{"market"}), Arrays.asList(new String[]{"repère"}), "natural and applied sciences", null);
 			termEnrich.setOffsetNoTagsStartIdx(50);
 			termEnrich.setOffsetNoTagsEndIdx(54);
-			termEnrich.setTermInfoRef("http://freme-project.eu/#char=73,77");
+			termEnrich.setTermInfoRef("http://freme-project.eu/#char=78,82");
 			termTriples = new ArrayList<Statement>();
-			termTriples.add(new StatementImpl(model.createResource("http://freme-project.eu/#char=73,77"), model.createProperty("http://www.w3.org/2005/11/its/rdf#termInfoRef"), model.createResource("https://term.tilde.com/terms/1232240")));
+			termTriples.add(new StatementImpl(model.createResource("http://freme-project.eu/#char=78,82"), model.createProperty("http://www.w3.org/2005/11/its/rdf#termInfoRef"), model.createResource("https://term.tilde.com/terms/1232240")));
 			termTriples.add(new StatementImpl(model.createResource("https://term.tilde.com/terms/1232240"), model.createProperty("http://www.w3.org/2000/01/rdf-schema#comment"), model.createLiteral("information technology and data processing", "en")));
 			termTriples.add(new StatementImpl(model.createResource("https://term.tilde.com/terms/1232240"), model.createProperty("http://tbx2rdf.lider-project.eu/tbx#definition"), model.createLiteral("A geometrical arrangement of shapes that define a value that the Surface Vision System can recognize. These geometrical arrangements are added to physical objects (then called tagged objects) to work with Surface applications (for example, a glass tile that acts as a puzzle piece in a puzzle application).", "en")));
 			termTriples.add(new StatementImpl(model.createResource("https://term.tilde.com/terms/rep%C3%A8re-fr#Sense"), model.createProperty("http://www.w3.org/ns/lemon/ontolex#reference"), model.createResource("https://term.tilde.com/terms/1232240")));
@@ -2391,12 +2391,12 @@ public class EnrichmentBuilder {
 			termEnrich.setTermTriples(termTriples);
 			enrichments.add(termEnrich);
 			
-			termEnrich = new TerminologyEnrichment("char=73,77", Arrays.asList(new String[]{"tag"}), Arrays.asList(new String[]{"bracelet électronique"}), null, null);
+			termEnrich = new TerminologyEnrichment("char=78,82", Arrays.asList(new String[]{"tag"}), Arrays.asList(new String[]{"bracelet électronique"}), null, null);
 			termEnrich.setOffsetNoTagsStartIdx(50);
 			termEnrich.setOffsetNoTagsEndIdx(54);
-			termEnrich.setTermInfoRef("http://freme-project.eu/#char=73,77");
+			termEnrich.setTermInfoRef("http://freme-project.eu/#char=78,82");
 			termTriples = new ArrayList<Statement>();
-			termTriples.add(new StatementImpl(model.createResource("http://freme-project.eu/#char=73,77"), model.createProperty("http://www.w3.org/2005/11/its/rdf#termInfoRef"), model.createResource("https://term.tilde.com/terms/2996296")));
+			termTriples.add(new StatementImpl(model.createResource("http://freme-project.eu/#char=78,82"), model.createProperty("http://www.w3.org/2005/11/its/rdf#termInfoRef"), model.createResource("https://term.tilde.com/terms/2996296")));
 			termTriples.add(new StatementImpl(model.createResource("https://term.tilde.com/terms/bracelet+%C3%A9lectronique-fr#Sense"), model.createProperty("http://www.w3.org/ns/lemon/ontolex#reference"), model.createResource("https://term.tilde.com/terms/2996296")));
 			termTriples.add(new StatementImpl(model.createResource("https://term.tilde.com/terms/bracelet+%C3%A9lectronique-fr#CanonicalForm"), model.createProperty("http://www.w3.org/ns/lemon/ontolex#writtenRep"), model.createLiteral("bracelet électronique", "fr")));
 			termTriples.add(new StatementImpl(model.createResource("https://term.tilde.com/terms/tag-en#Sense"), model.createProperty("http://www.w3.org/ns/lemon/ontolex#reference"), model.createResource("https://term.tilde.com/terms/2996296")));
@@ -2404,12 +2404,12 @@ public class EnrichmentBuilder {
 			termEnrich.setTermTriples(termTriples);
 			enrichments.add(termEnrich);
 			
-			termEnrich = new TerminologyEnrichment("char=73,77", Arrays.asList(new String[]{"tag"}), Arrays.asList(new String[]{"mot-clef"}), null, null);
+			termEnrich = new TerminologyEnrichment("char=78,82", Arrays.asList(new String[]{"tag"}), Arrays.asList(new String[]{"mot-clef"}), null, null);
 			termEnrich.setOffsetNoTagsStartIdx(50);
 			termEnrich.setOffsetNoTagsEndIdx(54);
-			termEnrich.setTermInfoRef("http://freme-project.eu/#char=73,77");
+			termEnrich.setTermInfoRef("http://freme-project.eu/#char=78,82");
 			termTriples = new ArrayList<Statement>();
-			termTriples.add(new StatementImpl(model.createResource("http://freme-project.eu/#char=73,77"), model.createProperty("http://www.w3.org/2005/11/its/rdf#termInfoRef"), model.createResource("https://term.tilde.com/terms/3302470")));
+			termTriples.add(new StatementImpl(model.createResource("http://freme-project.eu/#char=78,82"), model.createProperty("http://www.w3.org/2005/11/its/rdf#termInfoRef"), model.createResource("https://term.tilde.com/terms/3302470")));
 			termTriples.add(new StatementImpl(model.createResource("https://term.tilde.com/terms/mot-clef-fr#Sense"), model.createProperty("http://www.w3.org/ns/lemon/ontolex#reference"), model.createResource("https://term.tilde.com/terms/3302470")));
 			termTriples.add(new StatementImpl(model.createResource("https://term.tilde.com/terms/mot-clef-fr#CanonicalForm"), model.createProperty("http://www.w3.org/ns/lemon/ontolex#writtenRep"), model.createLiteral("mot-clef", "fr")));
 			termTriples.add(new StatementImpl(model.createResource("https://term.tilde.com/terms/tag-en#Sense"), model.createProperty("http://www.w3.org/ns/lemon/ontolex#reference"), model.createResource("https://term.tilde.com/terms/3302470")));
@@ -2417,12 +2417,12 @@ public class EnrichmentBuilder {
 			termEnrich.setTermTriples(termTriples);
 			enrichments.add(termEnrich);
 			
-			termEnrich = new TerminologyEnrichment("char=73,77", Arrays.asList(new String[]{"tag"}), Arrays.asList(new String[]{"étiquette"}), "communications", null);
+			termEnrich = new TerminologyEnrichment("char=78,82", Arrays.asList(new String[]{"tag"}), Arrays.asList(new String[]{"étiquette"}), "communications", null);
 			termEnrich.setOffsetNoTagsStartIdx(50);
 			termEnrich.setOffsetNoTagsEndIdx(54);
-			termEnrich.setTermInfoRef("http://freme-project.eu/#char=73,77");
+			termEnrich.setTermInfoRef("http://freme-project.eu/#char=78,82");
 			termTriples = new ArrayList<Statement>();
-			termTriples.add(new StatementImpl(model.createResource("http://freme-project.eu/#char=73,77"), model.createProperty("http://www.w3.org/2005/11/its/rdf#termInfoRef"), model.createResource("https://term.tilde.com/terms/537890")));
+			termTriples.add(new StatementImpl(model.createResource("http://freme-project.eu/#char=78,82"), model.createProperty("http://www.w3.org/2005/11/its/rdf#termInfoRef"), model.createResource("https://term.tilde.com/terms/537890")));
 			termTriples.add(new StatementImpl(model.createResource("https://term.tilde.com/terms/537890"), model.createProperty("http://www.w3.org/2000/01/rdf-schema#comment"), model.createLiteral("communications", "en")));
 			termTriples.add(new StatementImpl(model.createResource("https://term.tilde.com/terms/tag-en#Sense"), model.createProperty("http://www.w3.org/ns/lemon/ontolex#reference"), model.createResource("https://term.tilde.com/terms/537890")));
 			termTriples.add(new StatementImpl(model.createResource("https://term.tilde.com/terms/tag-en#CanonicalForm"), model.createProperty("http://www.w3.org/ns/lemon/ontolex#writtenRep"), model.createLiteral("tag", "en")));
@@ -2431,12 +2431,12 @@ public class EnrichmentBuilder {
 			termEnrich.setTermTriples(termTriples);
 			enrichments.add(termEnrich);
 			
-			termEnrich = new TerminologyEnrichment("char=73,77", Arrays.asList(new String[]{"tag"}), Arrays.asList(new String[]{"repère"}), "information technology and data processing", "A geometrical arrangement of shapes that define a value that the Surface Vision System can recognize. These geometrical arrangements are added to physical objects (then called tagged objects) to work with Surface applications (for example, a glass tile that acts as a puzzle piece in a puzzle application)." );
+			termEnrich = new TerminologyEnrichment("char=78,82", Arrays.asList(new String[]{"tag"}), Arrays.asList(new String[]{"repère"}), "information technology and data processing", "A geometrical arrangement of shapes that define a value that the Surface Vision System can recognize. These geometrical arrangements are added to physical objects (then called tagged objects) to work with Surface applications (for example, a glass tile that acts as a puzzle piece in a puzzle application)." );
 			termEnrich.setOffsetNoTagsStartIdx(50);
 			termEnrich.setOffsetNoTagsEndIdx(54);
-			termEnrich.setTermInfoRef("http://freme-project.eu/#char=73,77");
+			termEnrich.setTermInfoRef("http://freme-project.eu/#char=78,82");
 			termTriples = new ArrayList<Statement>();
-			termTriples.add(new StatementImpl(model.createResource("http://freme-project.eu/#char=73,77"), model.createProperty("http://www.w3.org/2005/11/its/rdf#termInfoRef"), model.createResource("https://term.tilde.com/terms/1232240")));
+			termTriples.add(new StatementImpl(model.createResource("http://freme-project.eu/#char=78,82"), model.createProperty("http://www.w3.org/2005/11/its/rdf#termInfoRef"), model.createResource("https://term.tilde.com/terms/1232240")));
 			termTriples.add(new StatementImpl(model.createResource("https://term.tilde.com/terms/1232240"), model.createProperty("http://www.w3.org/2000/01/rdf-schema#comment"), model.createLiteral("information technology and data processing", "en")));
 			termTriples.add(new StatementImpl(model.createResource("https://term.tilde.com/terms/1232240"), model.createProperty("http://tbx2rdf.lider-project.eu/tbx#definition"), model.createLiteral("A geometrical arrangement of shapes that define a value that the Surface Vision System can recognize. These geometrical arrangements are added to physical objects (then called tagged objects) to work with Surface applications (for example, a glass tile that acts as a puzzle piece in a puzzle application).", "en")));
 			termTriples.add(new StatementImpl(model.createResource("https://term.tilde.com/terms/rep%C3%A8re-fr#Sense"), model.createProperty("http://www.w3.org/ns/lemon/ontolex#reference"), model.createResource("https://term.tilde.com/terms/1232240")));
@@ -2446,12 +2446,12 @@ public class EnrichmentBuilder {
 			termEnrich.setTermTriples(termTriples);
 			enrichments.add(termEnrich);
 			
-			termEnrich = new TerminologyEnrichment("char=73,77", Arrays.asList(new String[]{"tag"}), Arrays.asList(new String[]{"attache"}), null, null);
+			termEnrich = new TerminologyEnrichment("char=78,82", Arrays.asList(new String[]{"tag"}), Arrays.asList(new String[]{"attache"}), null, null);
 			termEnrich.setOffsetNoTagsStartIdx(50);
 			termEnrich.setOffsetNoTagsEndIdx(54);
-			termEnrich.setTermInfoRef("http://freme-project.eu/#char=73,77");
+			termEnrich.setTermInfoRef("http://freme-project.eu/#char=78,82");
 			termTriples = new ArrayList<Statement>();
-			termTriples.add(new StatementImpl(model.createResource("http://freme-project.eu/#char=73,77"), model.createProperty("http://www.w3.org/2005/11/its/rdf#termInfoRef"), model.createResource("https://term.tilde.com/terms/3133778")));
+			termTriples.add(new StatementImpl(model.createResource("http://freme-project.eu/#char=78,82"), model.createProperty("http://www.w3.org/2005/11/its/rdf#termInfoRef"), model.createResource("https://term.tilde.com/terms/3133778")));
 			termTriples.add(new StatementImpl(model.createResource("https://term.tilde.com/terms/attache-fr#Sense"), model.createProperty("http://www.w3.org/ns/lemon/ontolex#reference"), model.createResource("https://term.tilde.com/terms/3133778")));
 			termTriples.add(new StatementImpl(model.createResource("https://term.tilde.com/terms/attache-fr#CanonicalForm"), model.createProperty("http://www.w3.org/ns/lemon/ontolex#writtenRep"), model.createLiteral("attache", "fr")));
 			termTriples.add(new StatementImpl(model.createResource("https://term.tilde.com/terms/tag-en#Sense"), model.createProperty("http://www.w3.org/ns/lemon/ontolex#reference"), model.createResource("https://term.tilde.com/terms/3133778")));

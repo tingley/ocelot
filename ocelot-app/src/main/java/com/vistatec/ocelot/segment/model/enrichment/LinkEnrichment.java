@@ -42,8 +42,13 @@ public class LinkEnrichment extends Enrichment {
 	/** The image URL. */
 	private LinkInfoData imageURL;
 
-	/** The image. */
+	/** The image, downloaded from imageURL on first use. */
 	private Image image;
+
+	/** Tried if the image at imageURL cannot be downloaded. */
+	private LinkInfoData fallbackImageURL;
+
+	private boolean imageLoadAttempted;
 
 	/** The homepage link. */
 	private LinkInfoData homePage;
@@ -204,7 +209,19 @@ public class LinkEnrichment extends Enrichment {
 	 * 
 	 * @return the image.
 	 */
-	public Image getImage() {
+	public synchronized Image getImage() {
+		if (image == null && !imageLoadAttempted) {
+			imageLoadAttempted = true;
+			if (imageURL != null) {
+				image = ELinkEnrichmentsConstants.downloadImage(imageURL.getValue());
+			}
+			if (image == null && fallbackImageURL != null) {
+				image = ELinkEnrichmentsConstants.downloadImage(fallbackImageURL.getValue());
+				if (image != null) {
+					imageURL = fallbackImageURL;
+				}
+			}
+		}
 		return image;
 	}
 
@@ -320,6 +337,19 @@ public class LinkEnrichment extends Enrichment {
 	public void setImageURL(String imageURL, String propName) {
 		this.imageURL = new LinkInfoData(propName, null, String.class);
 		this.imageURL.setValue(imageURL);
+	}
+
+	/**
+	 * Sets an image URL to try if the one from {@link #setImageURL} cannot be
+	 * downloaded.
+	 */
+	void setFallbackImageURL(String imageURL, String propName) {
+		if (imageURL == null) {
+			this.fallbackImageURL = null;
+		} else {
+			this.fallbackImageURL = new LinkInfoData(propName, null, String.class);
+			this.fallbackImageURL.setValue(imageURL);
+		}
 	}
 
 	/**

@@ -29,7 +29,8 @@ import javax.swing.SwingConstants;
 import javax.swing.event.ListSelectionEvent;
 import javax.swing.event.ListSelectionListener;
 
-import org.apache.log4j.Logger;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
 import com.vistatec.ocelot.config.TransferException;
 import com.vistatec.ocelot.lqi.LQIGridController;
@@ -51,7 +52,7 @@ public class LQIConfigurationsDialog extends JDialog implements ActionListener,
 
 	private static final int BTN_HEIGHT = 25;
 
-	private static final Logger log = Logger
+	private static final Logger log = LoggerFactory
 	        .getLogger(LQIConfigurationsDialog.class);
 
 	private LQIGridConfigurations lqiGrid;

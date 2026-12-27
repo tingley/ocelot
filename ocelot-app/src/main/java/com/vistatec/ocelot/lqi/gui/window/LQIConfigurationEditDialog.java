@@ -18,7 +18,8 @@ import javax.swing.JDialog;
 import javax.swing.JOptionPane;
 import javax.swing.JPanel;
 
-import org.apache.log4j.Logger;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
 import com.vistatec.ocelot.PlatformSupport;
 import com.vistatec.ocelot.lqi.gui.LQIGridTableHelper;
@@ -202,7 +203,7 @@ public class LQIConfigurationEditDialog extends JDialog implements
 	                .clone();
         } catch (CloneNotSupportedException e1) {
         	//it shouldn't happen as the clone method is implemented for the LQIGridConfiguration class
-        	Logger.getLogger(LQIConfigurationEditDialog.class).warn("Error while cloning the LQI grid configuration", e1);
+        	LoggerFactory.getLogger(LQIConfigurationEditDialog.class).warn("Error while cloning the LQI grid configuration", e1);
         }
 		LQIGridTableContainer tableContainer = new LQIGridTableContainer(
 		        clonedConf, tableHelper, tableAction,

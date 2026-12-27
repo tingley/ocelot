@@ -7,7 +7,8 @@ import java.io.InputStream;
 import javax.swing.JOptionPane;
 
 import org.apache.commons.io.FileUtils;
-import org.apache.log4j.Logger;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
 import com.vistatec.ocelot.config.json.ProfileConfig;
 
@@ -27,7 +28,7 @@ public class ConfigurationManager {
 	
 	public static final String RULES_CONF_FILE_NAME = "rules.properties";
 
-	private final Logger log = Logger.getLogger(ConfigurationManager.class);
+	private final Logger log = LoggerFactory.getLogger(ConfigurationManager.class);
 
 	private File configFolder;
 

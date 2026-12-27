@@ -49,8 +49,7 @@ import net.sf.okapi.common.annotation.GenericAnnotationType;
 import net.sf.okapi.common.annotation.GenericAnnotations;
 import net.sf.okapi.common.annotation.ITSLQIAnnotations;
 import net.sf.okapi.common.annotation.ITSProvenanceAnnotations;
-import net.sf.okapi.common.annotation.XLIFFNote;
-import net.sf.okapi.common.annotation.XLIFFNoteAnnotation;
+import net.sf.okapi.common.annotation.NoteAnnotation;
 import net.sf.okapi.common.annotation.XLIFFPhase;
 import net.sf.okapi.common.annotation.XLIFFPhaseAnnotation;
 import net.sf.okapi.common.annotation.XLIFFTool;
@@ -292,8 +291,8 @@ public class OkapiXLIFF12Parser implements XLIFFParser {
 
 	private void readNotes(OkapiSegment seg, ITextUnit tu) {
 		
-		XLIFFNoteAnnotation noteAnnot = tu.getAnnotation(XLIFFNoteAnnotation.class);
-		XLIFFNote ocelotOkapiNote = null;
+		NoteAnnotation noteAnnot = tu.getAnnotation(NoteAnnotation.class);
+		net.sf.okapi.common.annotation.Note ocelotOkapiNote = null;
 		if(noteAnnot != null){
 			ocelotOkapiNote = readOcelotNote(noteAnnot);
 		}
@@ -304,11 +303,11 @@ public class OkapiXLIFF12Parser implements XLIFFParser {
 		}
 	}
 	
-	public XLIFFNote readOcelotNote(XLIFFNoteAnnotation noteAnnot){
+	public net.sf.okapi.common.annotation.Note readOcelotNote(NoteAnnotation noteAnnot){
 		
-		XLIFFNote ocelotNote = null;
-		Iterator<XLIFFNote> notesIt = noteAnnot.iterator();
-		XLIFFNote currNote = null;
+		net.sf.okapi.common.annotation.Note ocelotNote = null;
+		Iterator<net.sf.okapi.common.annotation.Note> notesIt = noteAnnot.iterator();
+		net.sf.okapi.common.annotation.Note currNote = null;
 		while(notesIt.hasNext() && ocelotNote == null){
 			currNote = notesIt.next();
 			if(Note.OCELOT_FROM_PROPERTY.equals(currNote.getFrom())){

@@ -210,39 +210,17 @@ public abstract class ELinkEnrichmentsConstants {
 		                entityRes,
 		                linkModel
 		                        .createProperty(ELinkEnrichmentsConstants.SMALL_IMAGE_PROP));
-		if (imageNodeIt.hasNext()) {
-			RDFNode imageNode = imageNodeIt.next();
-			String imageURL = null;
-			if (imageNode.isResource()) {
-				imageURL = imageNode.asResource().getURI();
-			} else {
-				imageURL = imageNode.asLiteral().getString();
-			}
-			Image image = downloadImage(imageURL);
-			if (image != null) {
-				linkEnrichment.setImage(image);
-				linkEnrichment.setImageURL(imageURL,
-				        ELinkEnrichmentsConstants.SMALL_IMAGE_PROP);
-			}
-		}
-		if (linkEnrichment.getImage() == null) {
-			imageNodeIt = linkModel.listObjectsOfProperty(entityRes, linkModel
-			        .createProperty(ELinkEnrichmentsConstants.IMAGE_PROP));
-			if (imageNodeIt.hasNext()) {
-				RDFNode imageNode = imageNodeIt.next();
-				String imageURL = null;
-				if (imageNode.isResource()) {
-					imageURL = imageNode.asResource().getURI();
-				} else {
-					imageURL = imageNode.asLiteral().getString();
-				}
-				Image image = downloadImage(imageURL);
-				if (image != null) {
-					linkEnrichment.setImage(image);
-					linkEnrichment.setImageURL(imageURL,
-					        ELinkEnrichmentsConstants.IMAGE_PROP);
-				}
-			}
+		// Only record the image URLs here; LinkEnrichment.getImage() downloads
+		// the image on first use. Parsing must not do network I/O.
+		String smallImageURL = imageNodeIt.hasNext() ? nodeToString(imageNodeIt.next()) : null;
+		imageNodeIt = linkModel.listObjectsOfProperty(entityRes,
+		        linkModel.createProperty(ELinkEnrichmentsConstants.IMAGE_PROP));
+		String fullImageURL = imageNodeIt.hasNext() ? nodeToString(imageNodeIt.next()) : null;
+		if (smallImageURL != null) {
+			linkEnrichment.setImageURL(smallImageURL, ELinkEnrichmentsConstants.SMALL_IMAGE_PROP);
+			linkEnrichment.setFallbackImageURL(fullImageURL, ELinkEnrichmentsConstants.IMAGE_PROP);
+		} else if (fullImageURL != null) {
+			linkEnrichment.setImageURL(fullImageURL, ELinkEnrichmentsConstants.IMAGE_PROP);
 		}
 		NodeIterator wikiNodeIt = linkModel
 		        .listObjectsOfProperty(
@@ -324,6 +302,10 @@ public abstract class ELinkEnrichmentsConstants {
 	 *            the image URL
 	 * @return the image
 	 */
+	private static String nodeToString(RDFNode node) {
+		return node.isResource() ? node.asResource().getURI() : node.asLiteral().getString();
+	}
+
 	public static Image downloadImage(String imagUrl) {
 
 		Image image = null;

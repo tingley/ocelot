@@ -19,7 +19,8 @@ import javax.swing.border.EmptyBorder;
 import javax.swing.table.AbstractTableModel;
 import javax.swing.table.TableColumnModel;
 
-import org.apache.log4j.Logger;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
 import com.vistatec.ocelot.config.TransferException;
 import com.vistatec.ocelot.rules.DataCategoryFlag;
@@ -75,7 +76,7 @@ public class ColumnSelector extends ODialogPanel implements ActionListener {
         try {
 			model.saveColumnConfiguration();
 		} catch (TransferException e) {
-			Logger.getLogger(ColumnSelector.class).error(
+			LoggerFactory.getLogger(ColumnSelector.class).error(
 					"Error while saving the columns configuration", e);
 		}
         getDialog().dispose();

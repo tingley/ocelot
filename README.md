@@ -7,7 +7,7 @@ Ocelot is an open source workbench for working with XLIFF files in a post-editin
 ## Downloading and Running ##
 A pre-compiled version of Ocelot is available from the [Okapi downloads
 page](https://bintray.com/okapi/Distribution/Ocelot).  Ocelot is distributed
-as a JAR file that will run on any platform that has Java 1.8 or later
+as a JAR file that will run on any platform that has Java 17 or later
 installed. There are also native executables for the Windows and Mac platforms.
 
 These files are also available on the [Releases page](https://github.com/vistatec/ocelot/releases).
@@ -21,11 +21,12 @@ To report a bug or request an enhancement, please create an account
 in the [Ocelot JIRA](https://ocelot.atlassian.net/browse/OC) and track all issues there.
 
 ## Requirements ##
-* Java 1.8
-* Maven (for compiling only)
+* Java 17 or later
+* Maven 3.9+ for compiling, or use the included wrapper (`./mvnw`), which
+  downloads the right version automatically
 
 ## Build ##
-Ocelot uses Maven, so all dependencies should be resolved upon build (mvn package). The output jar file will located in the created target folder.
+Ocelot uses Maven, so all dependencies should be resolved upon build (`./mvnw package`). The output jar file will be located in `ocelot-app/target`.
 
 ### Mac Builds ###
 The `install` phase will also create a disk image (DMG) file if the
@@ -34,7 +35,7 @@ The `install` phase will also create a disk image (DMG) file if the
 When run on OS X, the `install` phase of the build will sign the `Ocelot.app`
 artifact if the `codesignId` property is set in Maven.  For example,
 
-    mvn clean install -DcodesignId="Developer ID Application: Foo Bar"
+    ./mvnw clean install -DcodesignId="Developer ID Application: Foo Bar"
 
 This will run the `codesign` tool with the specified id.  You must have XCode tools
 installed and a valid certificate for the specified ID installed in your local keychain
@@ -43,13 +44,13 @@ for this to work.
 ### Release packaging
 Use
 
-    mvn clean install -P release
+    ./mvnw clean install -P release
 
 This will generate javadoc for the application and do other necessary build prep.  
 
 This can be run in conjunction with codesigning on the Mac:
 
-    mvn clean install -P release -DcodeSignId="Developer ID Application: Foo Bar"
+    ./mvnw clean install -P release -DcodeSignId="Developer ID Application: Foo Bar"
 
 Features
 ========

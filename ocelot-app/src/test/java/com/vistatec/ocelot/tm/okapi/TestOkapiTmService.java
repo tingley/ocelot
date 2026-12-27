@@ -1,6 +1,7 @@
 package com.vistatec.ocelot.tm.okapi;
 
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertNotNull;
 
 import java.io.File;
 import java.io.IOException;
@@ -28,6 +29,7 @@ public class TestOkapiTmService {
     private final ConfigTransferService cfgXService = mockery.mock(ConfigTransferService.class);
 
     private OkapiTmService tmService;
+    private int buildCount;
     private File testTm;
 
     @Before
@@ -106,6 +108,32 @@ public class TestOkapiTmService {
         assertEquals(0, results.size());
     }
 
+    @Test
+    public void testUnreadableIndexIsRebuilt() throws TransferException, URISyntaxException, IOException {
+        final OcelotRootConfig config = new TmConfigBuilder(OkapiTmTestHelpers.getTestOkapiTmDir())
+                    .tmName("simple_tm")
+                    .testTmFileResource(testTm)
+                    .fuzzyThreshold(1)
+                    .maxResults(5)
+                    .build();
+        new OkapiTmServiceBuilder(config).build();
+
+        // Overwrite the commit point with bytes that lack Lucene's codec
+        // header. Lucene treats that the same way as an index written by
+        // Lucene 3.x (what Ocelot used before Okapi 1.48): it throws
+        // IndexFormatTooOldException.
+        File pensieve = new File(new File(OkapiTmTestHelpers.getTestOkapiTmDir(), "simple_tm"), "pensieve");
+        File[] segments = pensieve.listFiles((dir, name) -> name.startsWith("segments_"));
+        assertNotNull(segments);
+        assertEquals(1, segments.length);
+        java.nio.file.Files.write(segments[0].toPath(), new byte[] { 0, 1, 2, 3, 4, 5, 6, 7 });
+
+        // A new manager must notice and rebuild the index from the TMX.
+        this.tmService = new OkapiTmServiceBuilder(config).build();
+        List<TmMatch> results = tmService.getConcordanceMatches(new SimpleSegmentVariant("apple").getAtoms());
+        assertEquals(4, results.size());
+    }
+
     @AfterClass
     public static void cleanup() throws URISyntaxException {
         OkapiTmTestHelpers.deleteDirectory(OkapiTmTestHelpers.getTestOkapiTmDir());
@@ -119,8 +147,10 @@ public class TestOkapiTmService {
         }
 
         public OkapiTmService build() throws TransferException, URISyntaxException, IOException {
-            TmTmxWriter tmxWriter = mockery.mock(TmTmxWriter.class);
-            final TmPenalizer penalizer = mockery.mock(TmPenalizer.class);
+            // Unique names, so one test can build more than one service.
+            int n = ++buildCount;
+            TmTmxWriter tmxWriter = mockery.mock(TmTmxWriter.class, "tmxWriter" + n);
+            final TmPenalizer penalizer = mockery.mock(TmPenalizer.class, "penalizer" + n);
 
             mockery.checking(new Expectations() {
                 {

@@ -80,7 +80,9 @@ public class SpellcheckTest {
         List<CheckResult> results = spellchecker.spellcheck(xliffDoc.getSegments(), () -> false, (n, total) -> {
         }, new SpellingConfig());
         assertEquals(1, results.size());
-        assertEquals(" \u0434\u0435\u044F\u0442\u0435\u043B\u043B\u043B\u043B\u044C\u043D\u043E\u0441\u0442",
+        // LanguageTool 3.x reported this match shifted left by one character;
+        // 6.x reports the whole misspelled word.
+        assertEquals("\u0434\u0435\u044F\u0442\u0435\u043B\u043B\u043B\u043B\u044C\u043D\u043E\u0441\u0442\u044C",
                 results.get(0).getWord());
     }
 }

@@ -6,7 +6,7 @@
 <target xml:lang="fr-fr">19 miles (31 kilometers) to the northeast of Wicklow, is Bray, a popular spot for visitors wishing to discover more of the region.</target>
 </trans-unit>
 <trans-unit id="2" translate="yes">
-<source>A <mrk id="freme-11" mtype="term" ref="http://freme-project.eu/#char=2,8">single</mrk> <mrk id="freme-12" mtype="term" ref="http://freme-project.eu/#char=9,13">line</mrk> of <mrk id="freme-13" mtype="term" ref="http://freme-project.eu/#char=17,21">text</mrk> <mrk id="freme-14" mtype="term" ref="http://freme-project.eu/#char=22,32">containing</mrk> both <ph ctype="x-label-tag" id="2bc">&lt;&lt;placeholder&gt;&gt;</ph> and <bpt id="1">&lt;h2&gt;</bpt><mrk id="freme-15" mtype="term" ref="http://freme-project.eu/#char=59,65">paired</mrk><ept id="1">&lt;/h2&gt;</ept> <mrk id="freme-16" mtype="term" ref="http://freme-project.eu/#char=73,77">tags</mrk>.</source>
+<source>A <mrk id="freme-11" mtype="term" ref="http://freme-project.eu/#char=2,8">single</mrk> <mrk id="freme-12" mtype="term" ref="http://freme-project.eu/#char=9,13">line</mrk> of <mrk id="freme-13" mtype="term" ref="http://freme-project.eu/#char=17,21">text</mrk> <mrk id="freme-14" mtype="term" ref="http://freme-project.eu/#char=22,32">containing</mrk> both <ph ctype="x-label-tag" id="2bc">&lt;&lt;placeholder&gt;&gt;</ph> and <bpt id="1">&lt;h2&gt;</bpt><mrk id="freme-15" mtype="term" ref="http://freme-project.eu/#char=64,70">paired</mrk><ept id="1">&lt;/h2&gt;</ept> <mrk id="freme-16" mtype="term" ref="http://freme-project.eu/#char=78,82">tags</mrk>.</source>
 <target>A single line of text containing both <ph ctype="x-label-tag" id="2bc">&lt;&lt;placeholder&gt;&gt;</ph> and <bpt id="1">&lt;h2&gt;</bpt>paired<ept id="1">&lt;/h2&gt;</ept> tags.</target>
 </trans-unit>
 </body>

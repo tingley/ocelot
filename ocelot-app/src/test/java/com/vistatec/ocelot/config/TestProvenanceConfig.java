@@ -12,7 +12,6 @@ import java.io.StringWriter;
 import java.io.Writer;
 import java.net.URISyntaxException;
 
-import javax.xml.bind.JAXBException;
 
 import org.junit.Test;
 
@@ -42,7 +41,7 @@ public class TestProvenanceConfig {
     }
 
     @Test
-    public void testSaveProvenance() throws IOException, TransferException, JAXBException, URISyntaxException {
+    public void testSaveProvenance() throws IOException, TransferException, URISyntaxException {
         File file = new File(getClass().getResource("test_load_provenance.json").toURI());
 
         StringWriter writer = new StringWriter();

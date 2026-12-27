@@ -12,7 +12,6 @@ import java.nio.file.Path;
 import java.nio.file.Paths;
 import java.util.List;
 
-import javax.xml.bind.JAXBException;
 
 import org.junit.After;
 import org.junit.Before;
@@ -44,7 +43,7 @@ public class TestOcelotTmConfigService {
     }
 
     @Test
-    public void testCreateTmConfig() throws URISyntaxException, IOException, TransferException, JAXBException {
+    public void testCreateTmConfig() throws URISyntaxException, IOException, TransferException {
         OcelotRootConfig config = TestOkapiTmManager.setupNewForeignDataDir();
         cfgService.createNewTmConfig("config_test", true,
                 config.getTmManagement().getTms().get(0).getTmDataDir());

@@ -14,9 +14,6 @@
 	<name>Ocelot</name>
 
 	<properties>
-		<project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
-		<okapi.version>1.40.0</okapi.version>
-		<languagetool.version>3.8</languagetool.version>
 		<dmg.title>${project.artifactId} ${project.version}</dmg.title>
 		<final.name>${project.artifactId}-${project.version}</final.name>
 	</properties>
@@ -27,19 +24,18 @@
 		<dependency>
 			<groupId>junit</groupId>
 			<artifactId>junit</artifactId>
-			<version>4.12</version>
 			<scope>test</scope>
 		</dependency>
 		<dependency>
-    		<groupId>org.netbeans</groupId>
-    		<artifactId>jemmy</artifactId>
-    		<version>2.2.7.5</version>
-    		<scope>test</scope>
+			<groupId>org.netbeans</groupId>
+			<artifactId>jemmy</artifactId>
+			<version>2.2.7.5</version>
+			<scope>test</scope>
 		</dependency>
 		<dependency>
 			<groupId>org.jmock</groupId>
 			<artifactId>jmock-junit4</artifactId>
-			<version>2.6.0</version>
+			<version>${jmock.version}</version>
 			<scope>test</scope>
 		</dependency>
 		<dependency>
@@ -49,20 +45,23 @@
 			<scope>test</scope>
 		</dependency>
 
+		<!-- Logging: slf4j over reload4j (maintained, drop-in log4j 1.2 fork) -->
 		<dependency>
 			<groupId>org.slf4j</groupId>
-			<artifactId>slf4j-log4j12</artifactId>
-			<version>1.7.5</version>
+			<artifactId>slf4j-api</artifactId>
 		</dependency>
+		<dependency>
+			<groupId>org.slf4j</groupId>
+			<artifactId>slf4j-reload4j</artifactId>
+		</dependency>
+
 		<dependency>
 			<groupId>com.fasterxml.jackson.core</groupId>
 			<artifactId>jackson-core</artifactId>
-			<version>2.8.8</version>
 		</dependency>
 		<dependency>
 			<groupId>com.fasterxml.jackson.core</groupId>
 			<artifactId>jackson-databind</artifactId>
-			<version>2.8.8.1</version>
 		</dependency>
 
 		<!-- Okapi -->
@@ -71,15 +70,11 @@
 			<artifactId>okapi-core</artifactId>
 			<version>${okapi.version}</version>
 		</dependency>
-
-		<!-- Okapi ITS -->
 		<dependency>
 			<groupId>net.sf.okapi.filters</groupId>
 			<artifactId>okapi-filter-its</artifactId>
 			<version>${okapi.version}</version>
 		</dependency>
-
-		<!-- Okapi XLIFF -->
 		<dependency>
 			<groupId>net.sf.okapi.filters</groupId>
 			<artifactId>okapi-filter-xliff</artifactId>
@@ -90,8 +85,6 @@
 			<artifactId>okapi-lib-xliff2</artifactId>
 			<version>${okapi.version}</version>
 		</dependency>
-
-		<!-- Okapi TM -->
 		<dependency>
 			<groupId>net.sf.okapi.tm</groupId>
 			<artifactId>okapi-tm-pensieve</artifactId>
@@ -106,68 +99,59 @@
 		<dependency>
 			<groupId>commons-io</groupId>
 			<artifactId>commons-io</artifactId>
-			<version>2.4</version>
 		</dependency>
-
 		<dependency>
 			<groupId>org.bitbucket.cowwoc</groupId>
 			<artifactId>diff-match-patch</artifactId>
-			<version>1.1</version>
+			<version>1.2</version>
 		</dependency>
-		<dependency>
-			<groupId>javax.xml.bind</groupId>
-			<artifactId>jaxb-api</artifactId>
-			<version>2.2.11</version>
-		</dependency>
-
 		<dependency>
 			<groupId>com.google.guava</groupId>
 			<artifactId>guava</artifactId>
-			<version>17.0</version>
 		</dependency>
 		<dependency>
 			<groupId>com.google.inject</groupId>
 			<artifactId>guice</artifactId>
-			<version>3.0</version>
-			<!-- Guice AOP prevents breakpoints from working. Un-comment to disable 
-				AOP for debugging purposes. <classifier>no_aop</classifier> -->
+			<version>${guice.version}</version>
 		</dependency>
 		<dependency>
 			<groupId>org.apache.jena</groupId>
 			<artifactId>apache-jena-libs</artifactId>
 			<type>pom</type>
-			<version>3.16.0</version>
+			<version>${jena.version}</version>
 		</dependency>
 
-		<!-- Azure Storage dependency -->
-        <dependency>
-            <groupId>org.languagetool</groupId>
-            <artifactId>languagetool-core</artifactId>
-            <version>${languagetool.version}</version>
-        </dependency>
-        <dependency>
-            <groupId>org.languagetool</groupId>
-            <artifactId>language-all</artifactId>
-            <version>${languagetool.version}</version>
-        </dependency>
-        <dependency>
-            <groupId>org.languagetool</groupId>
-            <artifactId>hunspell-native-libs</artifactId>
-            <version>2.9</version>
-        </dependency>
+		<!-- Spellcheck -->
+		<dependency>
+			<groupId>org.languagetool</groupId>
+			<artifactId>languagetool-core</artifactId>
+			<version>${languagetool.version}</version>
+			<!-- LanguageTool pulls in Lucene 5.5 (only used for its optional n-gram
+			     language model, which Ocelot does not configure). It clashes with the
+			     Lucene 9 that Okapi Pensieve needs, so exclude it. -->
+			<exclusions>
+				<exclusion>
+					<groupId>org.apache.lucene</groupId>
+					<artifactId>*</artifactId>
+				</exclusion>
+			</exclusions>
+		</dependency>
+		<dependency>
+			<groupId>org.languagetool</groupId>
+			<artifactId>language-all</artifactId>
+			<version>${languagetool.version}</version>
+			<exclusions>
+				<exclusion>
+					<groupId>org.apache.lucene</groupId>
+					<artifactId>*</artifactId>
+				</exclusion>
+			</exclusions>
+		</dependency>
 	</dependencies>
 
 	<build>
 		<finalName>${final.name}</finalName>
 		<plugins>
-			<plugin>
-				<artifactId>maven-compiler-plugin</artifactId>
-				<version>2.3.2</version>
-				<configuration>
-					<source>1.8</source>
-					<target>1.8</target>
-				</configuration>
-			</plugin>
 			<plugin>
 				<groupId>net.mgorski.quicktag</groupId>
 				<artifactId>quicktag</artifactId>
@@ -184,33 +168,9 @@
 					<outputPackage>com.vistatec.ocelot</outputPackage>
 				</configuration>
 			</plugin>
-			<!-- >plugin>
-			    <groupId>org.apache.maven.plugins</groupId>
-			    <artifactId>maven-dependency-plugin</artifactId>
-			    <version>2.6</version>
-			    <executions>
-			        <execution>
-			            <id>unpack-dependencies</id>
-			            <phase>package</phase>
-			            <goals>
-			                <goal>unpack-dependencies</goal>
-			            </goals>
-			            <configuration>
-			            
-			                <excludeScope>system</excludeScope>
-			                <excludes>META-INF/*.SF</excludes>
-			                <excludes>META-INF/*.DSA</excludes>
-			                <excludes>META-INF/*.RSA</excludes>
-			                <excludeGroupIds>junit,org.mockito,org.apache.jena</excludeGroupIds>
-			                <outputDirectory>${project.build.directory}/classes</outputDirectory>
-			            </configuration>
-			        </execution>
-			    </executions>
-			</plugin  -->
 			<plugin>
 				<groupId>org.apache.maven.plugins</groupId>
 				<artifactId>maven-shade-plugin</artifactId>
-				<version>1.6</version>
 				<configuration>
 					<createDependencyReducedPom>true</createDependencyReducedPom>
 				</configuration>
@@ -251,7 +211,6 @@
 			<plugin>
 				<groupId>com.akathist.maven.plugins.launch4j</groupId>
 				<artifactId>launch4j-maven-plugin</artifactId>
-				<version>1.7.15</version>
 				<executions>
 					<execution>
 						<phase>package</phase>
@@ -265,7 +224,7 @@
 							<errTitle>Application Error</errTitle>
 							<icon>src/main/resources/com/vistatec/ocelot/logo.ico</icon>
 							<jre>
-								<minVersion>1.7.0</minVersion>
+								<minVersion>17</minVersion>
 							</jre>
 						</configuration>
 					</execution>
@@ -274,7 +233,6 @@
 			<plugin>
 				<groupId>org.jacoco</groupId>
 				<artifactId>jacoco-maven-plugin</artifactId>
-				<version>0.7.0.201403182114</version>
 				<configuration>
 					<destFile>${basedir}/target/coverage-reports/jacoco-unit.exec</destFile>
 					<dataFile>${basedir}/target/coverage-reports/jacoco-unit.exec</dataFile>
@@ -297,7 +255,6 @@
 			</plugin>
 			<plugin>
 				<artifactId>maven-antrun-plugin</artifactId>
-				<version>1.7</version>
 				<executions>
 					<execution>
             <id>package</id>
@@ -410,7 +367,6 @@
 					</plugin>
 					<plugin>
 						<artifactId>maven-assembly-plugin</artifactId>
-						<version>2.4</version>
 						<configuration>
 							<descriptors>
 								<descriptor>src/assembly/deployment.xml</descriptor>
@@ -430,13 +386,4 @@
 			</build>
 		</profile>
 	</profiles>
-	<reporting>
-		<plugins>
-			<plugin>
-				<groupId>org.codehaus.mojo</groupId>
-				<artifactId>findbugs-maven-plugin</artifactId>
-				<version>3.0.0</version>
-			</plugin>
-		</plugins>
-	</reporting>
 </project>

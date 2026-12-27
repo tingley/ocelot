@@ -62,7 +62,7 @@ import javax.swing.JMenuItem;
 import javax.swing.JOptionPane;
 import javax.swing.SwingUtilities;
 
-import org.apache.jena.ext.com.google.common.collect.Lists;
+import com.google.common.collect.Lists;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -540,7 +540,10 @@ public class PluginManager implements OcelotEventQueueListener {
 			while (e.hasMoreElements()) {
 				JarEntry entry = e.nextElement();
 				String name = entry.getName();
-				if (name.endsWith(".class")) {
+				// Multi-release (META-INF/versions/...) and module-info entries
+				// aren't loadable by name and can't be plugins.
+				if (name.endsWith(".class") && !name.startsWith("META-INF/")
+				        && !name.endsWith("module-info.class")) {
 					name = convertFileNameToClass(name);
 					try {
 						Class<?> clazz = Class
@@ -567,6 +570,12 @@ public class PluginManager implements OcelotEventQueueListener {
 					} catch (ClassNotFoundException ex) {
 						// XXX shouldn't happen?
 						LOG.warn("Error scanning for plugins", ex);
+					} catch (LinkageError ex) {
+						// Plugin jars bundle their dependencies, which may contain
+						// classes that reference optional libraries we don't have
+						// (e.g. commons-logging's servlet support). They can't be
+						// plugins, so skip them rather than abort startup.
+						LOG.debug("Skipping unloadable class {} in {}: {}", name, file.getName(), ex.toString());
 					}
 				}
 			}

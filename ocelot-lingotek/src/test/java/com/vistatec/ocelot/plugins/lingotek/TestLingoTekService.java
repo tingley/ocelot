@@ -28,7 +28,9 @@ public class TestLingoTekService {
 	@Rule
 	public ExpectedException thrown = ExpectedException.none();
 
-	private final String baseUrl = "https://testhost.com";
+	// .invalid is reserved and never resolves (RFC 6761), so the "wrong host"
+	// test gets a real UnknownHostException.
+	private final String baseUrl = "https://testhost.invalid";
 	private final String lgTkApiKey = "testapi=testapi---";
 	private final String documentID = "documentId";
 	private final String langCode = "it=IT";
