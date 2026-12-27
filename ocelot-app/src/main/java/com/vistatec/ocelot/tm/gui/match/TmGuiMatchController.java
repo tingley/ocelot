@@ -282,7 +282,6 @@ public class TmGuiMatchController implements OcelotEventQueueListener {
 			@Override
 			public void componentRemoved(ContainerEvent e) {
 				if (tmPanel.getTabCount() == 0) {
-					System.out.println("0 tabs");
 					tmPanelContainer = tmPanel.getParent();
 					tmPanelContainer.remove(tmPanel);
 					tmPanelContainer.repaint();

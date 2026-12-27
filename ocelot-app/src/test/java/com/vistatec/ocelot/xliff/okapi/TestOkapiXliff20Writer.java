@@ -79,7 +79,6 @@ public class TestOkapiXliff20Writer extends XMLTestCase {
 			                        .getSegmentId()));
 		}
 		File savedFile = saveXliffToTemp(xliffService, xliff);
-		System.out.println(savedFile.getAbsolutePath());
 		XliffFremeAnnotationWriter annotationWriter = new XliffFremeAnnotationWriter(
 		        xliff.getSrcLocale().toString(), xliff.getTgtLocale()
 		                .toString());
@@ -311,7 +310,6 @@ public class TestOkapiXliff20Writer extends XMLTestCase {
 		        StandardCharsets.UTF_8)) {
 			StreamResult result = new StreamResult(writer);
 			transformer.transform(source, result);
-			// System.out.println("File saved!");
 		}
 		return new File(savedFile.getAbsolutePath());
 	}

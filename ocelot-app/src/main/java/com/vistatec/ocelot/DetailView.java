@@ -33,6 +33,9 @@ import java.awt.Dimension;
 
 import javax.swing.JPanel;
 
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+
 import com.google.common.eventbus.Subscribe;
 import com.google.inject.Inject;
 import com.vistatec.ocelot.config.LqiJsonConfigService;
@@ -54,6 +57,7 @@ import com.vistatec.ocelot.segment.view.SegmentDetailView;
  */
 public class DetailView extends JPanel implements OcelotEventQueueListener {
     private static final long serialVersionUID = 1L;
+    private static final Logger LOG = LoggerFactory.getLogger(DetailView.class);
 
     private LanguageQualityIssuePropsPanel lqiDetailView;
     private ProvenanceView provDetailView;
@@ -115,10 +119,7 @@ public class DetailView extends JPanel implements OcelotEventQueueListener {
         segDetailView.setSegment(selectedSegment);
         revalidate();
     	}catch (Exception ex){
-    		System.out.println("EXCEPTION");
-    		System.out.println(ex.getClass().getName());
-    		System.out.println(ex.getMessage());
-    		ex.printStackTrace();
+    		LOG.error("Couldn't show the selected segment's details", ex);
     	}
     	
     }

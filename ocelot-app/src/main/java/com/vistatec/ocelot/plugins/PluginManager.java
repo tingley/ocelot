@@ -206,10 +206,9 @@ public class PluginManager implements OcelotEventQueueListener {
 				map.put(plugin, cfgService.wasPluginEnabled(plugin));
 			} catch (ClassNotFoundException e) {
 				// XXX Shouldn't happen?
-				System.out.println("Warning: " + e.getMessage());
+				LOG.warn("Plugin class {} not found", s, e);
 			} catch (Exception e) {
-				// TODO Auto-generated catch block
-				e.printStackTrace();
+				LOG.error("Couldn't create plugin {}", s, e);
 			}
 		}
 		return map;

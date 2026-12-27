@@ -680,7 +680,6 @@ public class LQIGridTableHelper implements MouseListener, TableCellListener,
 		                + "\" column?", "Delete Severity Column",
 		        JOptionPane.YES_NO_OPTION);
 		if (option == JOptionPane.YES_OPTION) {
-			System.out.println("Delete");
 			lqiTableModel.removeSeverityColumn(severity);
 			keyEventManager.errorSeverityDeleted(lqiTableModel.getLQIGrid()
 			        .getErrorCategories(), severity);
@@ -696,7 +695,6 @@ public class LQIGridTableHelper implements MouseListener, TableCellListener,
 	 */
 	private void showSeverityPropsDialog(LQISeverity lqiSeverity) {
 
-		System.out.println("Edit");
 		final SeverityColumnPropsDialog severityDialog = new SeverityColumnPropsDialog(
 		        (LQIConfigurationEditDialog) SwingUtilities.windowForComponent(lqiTable),
 		        null, lqiSeverity);

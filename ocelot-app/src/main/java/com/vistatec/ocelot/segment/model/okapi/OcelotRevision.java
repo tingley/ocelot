@@ -175,19 +175,4 @@ public class OcelotRevision {
 //	public void setFragment(Fragment fragment) {
 //		this.fragment = fragment;
 //	}
-
-//	public static void main(String[] args) {
-//
-//		SimpleDateFormat formatter = new SimpleDateFormat(DATETIME_PATTERN);
-//		System.out.println(formatter.format(new Date()));
-//		Calendar calDate = GregorianCalendar.getInstance(TimeZone
-//		        .getTimeZone("GMT-5:00"));
-//		calDate.set(GregorianCalendar.YEAR, 1994);
-//		calDate.set(GregorianCalendar.MONTH, GregorianCalendar.NOVEMBER);
-//		calDate.set(GregorianCalendar.DAY_OF_WEEK_IN_MONTH, 5);
-//		calDate.set(GregorianCalendar.HOUR_OF_DAY, 8);
-//		calDate.set(GregorianCalendar.MINUTE, 15);
-//		calDate.set(GregorianCalendar.SECOND, 30);
-//		System.out.println(formatter.format(calDate.getTime()));
-//	}
 }

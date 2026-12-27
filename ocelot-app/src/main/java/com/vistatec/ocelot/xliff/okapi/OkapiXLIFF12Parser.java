@@ -241,12 +241,6 @@ public class OkapiXLIFF12Parser implements XLIFFParser {
 		return Duration.ofMillis(Math.round(seconds * 1000));
 	}
 
-	public static void main(String[] args) {
-		
-		Locale locale = new Locale("en-us");
-		System.out.println(locale.getLanguage());
-	}
-
 	public OkapiSegment convertTextUnitToSegment(ITextUnit tu, int fileEventNum) {
 		TextContainer srcTu = tu.getSource();
 		TextContainer tgtTu = new TextContainer();

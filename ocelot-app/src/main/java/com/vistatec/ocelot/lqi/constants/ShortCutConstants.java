@@ -6,8 +6,6 @@ import java.util.Arrays;
 import java.util.Collections;
 import java.util.List;
 
-import javax.swing.JComponent;
-import javax.swing.JTable;
 import javax.swing.KeyStroke;
 
 import com.vistatec.ocelot.PlatformSupport;
@@ -297,36 +295,6 @@ public class ShortCutConstants {
 	        KeyEvent.VK_F3, KeyEvent.VK_F4, KeyEvent.VK_F5, KeyEvent.VK_F6,
 	        KeyEvent.VK_F7, KeyEvent.VK_F8, KeyEvent.VK_F9, KeyEvent.VK_F10,
 	        KeyEvent.VK_F11, KeyEvent.VK_F12 };
-
-	public static void main(String[] args) {
-
-		JTable table = new JTable();
-		if (table.getInputMap() != null && table.getInputMap().size() > 0) {
-			for (KeyStroke key : table.getInputMap().allKeys()) {
-
-				System.out.println(KeyEvent.getModifiersExText(key
-				        .getModifiers())
-				        + KeyEvent.getKeyText(key.getKeyCode())
-				        + ": "
-				        + table.getInputMap().get(key));
-			}
-		}
-		if (table.getInputMap(JComponent.WHEN_ANCESTOR_OF_FOCUSED_COMPONENT) != null
-		        && table.getInputMap(
-		                JComponent.WHEN_ANCESTOR_OF_FOCUSED_COMPONENT).size() > 0) {
-			for (KeyStroke key : table.getInputMap(
-			        JComponent.WHEN_ANCESTOR_OF_FOCUSED_COMPONENT).allKeys()) {
-
-				System.out.println(KeyEvent.getModifiersExText(key
-				        .getModifiers())
-				        + KeyEvent.getKeyText(key.getKeyCode())
-				        + ": "
-				        + table.getInputMap(
-				                JComponent.WHEN_ANCESTOR_OF_FOCUSED_COMPONENT)
-				                .get(key));
-			}
-		}
-	}
 
 	public static List<KeyStroke> getReservedKeyList(PlatformSupport platform) {
 		List<KeyStroke> keys = new ArrayList<KeyStroke>();

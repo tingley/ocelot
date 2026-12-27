@@ -97,7 +97,6 @@ public class WordFinder {
 	 */
 	public void reset() {
 
-		System.out.println("RESET");
 		goToStartOfDocument();
 		allResults = null;
 		currResultIndex = -1;

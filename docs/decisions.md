@@ -231,3 +231,9 @@ call someone might reasonably undo, and delete it once it has been revisited.
 
 - **The LQI grid config is read from disk on every `readLQIConfig()` call**, five
   times at startup. It's harmless, apart from the repeated log lines.
+
+- **An issue's `locQualityIssueProfileRef` is never read.** The
+  `LanguageQualityIssue(GenericAnnotation)` constructor builds the URL from
+  the annotation field's name (`GenericAnnotationType.LQI_PROFILEREF`, i.e.
+  `"lqiProfileRef"`) instead of its value, so it always fails (logged as a
+  warning) and the reference is dropped.

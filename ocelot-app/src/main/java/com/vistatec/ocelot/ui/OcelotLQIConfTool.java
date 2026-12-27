@@ -120,7 +120,6 @@ public class OcelotLQIConfTool extends JPanel implements ItemListener {
 		if(e.getStateChange() == ItemEvent.DESELECTED){
 			prevSelectedConf = ((ConfigurationItem)e.getItem()).getConfiguration();
 		} else if (e.getStateChange() == ItemEvent.SELECTED) {
-			System.out.println("Selection changed: " + cmbConfigs.getSelectedItem());
 			eventQueue.post(new LQIConfigurationSelectionChangedEvent(
 			        ((ConfigurationItem) cmbConfigs.getSelectedItem())
 			                .getConfiguration(), prevSelectedConf));

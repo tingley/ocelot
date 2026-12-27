@@ -120,9 +120,7 @@ public class EnrichmentDetailsPanel extends JScrollPane {
 	private void buildPanel() {
 
 		if (enrichments != null) {
-			System.out.println("ENRICHMENTS");
 			for (Enrichment e : enrichments) {
-				System.out.println(e.toString());
 				if (e.getType().equals(Enrichment.ENTITY_TYPE)) {
 					addToEntityPanel((EntityEnrichment) e);
 				} else if (e.getType().equals(Enrichment.TERMINOLOGY_TYPE)) {
@@ -375,8 +373,6 @@ public class EnrichmentDetailsPanel extends JScrollPane {
 				height = MAX_HEIGHT;
 			}
 
-			System.out.println(" Enrichment: " + enrichString + "\n width = "
-			        + width + " - height = " + height);
 		}
 	}
 

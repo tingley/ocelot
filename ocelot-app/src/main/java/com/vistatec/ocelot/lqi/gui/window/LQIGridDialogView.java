@@ -162,7 +162,6 @@ public class LQIGridDialogView extends JDialog implements Runnable, ActionListen
 	
 	public void replaceActiveConfiguration(LQIGridConfiguration lqiGridConf){
 		
-		System.out.println("Replacing configuration in LQI Grid dialog");
 		//new active configuration selected
 		if (!activeConfiguration.equals(lqiGridConf)) {
 			activeConfiguration = lqiGridConf;

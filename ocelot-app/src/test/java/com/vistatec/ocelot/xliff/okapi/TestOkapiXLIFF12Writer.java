@@ -306,7 +306,6 @@ public class TestOkapiXLIFF12Writer extends XMLTestCase {
 		        StandardCharsets.UTF_8)) {
 			StreamResult result = new StreamResult(writer);
 			transformer.transform(source, result);
-//			System.out.println("File saved!");
 		}
 		return new File(savedFile.getAbsolutePath());
     }

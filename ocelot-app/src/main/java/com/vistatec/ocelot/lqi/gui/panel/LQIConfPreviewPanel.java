@@ -68,7 +68,6 @@ public class LQIConfPreviewPanel extends JPanel {
 	}
 
 	public void clear() {
-		System.out.println("Clear preview");
 		load(null);
 	}
 

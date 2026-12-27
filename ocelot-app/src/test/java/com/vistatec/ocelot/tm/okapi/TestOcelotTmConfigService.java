@@ -47,7 +47,6 @@ public class TestOcelotTmConfigService {
         OcelotRootConfig config = TestOkapiTmManager.setupNewForeignDataDir();
         cfgService.createNewTmConfig("config_test", true,
                 config.getTmManagement().getTms().get(0).getTmDataDir());
-        System.out.println(writer.toString());
         File testFile = File.createTempFile("OcelotTest", "TmConfig");
         FileWriter fileWriter = new FileWriter(testFile);
         fileWriter.write(writer.toString());

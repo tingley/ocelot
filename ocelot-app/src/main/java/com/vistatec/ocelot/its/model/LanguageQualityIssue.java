@@ -39,10 +39,14 @@ import java.util.Objects;
 import net.sf.okapi.common.annotation.GenericAnnotation;
 import net.sf.okapi.common.annotation.GenericAnnotationType;
 
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+
 /**
  * Represents Language Quality Issue Data Category in the ITS 2.0 spec.
  */
 public class LanguageQualityIssue extends ITSMetadata {
+    private static final Logger LOG = LoggerFactory.getLogger(LanguageQualityIssue.class);
 	
 //	public static final int NONE = -1;
 //	public static final int MINOR = 0;
@@ -93,7 +97,7 @@ public class LanguageQualityIssue extends ITSMetadata {
                 this.profileReference = new URL(GenericAnnotationType.LQI_PROFILEREF);
             } catch (MalformedURLException ex) {
                 // TODO: Handle url exception appropriately
-                System.err.println(ex.getMessage());
+                LOG.warn("Ignoring a malformed LQI profile reference", ex);
             }
         }
         if (ga.getBoolean(GenericAnnotationType.LQI_ENABLED) != null) {

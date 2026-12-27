@@ -801,7 +801,7 @@ public class Ocelot extends JPanel
 				UIManager.setLookAndFeel(UIManager.getCrossPlatformLookAndFeelClassName());
 			}
 		} catch (Exception e) {
-			System.err.println(e.getMessage());
+			LOG.warn("Couldn't set the look and feel", e);
 		}
 		SwingUtilities.invokeLater(ocelot);
 	}
