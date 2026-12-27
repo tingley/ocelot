@@ -26,7 +26,6 @@ import com.vistatec.ocelot.config.TransferException;
 import com.vistatec.ocelot.events.api.EventBusWrapper;
 import com.vistatec.ocelot.events.api.OcelotEventQueue;
 import com.vistatec.ocelot.findrep.FindAndReplaceController;
-import com.vistatec.ocelot.its.stats.model.ITSDocStats;
 import com.vistatec.ocelot.lqi.LQIGridController;
 import com.vistatec.ocelot.plugins.PluginManager;
 import com.vistatec.ocelot.profile.ProfileManager;
@@ -58,8 +57,6 @@ public class OcelotModule extends AbstractModule {
     protected void configure() {
         OcelotEventQueue eventQueue = new EventBusWrapper(new EventBus());
         bind(OcelotEventQueue.class).toInstance(eventQueue);
-        ITSDocStats docStats = new ITSDocStats();
-        bind(ITSDocStats.class).toInstance(docStats);
 
         bind(OcelotApp.class).in(Scopes.SINGLETON);
 
@@ -151,7 +148,7 @@ public class OcelotModule extends AbstractModule {
         bind(ExtensionHost.class).toInstance(extensionHost);
         bind(ProfileManager.class).toInstance(profileManager);
 
-		bindServices(eventQueue, profileCfgService, ocelotCfgService, lqiCfgService, docStats);
+		bindServices(eventQueue, profileCfgService, ocelotCfgService, lqiCfgService);
     }
     
 
@@ -165,8 +162,7 @@ public class OcelotModule extends AbstractModule {
 
 
 	private void bindServices(OcelotEventQueue eventQueue,
-	         ProfileConfigService profileCfgService, JsonConfigService jsonCfgService, LqiJsonConfigService lqiCfgService,
-            ITSDocStats docStats) {
+	         ProfileConfigService profileCfgService, JsonConfigService jsonCfgService, LqiJsonConfigService lqiCfgService) {
 		
 		bind(ProfileConfigService.class).toInstance(profileCfgService);
         bind(JsonConfigService.class).toInstance(jsonCfgService);
@@ -176,7 +172,7 @@ public class OcelotModule extends AbstractModule {
         bind(ProvenanceService.class).toInstance(provService);
         eventQueue.registerListener(provService);
 
-        ITSDocStatsService docStatsService = new ITSDocStatsService(docStats, eventQueue);
+        ITSDocStatsService docStatsService = new ITSDocStatsService(eventQueue);
         bind(ITSDocStatsService.class).toInstance(docStatsService);
         eventQueue.registerListener(docStatsService);
 

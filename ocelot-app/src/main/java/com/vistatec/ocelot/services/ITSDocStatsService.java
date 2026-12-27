@@ -1,5 +1,8 @@
 package com.vistatec.ocelot.services;
 
+import java.util.Collections;
+import java.util.List;
+
 import com.google.common.eventbus.Subscribe;
 import com.google.inject.Inject;
 import com.vistatec.ocelot.events.ItsDocStatsAddedProvEvent;
@@ -19,14 +22,23 @@ import com.vistatec.ocelot.its.stats.model.ITSStats;
 import com.vistatec.ocelot.its.stats.model.LanguageQualityIssueStats;
 import com.vistatec.ocelot.segment.model.OcelotSegment;
 
+/**
+ * Keeps the open document's ITS statistics (the Doc Stats tab) up to date.
+ */
 public class ITSDocStatsService implements OcelotEventQueueListener {
-    private final ITSDocStats itsDocStats;
+    private final ITSDocStats itsDocStats = new ITSDocStats();
     private final OcelotEventQueue eventQueue;
 
     @Inject
-    public ITSDocStatsService(ITSDocStats itsDocStats, OcelotEventQueue eventQueue) {
-        this.itsDocStats = itsDocStats;
+    public ITSDocStatsService(OcelotEventQueue eventQueue) {
         this.eventQueue = eventQueue;
+    }
+
+    /**
+     * @return the statistics, as an unmodifiable view
+     */
+    public List<ITSStats> getStats() {
+        return Collections.unmodifiableList(itsDocStats.getStats());
     }
 
     public int getNumStats() {
