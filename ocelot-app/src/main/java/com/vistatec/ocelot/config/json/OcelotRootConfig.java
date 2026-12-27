@@ -14,6 +14,10 @@ public class OcelotRootConfig implements RootConfig {
 	private boolean trackReviewTime;
 	/** Whether to show the quality score. Off by default. */
 	private boolean showQualityScore;
+	/** Whether to show spaces, tabs and line breaks in segment text. */
+	private boolean showWhitespace;
+	/** Whether the Notes column shows other tools' notes (read-only) too. */
+	private boolean showOtherNotes;
 
 	public OcelotRootConfig() {
 		
@@ -70,6 +74,22 @@ public class OcelotRootConfig implements RootConfig {
 
 	public void setShowQualityScore(boolean showQualityScore) {
 		this.showQualityScore = showQualityScore;
+	}
+
+	public boolean isShowWhitespace() {
+		return showWhitespace;
+	}
+
+	public void setShowWhitespace(boolean showWhitespace) {
+		this.showWhitespace = showWhitespace;
+	}
+
+	public boolean isShowOtherNotes() {
+		return showOtherNotes;
+	}
+
+	public void setShowOtherNotes(boolean showOtherNotes) {
+		this.showOtherNotes = showOtherNotes;
 	}
 
 	public void addPlugin(PluginConfig plugin) {

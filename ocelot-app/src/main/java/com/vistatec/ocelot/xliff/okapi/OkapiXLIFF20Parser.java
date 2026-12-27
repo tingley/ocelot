@@ -42,6 +42,7 @@ import java.util.Iterator;
 import java.util.LinkedList;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 
 import com.ibm.icu.text.SimpleDateFormat;
 import com.vistatec.ocelot.its.model.LanguageQualityIssue;
@@ -149,6 +150,14 @@ public class OkapiXLIFF20Parser implements XLIFFParser {
 			} else if (event.isUnit()) {
 				Unit unit = event.getUnit();
 				List<Note> unitOcelotNotes = findOcelotNotes(unit);
+				List<Note> unitOtherNotes = findOtherNotes(unit);
+				Set<String> referencedNotes = new HashSet<>();
+				for (Part unitPart : unit) {
+					if (unitPart.isSegment()) {
+						referencedNotes.addAll(noteReferences((Segment) unitPart));
+					}
+				}
+				boolean firstSegment = true;
 				for (Part unitPart : unit) {
 					if (unitPart.isSegment()) {
 						List<Enrichment> sourceEnrichments = enrichmentConverter.retrieveEnrichments(unit,
@@ -163,6 +172,8 @@ public class OkapiXLIFF20Parser implements XLIFFParser {
 							setTargetRevisions(unit, okapiSegment, ocelotSegment);
 						}
 						manageNotes(unitOcelotNotes, ocelotSegment, okapiSegment, unit.getSegmentCount() > 1);
+						addOtherNotes(unitOtherNotes, referencedNotes, ocelotSegment, okapiSegment, firstSegment);
+						firstSegment = false;
 						segments.add(ocelotSegment);
 						this.segmentUnitParts.add(okapiSegment);
 					}
@@ -189,28 +200,66 @@ public class OkapiXLIFF20Parser implements XLIFFParser {
 
 	}
 
+	/**
+	 * Other tools' notes go to the segment whose comment marker points at them,
+	 * or to the unit's first segment if no segment does. They're for display
+	 * only: the writer only ever changes Ocelot's own note.
+	 */
+	private void addOtherNotes(List<Note> unitOtherNotes, Set<String> referencedNotes,
+			OcelotSegment ocelotSegment, Segment okapiSegment, boolean firstSegment) {
+		if (unitOtherNotes.isEmpty()) {
+			return;
+		}
+		Set<String> refs = noteReferences(okapiSegment);
+		Notes segmentNotes = ocelotSegment.getNotes() != null ? ocelotSegment.getNotes() : new Notes();
+		int at = 0;
+		for (Note n : unitOtherNotes) {
+			boolean referenced = n.getId() != null && referencedNotes.contains(n.getId());
+			boolean here = referenced ? refs.contains(n.getId()) : firstSegment;
+			if (here && n.getText() != null && !n.getText().isBlank()) {
+				// Before Ocelot's own note, which is shown last.
+				segmentNotes.add(at++, com.vistatec.ocelot.segment.model.okapi.Note.fromOtherTool(n.getId(),
+						n.getCategory(), n.getText()));
+			}
+		}
+		if (!segmentNotes.isEmpty()) {
+			ocelotSegment.setNotes(segmentNotes);
+		}
+	}
+
+	/** The ids of the notes a segment's comment markers point at ({@code ref="#n=id"}). */
+	private static Set<String> noteReferences(Segment okapiSegment) {
+		Set<String> refs = new HashSet<>();
+		List<Fragment> fragments = new ArrayList<>();
+		fragments.add(okapiSegment.getSource());
+		if (okapiSegment.hasTarget()) {
+			fragments.add(okapiSegment.getTarget());
+		}
+		for (Fragment f : fragments) {
+			for (Tag tag : f.getOwnTags()) {
+				if (tag.isMarker() && "comment".equals(((MTag) tag).getType())) {
+					String ref = ((MTag) tag).getRef();
+					if (ref != null && ref.startsWith("#n=")) {
+						refs.add(ref.substring(3));
+					}
+				}
+			}
+		}
+		return refs;
+	}
+
 	public Note findNoteForSegment(List<Note> notes, Segment okapiSegment, boolean checkId) {
 
 		Note noteForThisSegment = null;
 		if (notes != null && !notes.isEmpty()) {
 			if (checkId) {
-				Iterator<Tag> sourceTagsIt = okapiSegment.getSource().getOwnTags().iterator();
-				Tag currTag = null;
-				String commenTagRef = null;
-				while (sourceTagsIt.hasNext() && commenTagRef == null) {
-					currTag = sourceTagsIt.next();
-					if (currTag.isMarker()) {
-						if (((MTag) currTag).getType().equals("comment")) {
-							commenTagRef = ((MTag) currTag).getRef();
-						}
-					}
-				}
-				if (commenTagRef != null) {
-					for (Note currNote : notes) {
-						if (commenTagRef.equals("#n=" + currNote.getId())) {
-							noteForThisSegment = currNote;
-							break;
-						}
+				// Any of the segment's comment markers may point at the note:
+				// others may point at other tools' notes.
+				Set<String> refs = noteReferences(okapiSegment);
+				for (Note currNote : notes) {
+					if (currNote.getId() != null && refs.contains(currNote.getId())) {
+						noteForThisSegment = currNote;
+						break;
 					}
 				}
 			} else {
@@ -233,6 +282,20 @@ public class OkapiXLIFF20Parser implements XLIFFParser {
 		}
 		return ocelotNotes;
 
+	}
+
+	/** Notes in a unit that weren't written by Ocelot. */
+	public List<Note> findOtherNotes(Unit unit) {
+		List<Note> notes = new ArrayList<>();
+		if (unit.getNoteCount() > 0) {
+			List<Note> ocelotNotes = findOcelotNotes(unit);
+			for (Note note : unit.getNotes()) {
+				if (!ocelotNotes.contains(note)) {
+					notes.add(note);
+				}
+			}
+		}
+		return notes;
 	}
 
 	/**

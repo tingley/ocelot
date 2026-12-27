@@ -363,4 +363,26 @@ public boolean isColumnEnabled(SegmentViewColumn column){
 		cfgXservice.save(config);
 	}
 
+	@Override
+	public boolean isShowWhitespace() {
+		return config.isShowWhitespace();
+	}
+
+	@Override
+	public void saveShowWhitespace(boolean show) throws TransferException {
+		config.setShowWhitespace(show);
+		cfgXservice.save(config);
+	}
+
+	@Override
+	public boolean isShowOtherNotes() {
+		return config.isShowOtherNotes();
+	}
+
+	@Override
+	public void saveShowOtherNotes(boolean show) throws TransferException {
+		config.setShowOtherNotes(show);
+		cfgXservice.save(config);
+	}
+
 }

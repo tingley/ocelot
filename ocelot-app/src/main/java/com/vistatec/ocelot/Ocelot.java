@@ -117,6 +117,7 @@ import com.vistatec.ocelot.plugins.PluginManagerView;
 import com.vistatec.ocelot.profile.ProfileManager;
 import com.vistatec.ocelot.rules.FilterView;
 import com.vistatec.ocelot.segment.view.SegmentAttributeView;
+import com.vistatec.ocelot.segment.view.SegmentTextCell;
 import com.vistatec.ocelot.segment.view.SegmentView;
 import com.vistatec.ocelot.spellcheck.SpellcheckController;
 import com.vistatec.ocelot.tm.gui.TmGuiManager;
@@ -144,6 +145,8 @@ public class Ocelot extends JPanel
 	private JCheckBoxMenuItem menuShowNotTrans;
 	private JCheckBoxMenuItem menuTrackTime;
 	private JCheckBoxMenuItem menuQualityScore;
+	private JCheckBoxMenuItem menuShowWhitespace;
+	private JCheckBoxMenuItem menuShowOtherNotes;
 	private final ReviewTimeController reviewTime;
 	private final QualityScoreController qualityScore;
 	private JMenuItem menuColumns;
@@ -223,6 +226,8 @@ public class Ocelot extends JPanel
 
 		segmentView = segView;
 		segmentView.toggleNotTranslatableSegments(configService.isShowNotTranslatableRows());
+		segmentView.setShowOtherNotes(configService.isShowOtherNotes());
+		SegmentTextCell.setShowWhitespace(configService.isShowWhitespace());
 
 		mainSplitPane = new JSplitPane(JSplitPane.HORIZONTAL_SPLIT, setupSegAttrDetailPanes(segAttrView, detailView),
 				setupSegmentTmPanes());
@@ -235,9 +240,11 @@ public class Ocelot extends JPanel
 		Dimension segAttrSize = new Dimension(385, 280);
 		itsDetailView = detailView;
 		itsDetailView.setPreferredSize(segAttrSize);
+		// No minimum, so the dividers can shrink or collapse the side panes.
+		itsDetailView.setMinimumSize(new Dimension(0, 0));
 
 		segmentAttrView = segAttrView;
-		segmentAttrView.setMinimumSize(new Dimension(305, 280));
+		segmentAttrView.setMinimumSize(new Dimension(0, 0));
 		segmentAttrView.setPreferredSize(segAttrSize);
 
 		segAttrSplitPane = new JSplitPane(JSplitPane.VERTICAL_SPLIT, segmentAttrView, itsDetailView);
@@ -308,6 +315,21 @@ public class Ocelot extends JPanel
 				reviewTime.setEnabled(menuTrackTime.isSelected());
 			} catch (TransferException e1) {
 				LOG.warn("Unable to save the \"Track Review Time\" setting", e1);
+			}
+		} else if (e.getSource() == menuShowWhitespace) {
+			SegmentTextCell.setShowWhitespace(menuShowWhitespace.isSelected());
+			mainframe.repaint();
+			try {
+				configService.saveShowWhitespace(menuShowWhitespace.isSelected());
+			} catch (TransferException e1) {
+				LOG.warn("Unable to save the \"Show Whitespace\" setting", e1);
+			}
+		} else if (e.getSource() == menuShowOtherNotes) {
+			segmentView.setShowOtherNotes(menuShowOtherNotes.isSelected());
+			try {
+				configService.saveShowOtherNotes(menuShowOtherNotes.isSelected());
+			} catch (TransferException e1) {
+				LOG.warn("Unable to save the \"Show Other Tools' Notes\" setting", e1);
 			}
 		} else if (e.getSource() == menuQualityScore) {
 			try {
@@ -538,6 +560,18 @@ public class Ocelot extends JPanel
 		menuShowNotTrans.addActionListener(this);
 		menuShowNotTrans.setSelected(configService.isShowNotTranslatableRows());
 		menuView.add(menuShowNotTrans);
+
+		menuShowWhitespace = new JCheckBoxMenuItem("Show Whitespace");
+		menuShowWhitespace.setToolTipText("Mark spaces, no-break spaces, tabs and line breaks in segment text");
+		menuShowWhitespace.addActionListener(this);
+		menuShowWhitespace.setSelected(configService.isShowWhitespace());
+		menuView.add(menuShowWhitespace);
+
+		menuShowOtherNotes = new JCheckBoxMenuItem("Show Other Tools' Notes");
+		menuShowOtherNotes.setToolTipText("Show notes written by other tools in the Notes column. They can't be edited.");
+		menuShowOtherNotes.addActionListener(this);
+		menuShowOtherNotes.setSelected(configService.isShowOtherNotes());
+		menuView.add(menuShowOtherNotes);
 
 		menuTrackTime = new JCheckBoxMenuItem("Track Review Time");
 		menuTrackTime.setToolTipText("Measure time spent reviewing and save it in XLIFF 1.2 files");

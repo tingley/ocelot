@@ -328,14 +328,23 @@ public class OkapiXLIFF12Parser implements XLIFFParser {
 	private void readNotes(OkapiSegment seg, ITextUnit tu) {
 		
 		NoteAnnotation noteAnnot = tu.getAnnotation(NoteAnnotation.class);
-		net.sf.okapi.common.annotation.Note ocelotOkapiNote = null;
-		if(noteAnnot != null){
-			ocelotOkapiNote = readOcelotNote(noteAnnot);
+		if (noteAnnot == null) {
+			return;
 		}
-		if(ocelotOkapiNote != null ){
-			Notes notes = new Notes();
-	        notes.add(new Note(Note.OCELOT_ID_PREFIX + "1", ocelotOkapiNote.getNoteText()));
-	        seg.setNotes(notes);
+		net.sf.okapi.common.annotation.Note ocelotOkapiNote = readOcelotNote(noteAnnot);
+		Notes notes = new Notes();
+		// Other tools' notes are kept for display only: the writer only ever
+		// changes the note from="ocelot".
+		for (net.sf.okapi.common.annotation.Note n : noteAnnot) {
+			if (n != ocelotOkapiNote && n.getNoteText() != null && !n.getNoteText().isBlank()) {
+				notes.add(Note.fromOtherTool(null, n.getFrom(), n.getNoteText()));
+			}
+		}
+		if (ocelotOkapiNote != null) {
+			notes.add(new Note(Note.OCELOT_ID_PREFIX + "1", ocelotOkapiNote.getNoteText()));
+		}
+		if (!notes.isEmpty()) {
+			seg.setNotes(notes);
 		}
 	}
 	

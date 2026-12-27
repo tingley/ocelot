@@ -2,6 +2,7 @@ package com.vistatec.ocelot.segment.model.okapi;
 
 import java.util.ArrayList;
 import java.util.Iterator;
+import java.util.List;
 
 public class Notes extends ArrayList<Note> {
 
@@ -24,6 +25,11 @@ public class Notes extends ArrayList<Note> {
 		return ocelotNote;
 	}
 	
+	/** Notes written by other tools, which Ocelot shows read-only. */
+	public List<Note> getOtherNotes() {
+		return stream().filter(n -> !n.isOcelotNote()).toList();
+	}
+
 //	public void addNote(String content, String idSuffix){
 //		
 //		add(new Note(Note.OCELOT_ID_PREFIX + idSuffix, content));

@@ -33,6 +33,7 @@ import static com.vistatec.ocelot.SegmentViewColumn.SegNum;
 import static com.vistatec.ocelot.SegmentViewColumn.Source;
 import static com.vistatec.ocelot.SegmentViewColumn.Target;
 
+import java.awt.BorderLayout;
 import java.awt.Color;
 import java.awt.Component;
 import java.awt.Container;
@@ -70,15 +71,19 @@ import javax.swing.JComponent;
 import javax.swing.JLabel;
 import javax.swing.JMenuItem;
 import javax.swing.JOptionPane;
+import javax.swing.JPanel;
 import javax.swing.JScrollPane;
 import javax.swing.JTable;
 import javax.swing.JTextArea;
+import javax.swing.JTextPane;
 import javax.swing.KeyStroke;
 import javax.swing.ListSelectionModel;
 import javax.swing.RowFilter;
+import javax.swing.Scrollable;
 import javax.swing.SwingUtilities;
 import javax.swing.ToolTipManager;
 import javax.swing.UIManager;
+import javax.swing.JViewport;
 import javax.swing.event.CellEditorListener;
 import javax.swing.event.ChangeEvent;
 import javax.swing.event.ListSelectionEvent;
@@ -93,6 +98,9 @@ import javax.swing.table.TableColumnModel;
 import javax.swing.table.TableRowSorter;
 import javax.swing.text.BadLocationException;
 import javax.swing.text.JTextComponent;
+import javax.swing.text.SimpleAttributeSet;
+import javax.swing.text.StyleConstants;
+import javax.swing.text.StyledDocument;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -144,7 +152,6 @@ import com.vistatec.ocelot.segment.model.OcelotSegment;
 import com.vistatec.ocelot.segment.model.SegmentVariant;
 import com.vistatec.ocelot.segment.model.TextAtom;
 import com.vistatec.ocelot.segment.model.okapi.FragmentVariant;
-import com.vistatec.ocelot.segment.model.okapi.Note;
 import com.vistatec.ocelot.segment.model.okapi.Notes;
 import com.vistatec.ocelot.xliff.XLIFFDocument;
 
@@ -175,6 +182,10 @@ public class SegmentView extends JScrollPane implements RuleListener,
 
 	protected RuleConfiguration ruleConfig;
 	private boolean showNotTransSegments;
+	private boolean showOtherNotes;
+	/** While a note with other tools' notes above it is edited: its row, and the height it needs. */
+	private int notesEditingRow = -1;
+	private int notesEditingHeight;
 	private final OcelotEventQueue eventQueue;
 
 	private boolean targetChangedFromMatch;
@@ -775,6 +786,10 @@ public class SegmentView extends JScrollPane implements RuleListener,
         rowHeight = getColumnHeight(Source, row, rowHeight);
         rowHeight = getColumnHeight(Target, row, rowHeight);
         rowHeight = getColumnHeight(Original, row, rowHeight);
+        rowHeight = getColumnHeight(com.vistatec.ocelot.SegmentViewColumn.Notes, row, rowHeight);
+        if (row == notesEditingRow) {
+            rowHeight = Math.max(rowHeight, notesEditingHeight);
+        }
 		sourceTargetTable.setRowHeight(row, rowHeight + intercellHeight);
 	}
 
@@ -1378,30 +1393,86 @@ public class SegmentView extends JScrollPane implements RuleListener,
 		        Object value, boolean isSelected, boolean hasFocus, int row,
 		        int column) {
 
-			JTextArea txtArea = new JTextArea();
-			if (value != null && value instanceof Notes) {
-				Note ocelotNote = ((Notes) value).getOcelotNote();
-				if (ocelotNote != null) {
-					txtArea.setText(ocelotNote.getContent());
+			JTextPane pane = new JTextPane();
+			Notes notes = value instanceof Notes n ? n : null;
+			String others = showOtherNotes ? NoteText.otherNotes(notes) : "";
+			String own = NoteText.ocelotNote(notes);
+			StyledDocument doc = pane.getStyledDocument();
+			try {
+				if (!others.isEmpty()) {
+					doc.insertString(0, own.isEmpty() ? others : others + "\n", otherNoteStyle());
 				}
+				doc.insertString(doc.getLength(), own, null);
+			} catch (BadLocationException e) {
+				throw new IllegalStateException(e);
 			}
-			if (isSelected) {
-				txtArea.setBackground(table.getSelectionBackground());
-			} else {
-				txtArea.setBackground(table.getBackground());
-			}
-			txtArea.setWrapStyleWord(true);
-			txtArea.setLineWrap(true);
-			JScrollPane pane = new JScrollPane(txtArea);
-			pane.setBorder(BorderFactory.createEmptyBorder());
-			pane.setSize(new Dimension(table.getColumnModel().getColumn(column)
-			        .getWidth(), table.getRowHeight(row)));
-			pane.setBorder(hasFocus ? UIManager
-			        .getBorder("Table.focusCellHighlightBorder") : table
-			        .getBorder());
+			pane.setFont(table.getFont());
+			pane.setBackground(isSelected ? table.getSelectionBackground() : table.getBackground());
+			pane.setBorder(hasFocus ? UIManager.getBorder("Table.focusCellHighlightBorder")
+					: BorderFactory.createEmptyBorder(1, 1, 1, 1));
 			return pane;
 		}
+	}
 
+	/** A panel that wraps its text to the width of the scroll pane it's in. */
+	private static class WidthTrackingPanel extends JPanel implements Scrollable {
+		private static final long serialVersionUID = 1L;
+
+		WidthTrackingPanel() {
+			super(new BorderLayout());
+		}
+
+		@Override
+		public Dimension getPreferredScrollableViewportSize() {
+			return getPreferredSize();
+		}
+
+		@Override
+		public int getScrollableUnitIncrement(Rectangle visibleRect, int orientation, int direction) {
+			return 16;
+		}
+
+		@Override
+		public int getScrollableBlockIncrement(Rectangle visibleRect, int orientation, int direction) {
+			return visibleRect.height;
+		}
+
+		@Override
+		public boolean getScrollableTracksViewportWidth() {
+			return true;
+		}
+
+		@Override
+		public boolean getScrollableTracksViewportHeight() {
+			// Fill the cell when there's room, so the note's text area does.
+			return getParent() instanceof JViewport v && v.getHeight() > getPreferredSize().height;
+		}
+	}
+
+	/** Other tools' notes read as quoted, and aren't editable. */
+	private static SimpleAttributeSet otherNoteStyle() {
+		SimpleAttributeSet style = new SimpleAttributeSet();
+		StyleConstants.setItalic(style, true);
+		StyleConstants.setForeground(style, Color.GRAY);
+		return style;
+	}
+
+	/**
+	 * Whether the Notes column shows other tools' notes. They're always read
+	 * from the file and never written back, so this needs no reload.
+	 */
+	public void setShowOtherNotes(boolean show) {
+		this.showOtherNotes = show;
+		if (sourceTargetTable != null) {
+			if (sourceTargetTable.isEditing()) {
+				sourceTargetTable.getCellEditor().stopCellEditing();
+			}
+			int spacing = sourceTargetTable.getIntercellSpacing().height;
+			for (int row = 0; row < sourceTargetTable.getRowCount(); row++) {
+				updateRowHeight(row, spacing);
+			}
+			sourceTargetTable.repaint();
+		}
 	}
 
 	public class NotesCellEditor extends AbstractCellEditor implements
@@ -1432,12 +1503,8 @@ public class SegmentView extends JScrollPane implements RuleListener,
 			        .convertRowIndexToModel(row));
 			listener.beginEditSegment(seg);
 			txtArea = new JTextArea();
-			if (value != null && value instanceof Notes) {
-				Note ocelotNote = ((Notes) value).getOcelotNote();
-				if (ocelotNote != null) {
-					txtArea.setText(ocelotNote.getContent());
-				}
-			}
+			Notes notes = value instanceof Notes n ? n : null;
+			txtArea.setText(NoteText.ocelotNote(notes));
 			if (isSelected) {
 				txtArea.setBackground(table.getSelectionBackground());
 			} else {
@@ -1467,7 +1534,40 @@ public class SegmentView extends JScrollPane implements RuleListener,
 					}
 				}
 			});
-			JScrollPane scrollPane = new JScrollPane(txtArea);
+			JComponent editor = txtArea;
+			String others = showOtherNotes ? NoteText.otherNotes(notes) : "";
+			if (!others.isEmpty()) {
+				// Shown above the user's own note, but not part of it.
+				JTextArea othersArea = new JTextArea(others);
+				othersArea.setEditable(false);
+				othersArea.setFocusable(false);
+				othersArea.setLineWrap(true);
+				othersArea.setWrapStyleWord(true);
+				othersArea.setFont(table.getFont().deriveFont(Font.ITALIC));
+				othersArea.setForeground(Color.GRAY);
+				othersArea.setBackground(txtArea.getBackground());
+				othersArea.setBorder(BorderFactory.createMatteBorder(0, 0, 1, 0, Color.LIGHT_GRAY));
+				JPanel panel = new WidthTrackingPanel();
+				panel.add(othersArea, BorderLayout.NORTH);
+				panel.add(txtArea, BorderLayout.CENTER);
+				panel.setBackground(txtArea.getBackground());
+				editor = panel;
+				// Room for a few lines of the user's own note under the others.
+				int width = table.getColumnModel().getColumn(column).getWidth();
+				othersArea.setSize(width, Short.MAX_VALUE);
+				int needed = othersArea.getPreferredSize().height
+						+ 3 * txtArea.getFontMetrics(txtArea.getFont()).getHeight() + 6;
+				notesEditingRow = row;
+				notesEditingHeight = needed;
+				if (table.getRowHeight(row) < needed) {
+					SwingUtilities.invokeLater(() -> {
+						if (notesEditingRow == row) {
+							updateRowHeight(row, table.getIntercellSpacing().height);
+						}
+					});
+				}
+			}
+			JScrollPane scrollPane = new JScrollPane(editor);
 			scrollPane.setPreferredSize(new Dimension(table.getColumnModel()
 			        .getColumn(column).getWidth(), table.getRowHeight(row)));
 			scrollPane.setBorder(BorderFactory.createEmptyBorder());
@@ -1486,9 +1586,16 @@ public class SegmentView extends JScrollPane implements RuleListener,
 
 		@Override
 		public boolean stopCellEditing() {
+			notesEditingRow = -1;
 			eventQueue.post(new OcelotEditingEvent(
 			        OcelotEditingEvent.Type.STOP_EDITING));
 			return super.stopCellEditing();
+		}
+
+		@Override
+		public void cancelCellEditing() {
+			notesEditingRow = -1;
+			super.cancelCellEditing();
 		}
 	}
 

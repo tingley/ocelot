@@ -191,7 +191,39 @@ call someone might reasonably undo, and delete it once it has been revisited.
   dates) and would invent an `rdfs:label` for an entity that had none. Links
   created in Ocelot are still built from their fields.
 
+## Notes and whitespace
+
+- **Other tools' notes are always read, and only shown on request** (View >
+  Show Other Tools' Notes, `showOtherNotes`, off by default). They're kept in
+  the segment's `Notes` next to Ocelot's own note but are never written: the
+  writers only look for Ocelot's note (1.2 `from="ocelot"`, 2.0 an id
+  starting `ocelot-`). So the setting only changes the Notes column and needs
+  no reload. An old fork showed every note by removing the `from` check, which
+  would also have let the writer overwrite or delete another tool's note.
+- **They're shown read-only**, in gray italics above Ocelot's note, led by
+  the 1.2 `from` or 2.0 `category` when there is one. Editing a note only
+  edits Ocelot's.
+- **XLIFF 2.0 notes belong to the unit.** A note goes to the segment whose
+  comment marker (`ref="#n=id"`) points at it; one no segment points at goes
+  to the unit's first segment.
+- **The Notes column now counts toward row height**, so long notes aren't
+  clipped. Rows can get tall when other tools write long notes.
+- **Whitespace is painted, not modelled** (View > Show Whitespace,
+  `showWhitespace`, off by default): dots for spaces, circles for other spaces
+  (no-break, ideographic, ...), arrows for tabs, pilcrows for line breaks,
+  drawn over the text in `SegmentTextCell`. The text and its atoms are
+  unchanged, so spellcheck, find and replace, and editing offsets are
+  unaffected. The old fork split whitespace into separate styled atoms
+  instead. The setting is global (a static), so the TM panes show it too.
+- **Whitespace in files is as Okapi reads it.** Without `xml:space="preserve"`,
+  XLIFF 1.2 runs of whitespace are collapsed on read, so there's nothing to
+  show.
+
 ## Known issues (found, not fixed yet)
+
+- **Deleting Ocelot's XLIFF 1.2 note leaves `<note from="ocelot"/>`** in the
+  file: Okapi's `NoteAnnotation` has no way to remove a note, so the writer
+  empties it.
 
 
 - **The LQI grid config is read from disk on every `readLQIConfig()` call**, five

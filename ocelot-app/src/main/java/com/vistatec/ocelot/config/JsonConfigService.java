@@ -67,6 +67,14 @@ public interface JsonConfigService {
     public boolean isShowQualityScore();
 
     public void saveShowQualityScore(boolean show) throws TransferException;
+
+    public boolean isShowWhitespace();
+
+    public void saveShowWhitespace(boolean show) throws TransferException;
+
+    public boolean isShowOtherNotes();
+
+    public void saveShowOtherNotes(boolean show) throws TransferException;
     
 
     public SpellingConfig getSpellingConfig();

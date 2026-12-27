@@ -30,7 +30,15 @@ package com.vistatec.ocelot.segment.view;
 
 import java.awt.Color;
 import java.awt.ComponentOrientation;
+import java.awt.FontMetrics;
+import java.awt.Graphics;
+import java.awt.Graphics2D;
 import java.awt.Point;
+import java.awt.Rectangle;
+import java.awt.RenderingHints;
+import java.awt.geom.Ellipse2D;
+import java.awt.geom.Line2D;
+import java.awt.geom.Rectangle2D;
 import java.awt.event.MouseEvent;
 import java.util.Collections;
 import java.util.List;
@@ -188,6 +196,111 @@ public class SegmentTextCell extends JTextPane {
 
     public SegmentVariant getVariant() {
         return this.v;
+    }
+
+    /** A display preference for every cell, so it's global. */
+    private static volatile boolean showWhitespace;
+
+    private static final Color WHITESPACE_COLOR = new Color(70, 130, 180, 170);
+
+    public static boolean isShowWhitespace() {
+        return showWhitespace;
+    }
+
+    /** Whether cells mark whitespace. Repaint them after changing it. */
+    public static void setShowWhitespace(boolean show) {
+        showWhitespace = show;
+    }
+
+    @Override
+    protected void paintComponent(Graphics g) {
+        super.paintComponent(g);
+        if (showWhitespace) {
+            Graphics2D g2 = (Graphics2D) g.create();
+            try {
+                paintWhitespace(g2);
+            } finally {
+                g2.dispose();
+            }
+        }
+    }
+
+    /**
+     * Marks whitespace over the text, which is left as it is: a dot for a
+     * space, a circle for other spaces (no-break, ideographic, ...), an arrow
+     * for a tab and a pilcrow for a line break.
+     */
+    private void paintWhitespace(Graphics2D g) {
+        String text;
+        try {
+            text = getDocument().getText(0, getDocument().getLength());
+        } catch (BadLocationException e) {
+            return;
+        }
+        Rectangle clip = g.getClipBounds();
+        g.setColor(WHITESPACE_COLOR);
+        g.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
+        FontMetrics fm = getFontMetrics(getFont());
+        for (int i = 0; i < text.length(); i++) {
+            char c = text.charAt(i);
+            WhitespaceMark mark = WhitespaceMark.of(c);
+            if (mark == null) {
+                continue;
+            }
+            try {
+                Rectangle2D r = modelToView2D(i);
+                if (r == null || (clip != null && !clip.intersects(r.getX() - 20, r.getY(), 40, r.getHeight()))) {
+                    continue;
+                }
+                double x = r.getX(), w = fm.charWidth(' ');
+                Rectangle2D next = i + 1 <= text.length() ? modelToView2D(i + 1) : null;
+                if (mark != WhitespaceMark.LINE_BREAK && next != null
+                        && Math.abs(next.getY() - r.getY()) < 1 && next.getX() != r.getX()) {
+                    // Right to left text runs the other way.
+                    x = Math.min(r.getX(), next.getX());
+                    w = Math.abs(next.getX() - r.getX());
+                }
+                double cy = r.getY() + r.getHeight() / 2;
+                double cx = x + w / 2;
+                switch (mark) {
+                case SPACE -> {
+                    double d = Math.max(2, fm.getHeight() / 7.0);
+                    g.fill(new Ellipse2D.Double(cx - d / 2, cy - d / 2, d, d));
+                }
+                case OTHER_SPACE -> {
+                    double d = Math.max(4, fm.getHeight() / 4.0);
+                    g.draw(new Ellipse2D.Double(cx - d / 2, cy - d / 2, d, d));
+                }
+                case TAB -> {
+                    double x0 = x + 2, x1 = Math.max(x + 6, x + w - 2), h = Math.max(2, fm.getHeight() / 6.0);
+                    g.draw(new Line2D.Double(x0, cy, x1, cy));
+                    g.draw(new Line2D.Double(x1 - h, cy - h, x1, cy));
+                    g.draw(new Line2D.Double(x1 - h, cy + h, x1, cy));
+                }
+                case LINE_BREAK -> g.drawString("\u00B6", (float) (r.getX() + 1),
+                        (float) (r.getY() + r.getHeight() - fm.getDescent()));
+                }
+            } catch (BadLocationException e) {
+                return;
+            }
+        }
+    }
+
+    enum WhitespaceMark {
+        SPACE, OTHER_SPACE, TAB, LINE_BREAK;
+
+        static WhitespaceMark of(char c) {
+            if (c == ' ') {
+                return SPACE;
+            } else if (c == '\t') {
+                return TAB;
+            } else if (c == '\n' || c == '\r' || c == '\u2028' || c == '\u2029') {
+                return LINE_BREAK;
+            } else if (Character.isSpaceChar(c)) {
+                return OTHER_SPACE;
+            }
+            return null;
+        }
     }
 
     public void setVariant(int row, SegmentVariant v, boolean raw) {

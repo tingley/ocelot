@@ -109,6 +109,9 @@ spellcheck (LanguageTool), LQI grids, and a jar-based plugin system.
   shows a toolbar label, never a dialog. Plugins can read the grid
   (`PluginContext.qualityGrid()`, `QualityGridListener`). The old `QualityPlugin`
   still works separately.
+- **Notes**: Ocelot edits only its own note per segment (1.2 `from="ocelot"`,
+  2.0 id `ocelot-*`). Other tools' notes are read into `Notes` too, for
+  display only (View > Show Other Tools' Notes), and must never be written.
 - Link-enrichment images are downloaded lazily in `LinkEnrichment.getImage()`.
   Parsing must not do network I/O.
 - Config lives in `~/.ocelot` (`ConfigurationManager`). Unknown keys in the main config
