@@ -88,7 +88,7 @@ public class TestOkapiTmManager {
                             with(true), with(tmConfig.getTmDataDir()));
 
                     allowing(cfgService).getFuzzyThreshold();
-                        will(returnValue(1.0));
+                        will(returnValue(0.01));
                     allowing(cfgService).getMaxResults();
                         will(returnValue(100));
 
@@ -151,7 +151,7 @@ public class TestOkapiTmManager {
                     oneOf(cfgService).saveTmDataDir(with(oldTmConfig), with(newDataDir.getAbsolutePath()));
 
                     allowing(cfgService).getFuzzyThreshold();
-                        will(returnValue(1.0));
+                        will(returnValue(0.01));
                     allowing(cfgService).getMaxResults();
                         will(returnValue(100));
 
@@ -201,7 +201,7 @@ public class TestOkapiTmManager {
         return new TmConfigBuilder(packageDir)
                 .tmName(newTmName)
                 .testTmFileResource(newTmx)
-                .fuzzyThreshold(1)
+                .fuzzyThreshold(0.01)
                 .maxResults(100)
                 .build();
     }

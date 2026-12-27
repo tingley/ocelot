@@ -8,8 +8,15 @@ import com.fasterxml.jackson.annotation.JsonRootName;
 @JsonRootName(value = "tmManagement")
 public class TmManagement {
 
-	private double fuzzyThreshold;
-	private int maxResults;
+	/** Used when the configuration has no fuzzy threshold: 75%. */
+	public static final double DEFAULT_FUZZY_THRESHOLD = 0.75;
+	/** Used when the configuration has no max results. */
+	public static final int DEFAULT_MAX_RESULTS = 5;
+
+	/** Minimum match score, as a fraction (0.75 is 75%); null for the default. */
+	private Double fuzzyThreshold;
+	/** Null for the default. */
+	private Integer maxResults;
 	private List<TmConfig> tms;
 	
 	public TmManagement() {
@@ -21,7 +28,7 @@ public class TmManagement {
 	}
 
 	public double getFuzzyThreshold() {
-		return fuzzyThreshold;
+		return fuzzyThreshold != null ? fuzzyThreshold : DEFAULT_FUZZY_THRESHOLD;
 	}
 
 	public void setMaxResults(int maxResults) {
@@ -29,7 +36,7 @@ public class TmManagement {
 	}
 
 	public int getMaxResults() {
-		return maxResults;
+		return maxResults != null ? maxResults : DEFAULT_MAX_RESULTS;
 	}
 
 	public void setTms(List<TmConfig> tms) {
@@ -53,10 +60,10 @@ public class TmManagement {
 		StringBuilder strBuilder = new StringBuilder();
 		strBuilder.append("Tm Management: [\n");
 		strBuilder.append("Fuzzy Threshold: ");
-		strBuilder.append(fuzzyThreshold);
+		strBuilder.append(getFuzzyThreshold());
 		strBuilder.append("\n");
 		strBuilder.append("max Results:  ");
-		strBuilder.append(maxResults);
+		strBuilder.append(getMaxResults());
 		strBuilder.append("\n");
 		if (tms != null) {
 			for (TmConfig tmc : tms) {

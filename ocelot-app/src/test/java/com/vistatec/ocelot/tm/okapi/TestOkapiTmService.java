@@ -46,7 +46,7 @@ public class TestOkapiTmService {
         final OcelotRootConfig config = new TmConfigBuilder(OkapiTmTestHelpers.getTestOkapiTmDir())
                     .tmName("simple_tm")
                     .testTmFileResource(testTm)
-                    .fuzzyThreshold(1)
+                    .fuzzyThreshold(0.01)
                     .maxResults(5)
                     .build();
         this.tmService = new OkapiTmServiceBuilder(config).build();
@@ -75,11 +75,39 @@ public class TestOkapiTmService {
     }
 
     @Test
+    public void testFuzzyThresholdIsAFraction() throws TransferException, URISyntaxException, IOException {
+        // 1.0 is 100%: "apple orange" has no exact match. (The threshold used to
+        // be truncated to an int percentage, so 1.0 meant 1% and 0.75 meant 0%.)
+        final OcelotRootConfig config = new TmConfigBuilder(OkapiTmTestHelpers.getTestOkapiTmDir())
+                    .tmName("simple_tm")
+                    .testTmFileResource(testTm)
+                    .fuzzyThreshold(1.0)
+                    .maxResults(5)
+                    .build();
+        this.tmService = new OkapiTmServiceBuilder(config).build();
+        List<SegmentAtom> appleOrange = new SimpleSegmentVariant("apple orange").getAtoms();
+        assertEquals(0, tmService.getFuzzyTermMatches(appleOrange).size());
+
+        config.getTmManagement().setFuzzyThreshold(0.01);
+        assertEquals(2, tmService.getFuzzyTermMatches(appleOrange).size());
+    }
+
+    @Test
+    public void testThresholdToPercent() {
+        assertEquals(75, OkapiTmService.toPercent(0.75));
+        assertEquals(70, OkapiTmService.toPercent(0.7f)); // 0.699999988 as a double
+        assertEquals(1, OkapiTmService.toPercent(0.01));
+        assertEquals(100, OkapiTmService.toPercent(1.0));
+        assertEquals(100, OkapiTmService.toPercent(75)); // a percentage by mistake: clamped
+        assertEquals(0, OkapiTmService.toPercent(-0.5));
+    }
+
+    @Test
     public void testConcordance() throws TransferException, URISyntaxException, IOException {
         final OcelotRootConfig config = new TmConfigBuilder(OkapiTmTestHelpers.getTestOkapiTmDir())
                     .tmName("simple_tm")
                     .testTmFileResource(testTm)
-                    .fuzzyThreshold(1)
+                    .fuzzyThreshold(0.01)
                     .maxResults(5)
                     .build();
         this.tmService = new OkapiTmServiceBuilder(config).build();
@@ -94,7 +122,7 @@ public class TestOkapiTmService {
         final OcelotRootConfig config = new TmConfigBuilder(OkapiTmTestHelpers.getTestOkapiTmDir())
                     .tmName("simple_tm")
                     .testTmFileResource(testTm)
-                    .fuzzyThreshold(1)
+                    .fuzzyThreshold(0.01)
                     .maxResults(5)
                     .build();
         this.tmService = new OkapiTmServiceBuilder(config).build();
@@ -113,7 +141,7 @@ public class TestOkapiTmService {
         final OcelotRootConfig config = new TmConfigBuilder(OkapiTmTestHelpers.getTestOkapiTmDir())
                     .tmName("simple_tm")
                     .testTmFileResource(testTm)
-                    .fuzzyThreshold(1)
+                    .fuzzyThreshold(0.01)
                     .maxResults(5)
                     .build();
         new OkapiTmServiceBuilder(config).build();

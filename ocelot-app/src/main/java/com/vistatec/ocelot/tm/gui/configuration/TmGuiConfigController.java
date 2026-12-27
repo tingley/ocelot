@@ -21,6 +21,7 @@ import com.vistatec.ocelot.config.json.TmManagement;
 import com.vistatec.ocelot.config.json.TmManagement.TmConfig;
 import com.vistatec.ocelot.config.json.TmManagement.TmConfig.TmxFile;
 import com.vistatec.ocelot.tm.TmManager;
+import com.vistatec.ocelot.tm.okapi.OkapiTmService;
 
 /**
  * This class stands over all graphic processes pertaining the TM configuration.
@@ -34,11 +35,6 @@ public class TmGuiConfigController {
 	/** The logger for this class. */
 	private static final Logger logger = LoggerFactory.getLogger(TmGuiConfigController.class);
 
-	/** Default fuzzy threshold value. */
-	private static final float DEF_FUZZY_THRESHOLD = 0.75f;
-
-	/** Default max results value. */
-	private static final int DEF_MAX_RESULTS = 5;
 
 	/** The object managing the TM Configuration in Ocelot. */
 	private TmManager tmManager;
@@ -80,14 +76,8 @@ public class TmGuiConfigController {
 
 		this.tmManager = tmManager;
 		this.cfgService = cfgService;
-		try {
-			this.cfgService.saveFuzzyThreshold(DEF_FUZZY_THRESHOLD);
-			this.cfgService.saveMaxResults(DEF_MAX_RESULTS);
-		} catch (TransferException e) {
-			logger.trace(
-			        "Error while setting TM default values to the Configuration Service.",
-			        e);
-		}
+		// Defaults for missing settings come from TmManagement. (This used to save
+		// the defaults here, which reset the user's settings on every start.)
 	}
 
 	/**
@@ -411,7 +401,7 @@ public class TmGuiConfigController {
 	 */
 	public int getFuzzyThreshold() {
 
-		return (int) (cfgService.getFuzzyThreshold() * 100);
+		return OkapiTmService.toPercent(cfgService.getFuzzyThreshold());
 	}
 
 	/**
@@ -430,7 +420,7 @@ public class TmGuiConfigController {
 	 */
 	public int getDefaultFuzzyThreshold() {
 
-		return (int) (DEF_FUZZY_THRESHOLD * 100);
+		return OkapiTmService.toPercent(TmManagement.DEFAULT_FUZZY_THRESHOLD);
 	}
 
 	/**
@@ -440,7 +430,7 @@ public class TmGuiConfigController {
 	 */
 	public int getDefaultMaxResults() {
 
-		return DEF_MAX_RESULTS;
+		return TmManagement.DEFAULT_MAX_RESULTS;
 	}
 
 	/**

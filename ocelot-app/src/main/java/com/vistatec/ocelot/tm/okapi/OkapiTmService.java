@@ -31,10 +31,20 @@ public class OkapiTmService implements TmService {
         this.cfgService = cfgService;
     }
 
+    /**
+     * The fuzzy threshold is stored as a fraction (0.75), but Pensieve and the
+     * concordance search take a percentage (75). Rounds, so 0.7f (stored as
+     * 0.69999...) is 70, and keeps the result in 0..100.
+     */
+    public static int toPercent(double fraction) {
+        long percent = Math.round(fraction * 100);
+        return (int) Math.max(0, Math.min(100, percent));
+    }
+
     @Override
     public List<TmMatch> getFuzzyTermMatches(List<SegmentAtom> segment) throws IOException {
         Iterator<OkapiTmManager.TmPair> tmPairs = manager.getSeekers();
-        int pensieveThreshold = new Double(cfgService.getFuzzyThreshold()).intValue();
+        int pensieveThreshold = toPercent(cfgService.getFuzzyThreshold());
 
         List<TmMatch> matches = new ArrayList<>();
         while (tmPairs.hasNext()) {
@@ -54,7 +64,7 @@ public class OkapiTmService implements TmService {
     @Override
     public List<TmMatch> getConcordanceMatches(List<SegmentAtom> segment) throws IOException {
         Iterator<OkapiTmManager.TmPair> tmPairs = manager.getSeekers();
-        int pensieveThreshold = new Double(cfgService.getFuzzyThreshold()).intValue();
+        int pensieveThreshold = toPercent(cfgService.getFuzzyThreshold());
 
         List<TmMatch> matches = new ArrayList<>();
         while(tmPairs.hasNext()) {

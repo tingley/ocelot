@@ -18,7 +18,8 @@ public class TmConfigBuilder {
     private final File tmRootDir;
     private String tmName;
     private File testTmFileResource;
-    private int threshold, maxResults;
+    private double threshold;
+    private int maxResults;
 
     public TmConfigBuilder(File tmRootDir) {
         this.tmRootDir = tmRootDir;
@@ -34,7 +35,8 @@ public class TmConfigBuilder {
         return this;
     }
 
-    public TmConfigBuilder fuzzyThreshold(int threshold) {
+    /** As stored in the config: a fraction, so 0.75 is 75%. */
+    public TmConfigBuilder fuzzyThreshold(double threshold) {
         this.threshold = threshold;
         return this;
     }

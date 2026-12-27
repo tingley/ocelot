@@ -71,14 +71,17 @@ call someone might reasonably undo, and delete it once it has been revisited.
   timer plugin type. The 5-minute idle timeout is fixed, not a setting. It's
   stored only in XLIFF 1.2, in whole seconds. XLIFF 2.0 has no agreed place for it.
 
+## Translation memory
+
+- **The fuzzy threshold is now applied.** It used to be ignored: the stored
+  fraction (0.75) was truncated to 0%, so searches returned up to max results
+  however weak the matches. Now the default 75% hides weak matches, and fuzzy
+  and concordance search share the one setting. If users miss the old behaviour,
+  lower the default, or give concordance its own threshold.
+- **Defaults for missing TM settings live in `TmManagement`'s getters** (0.75 and
+  5), not in the startup save that used to overwrite the user's choice.
+
 ## Known issues (found, not fixed yet)
 
-- **TM settings are reset on every start.** `TmGuiConfigController`'s
-  constructor saves the default fuzzy threshold (0.75) and max results (5), which
-  overwrites whatever the user set in TM Settings. This is also why the config is
-  saved twice at startup.
-- **The fuzzy threshold is ignored.** It's stored as a fraction (0.75), but
-  `OkapiTmService` truncates it to an int percentage, so every search uses
-  threshold 0. Fixing it will change which matches users see.
 - **The LQI grid config is read from disk on every `readLQIConfig()` call**, five
   times at startup. It's harmless, apart from the repeated log lines.
