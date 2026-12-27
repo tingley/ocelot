@@ -18,8 +18,9 @@ call someone might reasonably undo, and delete it once it has been revisited.
 
 - **Two plugin loaders.** PF4J (`ExtensionHost`) handles the new API. Only
   Quality plugins still go through the old `PluginManager`, which skips PF4J
-  jars. Retire it once `QualityPlugin` is ported, which needs API for the LQI
-  grid configuration (left alone on purpose so far).
+  jars. Retire it once `QualityPlugin` is ported. The API can now read the LQI
+  grid (`PluginContext.qualityGrid()`, `QualityGridListener`); what's missing is
+  a way for a plugin to supply the score (see "Quality score").
 - **The ITS, Segment and Report plugin types were removed, not adapted.** The
   PF4J API covers what they did (`ActionProvider`, `DocumentListener`), and the
   only known implementations were two do-nothing samples, now ported as
@@ -108,6 +109,32 @@ call someone might reasonably undo, and delete it once it has been revisited.
 - **Built in and off by default** (View > Track Review Time), replacing the
   timer plugin type. The 5-minute idle timeout is fixed, not a setting. It's
   stored only in XLIFF 1.2, in whole seconds. XLIFF 2.0 has no agreed place for it.
+
+## Quality score
+
+- **Built in and off by default** (View > Show Quality Score). When on, it's only
+  a toolbar label ("Quality 96.5 (below threshold 98)") with a breakdown in its
+  tooltip: no "FAILURE" dialogs, unlike the old Quality plugin support.
+- **The formula is MQM-style:** penalty = severity score &times; category weight
+  per issue; score = 100 &times; (1 &minus; penalty / source words); it meets
+  the threshold at or above it. The default grid's threshold of 0 therefore
+  always passes. The scale (0&ndash;100, and able to go negative) is a choice;
+  MQM also uses 0&ndash;1.
+- **All-zero weights mean "unweighted".** Every category in the default grid
+  has weight 0, which would otherwise score every document 100. A grid with
+  some non-zero weights treats a 0 weight as "doesn't count".
+- **Issues are matched to the grid by type and severity name**, ignoring case.
+  Issues that don't match, such as ones read from a file with only an ITS
+  severity (0&ndash;100), aren't scored; the tooltip says how many. Mapping ITS
+  severities onto the grid's would be the next step if that's common.
+- **The sample size is every segment's source words** (plain text, so tags
+  don't count), not-translatable segments included. A word is a run with a
+  letter in it, so numbers don't count: both as in the old Quality plugin
+  support.
+- **Scorers aren't pluggable yet.** `QualityScorer` is the seam; a plugin
+  extension point that replaces the default scorer (for proprietary scoring
+  schemes) would plug in there, and is the likely shape for porting
+  `QualityPlugin`.
 
 ## Translation memory
 

@@ -43,6 +43,8 @@ import com.vistatec.ocelot.Version;
 import com.vistatec.ocelot.config.JsonConfigService;
 import com.vistatec.ocelot.config.UserProvenance;
 import com.vistatec.ocelot.events.LQIAdditionEvent;
+import com.vistatec.ocelot.events.LQIConfigurationSelectionChangedEvent;
+import com.vistatec.ocelot.events.LQIConfigurationsChangedEvent;
 import com.vistatec.ocelot.events.LQIEditEvent;
 import com.vistatec.ocelot.events.LQIRemoveEvent;
 import com.vistatec.ocelot.events.SegmentTargetEnterEvent;
@@ -50,6 +52,7 @@ import com.vistatec.ocelot.events.SegmentTargetExitEvent;
 import com.vistatec.ocelot.events.api.OcelotEventQueue;
 import com.vistatec.ocelot.events.api.OcelotEventQueueListener;
 import com.vistatec.ocelot.its.model.LanguageQualityIssue;
+import com.vistatec.ocelot.lqi.model.LQIGridConfiguration;
 import com.vistatec.ocelot.plugin.api.ActionProvider;
 import com.vistatec.ocelot.plugin.api.DocumentInfo;
 import com.vistatec.ocelot.plugin.api.DocumentListener;
@@ -57,6 +60,8 @@ import com.vistatec.ocelot.plugin.api.DocumentSink;
 import com.vistatec.ocelot.plugin.api.DocumentSource;
 import com.vistatec.ocelot.plugin.api.IssueInfo;
 import com.vistatec.ocelot.plugin.api.IssueListener;
+import com.vistatec.ocelot.plugin.api.QualityGrid;
+import com.vistatec.ocelot.plugin.api.QualityGridListener;
 import com.vistatec.ocelot.plugin.api.OcelotExtension;
 import com.vistatec.ocelot.plugin.api.PluginAction;
 import com.vistatec.ocelot.plugin.api.PluginException;
@@ -303,6 +308,7 @@ public class ExtensionHost implements OcelotEventQueueListener {
 			if (ext instanceof SegmentActionProvider) kinds.add("Segment Actions");
 			if (ext instanceof DocumentListener) kinds.add("Document Listener");
 			if (ext instanceof IssueListener) kinds.add("Issue Listener");
+			if (ext instanceof QualityGridListener) kinds.add("Quality Grid Listener");
 		}
 		return kinds.isEmpty() ? "Plugin" : String.join(", ", kinds);
 	}
@@ -626,6 +632,45 @@ public class ExtensionHost implements OcelotEventQueueListener {
 		IssueInfo issue = Snapshots.issue(e.getLQI(), issueId(e.getLQI()));
 		int seg = e.getSegment().getSegmentNumber();
 		notifyIssueListeners("issueRemoved", l -> l.issueRemoved(seg, issue));
+	}
+
+	// ---- Quality grid
+
+	/** Where the active LQI grid comes from; set once the grid is loaded. */
+	private Supplier<LQIGridConfiguration> qualityGridSource = () -> null;
+
+	public void setQualityGridSource(Supplier<LQIGridConfiguration> source) {
+		this.qualityGridSource = source;
+	}
+
+	Optional<QualityGrid> qualityGrid() {
+		LQIGridConfiguration grid = qualityGridSource.get();
+		return grid == null ? Optional.empty() : Optional.of(Snapshots.grid(grid));
+	}
+
+	private void notifyQualityGridListeners(LQIGridConfiguration grid) {
+		if (grid == null) {
+			return;
+		}
+		QualityGrid snapshot = Snapshots.grid(grid);
+		for (Named<QualityGridListener> n : extensions(QualityGridListener.class)) {
+			quietly(n.pluginId, "qualityGridChanged", () -> {
+				n.extension.qualityGridChanged(snapshot);
+				return null;
+			}, null);
+		}
+	}
+
+	@Subscribe
+	public void qualityGridSelected(LQIConfigurationSelectionChangedEvent e) {
+		notifyQualityGridListeners(e.getNewSelectedConfiguration());
+	}
+
+	@Subscribe
+	public void qualityGridsSaved(LQIConfigurationsChangedEvent e) {
+		if (e.getLqiGridSavedConfigurations() != null) {
+			notifyQualityGridListeners(e.getLqiGridSavedConfigurations().getActiveConfiguration());
+		}
 	}
 
 	// ---- For contexts

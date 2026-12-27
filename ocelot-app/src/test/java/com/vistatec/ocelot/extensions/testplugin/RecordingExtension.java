@@ -13,6 +13,8 @@ import com.vistatec.ocelot.plugin.api.DocumentListener;
 import com.vistatec.ocelot.plugin.api.DocumentSource;
 import com.vistatec.ocelot.plugin.api.IssueInfo;
 import com.vistatec.ocelot.plugin.api.IssueListener;
+import com.vistatec.ocelot.plugin.api.QualityGrid;
+import com.vistatec.ocelot.plugin.api.QualityGridListener;
 import com.vistatec.ocelot.plugin.api.PluginContext;
 import com.vistatec.ocelot.plugin.api.PluginException;
 import com.vistatec.ocelot.plugin.api.SettingsPage;
@@ -26,7 +28,7 @@ import com.vistatec.ocelot.plugin.api.SettingsPage;
  * the extension index itself, and the annotation would also index it on the
  * test classpath.
  */
-public class RecordingExtension implements DocumentSource, DocumentListener, IssueListener {
+public class RecordingExtension implements DocumentSource, DocumentListener, IssueListener, QualityGridListener {
 
 	/** A settings value with structure, to check records bind across class loaders. */
 	public record Sample(String name, int count) {
@@ -88,6 +90,13 @@ public class RecordingExtension implements DocumentSource, DocumentListener, Iss
 	public void documentOpened(DocumentAccess document) {
 		context.settings().put("opened", document.info().displayName() + ":" + document.info().segmentCount());
 		throw new IllegalStateException("Listener failure on purpose");
+	}
+
+	@Override
+	public void qualityGridChanged(QualityGrid grid) {
+		context.settings().put("gridChanged", grid.name() + ":" + grid.threshold() + ":"
+				+ grid.categories().size() + ":" + grid.supplier().orElse("-") + ":"
+				+ context.qualityGrid().map(QualityGrid::name).orElse("none"));
 	}
 
 	@Override

@@ -90,6 +90,7 @@ import com.vistatec.ocelot.OcelotApp.ErrorAlertException;
 import com.vistatec.ocelot.config.JsonConfigService;
 import com.vistatec.ocelot.config.OcelotJsonConfigService;
 import com.vistatec.ocelot.config.TransferException;
+import com.vistatec.ocelot.quality.QualityScoreController;
 import com.vistatec.ocelot.timer.ReviewTimeController;
 import com.vistatec.ocelot.extensions.ExtensionHost;
 import com.vistatec.ocelot.extensions.ExtensionMenus;
@@ -142,7 +143,9 @@ public class Ocelot extends JPanel
 	private JCheckBoxMenuItem menuTgtDiff;
 	private JCheckBoxMenuItem menuShowNotTrans;
 	private JCheckBoxMenuItem menuTrackTime;
+	private JCheckBoxMenuItem menuQualityScore;
 	private final ReviewTimeController reviewTime;
+	private final QualityScoreController qualityScore;
 	private JMenuItem menuColumns;
 	private JMenuItem menuConfigTm;
 	private JMenuItem menuSaveAsTmx;
@@ -192,6 +195,7 @@ public class Ocelot extends JPanel
 		this.frController = ocelotScope.getInstance(FindAndReplaceController.class);
         this.scController = ocelotScope.getInstance(SpellcheckController.class);
 		this.reviewTime = ocelotScope.getInstance(ReviewTimeController.class);
+		this.qualityScore = ocelotScope.getInstance(QualityScoreController.class);
 		this.configService = (OcelotJsonConfigService) ocelotScope.getInstance(JsonConfigService.class);
 		this.extensionHost = ocelotScope.getInstance(ExtensionHost.class);
 		this.profileManager = ocelotScope.getInstance(ProfileManager.class);
@@ -304,6 +308,12 @@ public class Ocelot extends JPanel
 				reviewTime.setEnabled(menuTrackTime.isSelected());
 			} catch (TransferException e1) {
 				LOG.warn("Unable to save the \"Track Review Time\" setting", e1);
+			}
+		} else if (e.getSource() == menuQualityScore) {
+			try {
+				qualityScore.setEnabled(menuQualityScore.isSelected());
+			} catch (TransferException e1) {
+				LOG.warn("Unable to save the \"Show Quality Score\" setting", e1);
 			}
 		} else if (e.getSource().equals(menuShowNotTrans)) {
 			try {
@@ -535,6 +545,12 @@ public class Ocelot extends JPanel
 		menuTrackTime.setSelected(reviewTime.isEnabled());
 		menuView.add(menuTrackTime);
 
+		menuQualityScore = new JCheckBoxMenuItem("Show Quality Score");
+		menuQualityScore.setToolTipText("Score the document's issues with the selected LQI grid's weights and threshold");
+		menuQualityScore.addActionListener(this);
+		menuQualityScore.setSelected(qualityScore.isEnabled());
+		menuView.add(menuQualityScore);
+
 		menuColumns = new JMenuItem("Configure Columns");
 		menuColumns.addActionListener(this);
 		menuView.add(menuColumns);
@@ -631,7 +647,8 @@ public class Ocelot extends JPanel
 		initializeMenuBar();
 		try {
 			toolBar = new OcelotToolBar(this, lqiGridController.getConfigService().readLQIConfig(), eventQueue);
-			toolBar.setWidgets(List.of(reviewTime.widget(), extensionHost.backgroundTasksWidget()));
+			toolBar.setWidgets(List.of(reviewTime.widget(), qualityScore.widget(),
+					extensionHost.backgroundTasksWidget()));
 		} catch (TransferException e1) {
 			// TODO Auto-generated catch block
 			e1.printStackTrace();

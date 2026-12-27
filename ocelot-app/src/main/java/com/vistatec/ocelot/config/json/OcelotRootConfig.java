@@ -12,6 +12,8 @@ public class OcelotRootConfig implements RootConfig {
     private SpellingConfig spellingConfig;
 	/** Whether to measure review time and save it in XLIFF 1.2 files. */
 	private boolean trackReviewTime;
+	/** Whether to show the quality score. Off by default. */
+	private boolean showQualityScore;
 
 	public OcelotRootConfig() {
 		
@@ -60,6 +62,14 @@ public class OcelotRootConfig implements RootConfig {
 
 	public void setTrackReviewTime(boolean trackReviewTime) {
 		this.trackReviewTime = trackReviewTime;
+	}
+
+	public boolean isShowQualityScore() {
+		return showQualityScore;
+	}
+
+	public void setShowQualityScore(boolean showQualityScore) {
+		this.showQualityScore = showQualityScore;
 	}
 
 	public void addPlugin(PluginConfig plugin) {

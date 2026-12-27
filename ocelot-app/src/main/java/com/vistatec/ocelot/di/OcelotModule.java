@@ -12,6 +12,7 @@ import com.google.inject.Scopes;
 import com.vistatec.ocelot.DefaultPlatformSupport;
 import com.vistatec.ocelot.OSXPlatformSupport;
 import com.vistatec.ocelot.OcelotApp;
+import com.vistatec.ocelot.quality.QualityScoreController;
 import com.vistatec.ocelot.timer.ReviewTimeController;
 import com.vistatec.ocelot.extensions.ExtensionHost;
 import com.vistatec.ocelot.PlatformSupport;
@@ -79,6 +80,7 @@ public class OcelotModule extends AbstractModule {
         FindAndReplaceController frController = null;
         SpellcheckController scController = null;
         ReviewTimeController reviewTimeController = null;
+        QualityScoreController qualityScoreController = null;
         ExtensionHost extensionHost = null;
         ProfileManager profileManager = null;
         try {
@@ -128,6 +130,9 @@ public class OcelotModule extends AbstractModule {
             eventQueue.registerListener(scController);
             reviewTimeController = new ReviewTimeController(ocelotCfgService);
             eventQueue.registerListener(reviewTimeController);
+            qualityScoreController = new QualityScoreController(ocelotCfgService, lqiCfgService);
+            eventQueue.registerListener(qualityScoreController);
+            extensionHost.setQualityGridSource(qualityScoreController::activeGrid);
         } catch (IOException | TransferException | ConfigurationException ex) {
             LOG.error("Failed to initialize configuration", ex);
             System.exit(1);
@@ -142,6 +147,7 @@ public class OcelotModule extends AbstractModule {
         bind(FindAndReplaceController.class).toInstance(frController);
         bind(SpellcheckController.class).toInstance(scController);
         bind(ReviewTimeController.class).toInstance(reviewTimeController);
+        bind(QualityScoreController.class).toInstance(qualityScoreController);
         bind(ExtensionHost.class).toInstance(extensionHost);
         bind(ProfileManager.class).toInstance(profileManager);
 

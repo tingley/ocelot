@@ -63,6 +63,10 @@ public interface JsonConfigService {
     public boolean isTrackReviewTime();
 
     public void saveTrackReviewTime(boolean track) throws TransferException;
+
+    public boolean isShowQualityScore();
+
+    public void saveShowQualityScore(boolean show) throws TransferException;
     
 
     public SpellingConfig getSpellingConfig();

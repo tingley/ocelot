@@ -10,8 +10,10 @@ import java.util.stream.Collectors;
 
 import com.vistatec.ocelot.its.model.LanguageQualityIssue;
 import com.vistatec.ocelot.its.model.Provenance;
+import com.vistatec.ocelot.lqi.model.LQIGridConfiguration;
 import com.vistatec.ocelot.plugin.api.IssueInfo;
 import com.vistatec.ocelot.plugin.api.ProvenanceInfo;
+import com.vistatec.ocelot.plugin.api.QualityGrid;
 import com.vistatec.ocelot.plugin.api.SegmentSnapshot;
 import com.vistatec.ocelot.plugin.api.SegmentSnapshot.Text;
 import com.vistatec.ocelot.segment.model.OcelotSegment;
@@ -47,6 +49,19 @@ final class Snapshots {
 				Optional.ofNullable(s.getTarget()).map(Snapshots::text),
 				s.hasOriginalTarget() ? Optional.of(text(s.getOriginalTarget())) : Optional.empty(),
 				s.isTranslatable(), s.isEditable(), issues, provenance);
+	}
+
+	static QualityGrid grid(LQIGridConfiguration grid) {
+		List<QualityGrid.Category> categories = grid.getErrorCategories() == null ? List.of()
+				: grid.getErrorCategories().stream().map(c -> new QualityGrid.Category(c.getName(), c.getWeight()))
+						.toList();
+		List<QualityGrid.Severity> severities = grid.getSeverities() == null ? List.of()
+				: grid.getSeverities().stream().map(sv -> new QualityGrid.Severity(sv.getName(), sv.getScore()))
+						.toList();
+		String supplier = grid.getSupplier();
+		return new QualityGrid(grid.getName(),
+				supplier == null || supplier.isBlank() ? Optional.empty() : Optional.of(supplier),
+				grid.getThreshold() != null ? grid.getThreshold() : 0, categories, severities);
 	}
 
 	static IssueInfo issue(LanguageQualityIssue lqi, String id) {

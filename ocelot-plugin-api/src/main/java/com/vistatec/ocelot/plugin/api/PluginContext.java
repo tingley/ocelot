@@ -22,6 +22,12 @@ public interface PluginContext {
 	/** The user's identity, as configured in Ocelot (used for provenance). */
 	UserInfo user();
 
+	/**
+	 * The active LQI grid configuration, if one could be read. See
+	 * {@link QualityGridListener} for changes.
+	 */
+	Optional<QualityGrid> qualityGrid();
+
 	/** A directory this plugin may write to (caches, downloaded resources). */
 	Path dataDirectory();
 

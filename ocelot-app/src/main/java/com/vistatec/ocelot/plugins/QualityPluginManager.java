@@ -3,11 +3,9 @@ package com.vistatec.ocelot.plugins;
 import java.awt.event.ActionEvent;
 import java.awt.event.ActionListener;
 import java.io.File;
-import java.text.BreakIterator;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
-import java.util.Locale;
 
 import javax.swing.JCheckBoxMenuItem;
 import javax.swing.JFileChooser;
@@ -21,6 +19,7 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 import com.vistatec.ocelot.its.model.LanguageQualityIssue;
+import com.vistatec.ocelot.quality.WordCounter;
 import com.vistatec.ocelot.lqi.model.LQIGridConfiguration;
 import com.vistatec.ocelot.plugins.exception.AuditProfileException;
 import com.vistatec.ocelot.plugins.exception.EvaluationOnTheFlyFailedException;
@@ -421,30 +420,7 @@ public class QualityPluginManager implements ActionListener {
 	}
 
 	private int countWords(String text) {
-		int wordCount = 0;
-		BreakIterator iterator = BreakIterator.getWordInstance(Locale.ENGLISH);
-		iterator.setText(text);
-		int lastBoundary = 0;
-		int boundary = iterator.first();
-		while (boundary != BreakIterator.DONE) {
-			for (int i = lastBoundary; i < boundary; i++) {
-				if (Character.isLetter(text.codePointAt(i))) {
-					wordCount++;
-					break;
-				}
-			}
-			lastBoundary = boundary;
-			boundary = iterator.next();
-		}
-		if (lastBoundary < text.length()) {
-			for (int i = lastBoundary; i < text.length(); i++) {
-				if (Character.isLetter(text.codePointAt(i))) {
-					wordCount++;
-					break;
-				}
-			}
-		}
-		return wordCount;
+		return WordCounter.count(text);
 	}
 
 	public void loadConfiguration(LQIGridConfiguration newSelectedConfiguration) {

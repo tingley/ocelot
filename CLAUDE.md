@@ -102,6 +102,13 @@ spellcheck (LanguageTool), LQI grids, and a jar-based plugin system.
   Review Time, `trackReviewTime` in `ocelot_cfg.json`). It is stored in the
   XLIFF 1.2 header as `<count-group name="review_time">` (in seconds), read back
   on open and added to. XLIFF 2.0 has no place for it (`updateTiming` is a no-op).
+- **Quality score** is a core feature (`quality/`), off by default (View > Show
+  Quality Score, `showQualityScore` in `ocelot_cfg.json`). `DefaultQualityScorer`
+  scores issues with the active LQI grid's severity scores, category weights and
+  threshold, MQM-style; `QualityScorer` is the seam for other scorers. It only
+  shows a toolbar label, never a dialog. Plugins can read the grid
+  (`PluginContext.qualityGrid()`, `QualityGridListener`). The old `QualityPlugin`
+  still works separately.
 - Link-enrichment images are downloaded lazily in `LinkEnrichment.getImage()`.
   Parsing must not do network I/O.
 - Config lives in `~/.ocelot` (`ConfigurationManager`). Unknown keys in the main config

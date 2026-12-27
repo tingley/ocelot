@@ -352,4 +352,15 @@ public boolean isColumnEnabled(SegmentViewColumn column){
 		cfgXservice.save(config);
 	}
 
+	@Override
+	public boolean isShowQualityScore() {
+		return config.isShowQualityScore();
+	}
+
+	@Override
+	public void saveShowQualityScore(boolean show) throws TransferException {
+		config.setShowQualityScore(show);
+		cfgXservice.save(config);
+	}
+
 }

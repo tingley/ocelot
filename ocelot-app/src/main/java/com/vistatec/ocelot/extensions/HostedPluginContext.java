@@ -13,6 +13,7 @@ import com.vistatec.ocelot.config.UserProvenance;
 import com.vistatec.ocelot.plugin.api.DocumentAccess;
 import com.vistatec.ocelot.plugin.api.PluginContext;
 import com.vistatec.ocelot.plugin.api.PluginSettings;
+import com.vistatec.ocelot.plugin.api.QualityGrid;
 import com.vistatec.ocelot.plugin.api.UserInfo;
 
 /** One plugin's view of Ocelot. Shared by all of the plugin's extensions. */
@@ -48,6 +49,11 @@ class HostedPluginContext implements PluginContext {
 			return new UserInfo(null, null, null);
 		}
 		return new UserInfo(p.getRevPerson(), p.getRevOrg(), p.getLangCode());
+	}
+
+	@Override
+	public Optional<QualityGrid> qualityGrid() {
+		return host.qualityGrid();
 	}
 
 	@Override

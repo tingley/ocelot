@@ -36,11 +36,14 @@ import com.google.common.eventbus.EventBus;
 import com.vistatec.ocelot.config.JsonConfigService;
 import com.vistatec.ocelot.config.UserProvenance;
 import com.vistatec.ocelot.events.LQIAdditionEvent;
+import com.vistatec.ocelot.events.LQIConfigurationSelectionChangedEvent;
 import com.vistatec.ocelot.events.LQIRemoveEvent;
 import com.vistatec.ocelot.events.api.EventBusWrapper;
 import com.vistatec.ocelot.events.api.OcelotEventQueue;
 import com.vistatec.ocelot.extensions.testplugin.RecordingExtension;
 import com.vistatec.ocelot.its.model.LanguageQualityIssue;
+import com.vistatec.ocelot.lqi.model.LQIErrorCategory;
+import com.vistatec.ocelot.lqi.model.LQIGridConfiguration;
 import com.vistatec.ocelot.segment.model.OcelotSegment;
 import com.vistatec.ocelot.xliff.XLIFFDocument;
 
@@ -140,7 +143,7 @@ public class TestExtensionHost {
 		assertEquals("Recording Plugin", p.getPluginName());
 		assertEquals("1.2.0", p.getPluginVersion());
 		assertTrue(p.isEnabled());
-		assertEquals("Open From, Document Listener, Issue Listener", p.describeType());
+		assertEquals("Open From, Document Listener, Issue Listener, Quality Grid Listener", p.describeType());
 
 		ExtensionHost.Named<?> source = host.sources().get(0);
 		assertFalse("loaded by PF4J, not the test class path",
@@ -210,6 +213,21 @@ public class TestExtensionHost {
 		eventQueue.post(new LQIRemoveEvent(lqi, seg));
 		String id = added.substring("3:terminology:".length());
 		assertEquals("same issue, same id", "3:" + id, setting("issueRemoved"));
+	}
+
+	@Test
+	public void qualityGridChangesReachListeners() throws Exception {
+		LQIGridConfiguration active = new LQIGridConfiguration();
+		active.setName("Active");
+		host.setQualityGridSource(() -> active);
+		LQIGridConfiguration selected = new LQIGridConfiguration();
+		selected.setName("Vendor grid");
+		selected.setThreshold(98.0);
+		selected.setSupplier("ACME");
+		selected.setErrorCategories(List.of(new LQIErrorCategory("terminology"), new LQIErrorCategory("style")));
+		eventQueue.post(new LQIConfigurationSelectionChangedEvent(selected, active));
+		// The listener sees the new grid, and reads the context's (here, the stub source's).
+		assertEquals("Vendor grid:98.0:2:ACME:Active", setting("gridChanged"));
 	}
 
 	@Test
