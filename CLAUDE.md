@@ -25,10 +25,10 @@ spellcheck (LanguageTool), LQI grids, and a jar-based plugin system.
 
 - Always use the wrapper: `./mvnw` (Maven 3.9.x). The system Maven may be too old;
   current plugins and the enforcer rule require 3.9+. JDK 17+ is required.
-- `./mvnw -B test`: the full suite, about 190 tests in all modules. `./mvnw -B -q test-compile`
+- `./mvnw -B test`: the full suite, about 245 tests in all modules. `./mvnw -B -q test-compile`
   just compiles.
-- `./mvnw package` also runs launch4j (`.exe`) and the Mac appbundler
-  (`Ocelot.app`), and produces a ~280 MB shaded jar (mostly LanguageTool
+- `./mvnw package` also runs launch4j (`.exe`; there is no Mac bundle any more),
+  and produces a ~260 MB shaded jar (mostly LanguageTool
   language data), so it is slow. Add `-DskipTests` when you only need the jar.
 - All dependency and plugin versions live in the parent `pom.xml`
   (`<properties>`, `dependencyManagement`, `pluginManagement`).

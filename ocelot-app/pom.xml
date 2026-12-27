@@ -14,7 +14,6 @@
 	<name>Ocelot</name>
 
 	<properties>
-		<dmg.title>${project.artifactId} ${project.version}</dmg.title>
 		<final.name>${project.artifactId}-${project.version}</final.name>
 	</properties>
 
@@ -262,58 +261,6 @@
 					</execution>
 				</executions>
 			</plugin>
-			<plugin>
-				<artifactId>maven-antrun-plugin</artifactId>
-				<executions>
-					<execution>
-            <id>package</id>
-						<phase>package</phase>
-						<goals>
-							<goal>run</goal>
-						</goals>
-						<configuration>
-							<target>
-                <echo>Building Ocelot.app</echo>
-								<taskdef name="bundleapp" classname="com.oracle.appbundler.AppBundlerTask"
-									classpath="src/main/resources/build/appbundler-1.0ea.jar" />
-								<bundleapp outputdirectory="target" name="Ocelot"
-									displayname="Ocelot" identifier="com.vistatec.ocelot.Ocelot"
-									icon="src/main/resources/com/vistatec/ocelot/mac.icns"
-									mainclassname="com.vistatec.ocelot.Ocelot">
-									<classpath
-										file="target/${project.artifactId}-${project.version}.jar" />
-								</bundleapp>
-							</target>
-						</configuration>
-					</execution>
-					<execution>
-						<id>install</id>
-						<phase>install</phase>
-						<goals>
-							<goal>run</goal>
-						</goals>
-						<configuration>
-							<target>
-								<echo>Signing binary as '${codesignId}'</echo>
-                <exec executable="codesign" failifexecutionfails="false"
-                       failonerror="false">
-									<arg value="-s" />
-									<arg value="${codesignId}" />
-									<arg value="--verbose=4" />
-									<arg line="${project.build.directory}/Ocelot.app" />
-								</exec>
-								<echo>Building DMG</echo>
-								<exec executable="dmgbuild" failifexecutionfails="false">
-									<arg value="-s" />
-									<arg value="src/assembly/dmgbuild-settings.py" />
-									<arg value="${dmg.title}" />
-									<arg value="${project.build.directory}/${final.name}.dmg" />
-								</exec>
-							</target>
-						</configuration>
-					</execution>
-				</executions>
-			</plugin>
 		</plugins>
 
 		<pluginManagement>
@@ -370,23 +317,6 @@
 								<id>attach-javadocs</id>
 								<goals>
 									<goal>jar</goal>
-								</goals>
-							</execution>
-						</executions>
-					</plugin>
-					<plugin>
-						<artifactId>maven-assembly-plugin</artifactId>
-						<configuration>
-							<descriptors>
-								<descriptor>src/assembly/deployment.xml</descriptor>
-							</descriptors>
-						</configuration>
-						<executions>
-							<execution>
-								<id>make-assembly</id>
-								<phase>package</phase>
-								<goals>
-									<goal>single</goal>
 								</goals>
 							</execution>
 						</executions>

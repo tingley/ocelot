@@ -8,7 +8,7 @@ Ocelot is an open source workbench for working with XLIFF files in a post-editin
 A pre-compiled version of Ocelot is available from the [Okapi downloads
 page](https://bintray.com/okapi/Distribution/Ocelot).  Ocelot is distributed
 as a JAR file that will run on any platform that has Java 17 or later
-installed. There are also native executables for the Windows and Mac platforms.
+installed. There is also a native executable for Windows.
 
 These files are also available on the [Releases page](https://github.com/vistatec/ocelot/releases).
 
@@ -29,28 +29,16 @@ in the [Ocelot JIRA](https://ocelot.atlassian.net/browse/OC) and track all issue
 Ocelot uses Maven, so all dependencies should be resolved upon build (`./mvnw package`). The output jar file will be located in `ocelot-app/target`.
 
 ### Mac Builds ###
-The `install` phase will also create a disk image (DMG) file if the
-[dmgbuild](https://dmgbuild.readthedocs.io/en/latest/) tool is installed.
-
-When run on OS X, the `install` phase of the build will sign the `Ocelot.app`
-artifact if the `codesignId` property is set in Maven.  For example,
-
-    ./mvnw clean install -DcodesignId="Developer ID Application: Foo Bar"
-
-This will run the `codesign` tool with the specified id.  You must have XCode tools
-installed and a valid certificate for the specified ID installed in your local keychain
-for this to work.
+There is currently no Mac application bundle: on a Mac, run the jar with Java 17
+or later. (The old bundle's launcher, from Oracle's 2012 appbundler, doesn't run
+on Apple Silicon or with current Java.)
 
 ### Release packaging
 Use
 
     ./mvnw clean install -P release
 
-This will generate javadoc for the application and do other necessary build prep.  
-
-This can be run in conjunction with codesigning on the Mac:
-
-    ./mvnw clean install -P release -DcodeSignId="Developer ID Application: Foo Bar"
+This will generate javadoc for the application and do other necessary build prep.
 
 Features
 ========
