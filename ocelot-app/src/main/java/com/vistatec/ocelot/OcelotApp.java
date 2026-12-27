@@ -28,7 +28,6 @@
  */
 package com.vistatec.ocelot;
 
-import java.awt.Component;
 import java.awt.Window;
 import java.io.File;
 import java.io.FileNotFoundException;
@@ -61,6 +60,7 @@ import com.vistatec.ocelot.segment.model.OcelotSegment;
 import com.vistatec.ocelot.services.EditDistanceReportService;
 import com.vistatec.ocelot.services.SegmentService;
 import com.vistatec.ocelot.services.XliffService;
+import com.vistatec.ocelot.timer.ReviewTimeController;
 import com.vistatec.ocelot.xliff.XLIFFDocument;
 import com.vistatec.ocelot.xliff.freme.XliffFremeAnnotationWriter;
 
@@ -73,6 +73,8 @@ public class OcelotApp implements OcelotEventQueueListener {
     private final OcelotEventQueue eventQueue;
 
     private final PluginManager pluginManager;
+
+    private final ReviewTimeController reviewTime;
 
     private final SegmentService segmentService;
     private final XliffService xliffService;
@@ -87,8 +89,10 @@ public class OcelotApp implements OcelotEventQueueListener {
 
     @Inject
     public OcelotApp(OcelotEventQueue eventQueue, PluginManager pluginManager,
-            SegmentService segmentService, XliffService xliffService) {
+            SegmentService segmentService, XliffService xliffService,
+            ReviewTimeController reviewTime) {
         this.eventQueue = eventQueue;
+        this.reviewTime = reviewTime;
         this.pluginManager = pluginManager;
         this.segmentService = segmentService;
         this.xliffService = xliffService;
@@ -140,6 +144,7 @@ public class OcelotApp implements OcelotEventQueueListener {
         segmentService.clearAllSegments();
         segmentService.setSegments(openXliffFile);
 
+        reviewTime.documentOpened(openXliffFile);
         this.pluginManager.notifyOpenFile(openFile.getName(), openXliffFile.getSegments());
         this.pluginManager.setSourceAndTargetLangs(openXliffFile.getSrcLocale().toString(), openXliffFile.getTgtLocale().toString());
         this.pluginManager.enrichSegments(openXliffFile.getSegments());
@@ -171,13 +176,12 @@ public class OcelotApp implements OcelotEventQueueListener {
             throw new ErrorAlertException("Unable to save!",
                     "The file " + filename + " can not be saved, because the file is not writeable.");
         }
-        pluginManager.notifyBeforeSaveFile();
         // Save to temp file, then move over actual target. This lets us ensure
         // the output is well-formed, as we save and then parse again to save
         // the annotations.
         Path tmpPath = Files.createTempFile("ocelot", "save");
         File tmpFile = tmpPath.toFile();
-        xliffService.saveTime(pluginManager.getTimerSeconds());
+        xliffService.saveTime(reviewTime.secondsToSave());
         xliffService.save(openXliffFile, tmpFile);
         if(pluginManager.isFremePluginEnabled()){
 	        try {
@@ -248,10 +252,6 @@ public class OcelotApp implements OcelotEventQueueListener {
 
 		return pluginManager.getSegmentContextMenuItems(segment, variant,
 				target);
-	}
-
-	public List<Component> getPluginToolBarWidgets(){
-		return pluginManager.getToolBarComponents();
 	}
 
 

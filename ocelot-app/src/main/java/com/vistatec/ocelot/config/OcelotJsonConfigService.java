@@ -357,4 +357,15 @@ public boolean isColumnEnabled(SegmentViewColumn column){
 		cfgXservice.save(config);
 	}
 
+	@Override
+	public boolean isTrackReviewTime() {
+		return config.isTrackReviewTime();
+	}
+
+	@Override
+	public void saveTrackReviewTime(boolean track) throws TransferException {
+		config.setTrackReviewTime(track);
+		cfgXservice.save(config);
+	}
+
 }

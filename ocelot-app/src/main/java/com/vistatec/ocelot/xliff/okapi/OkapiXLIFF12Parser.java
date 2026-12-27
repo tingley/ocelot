@@ -31,12 +31,16 @@ package com.vistatec.ocelot.xliff.okapi;
 import java.io.File;
 import java.io.FileInputStream;
 import java.io.IOException;
+import java.time.Duration;
 import java.util.ArrayList;
 import java.util.Iterator;
 import java.util.LinkedList;
 import java.util.List;
 import java.util.Locale;
+import java.util.Optional;
 import java.util.Set;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 
 import net.sf.okapi.common.Event;
 import net.sf.okapi.common.FileUtil;
@@ -59,6 +63,7 @@ import net.sf.okapi.common.resource.Property;
 import net.sf.okapi.common.resource.RawDocument;
 import net.sf.okapi.common.resource.StartSubDocument;
 import net.sf.okapi.common.resource.TextContainer;
+import net.sf.okapi.common.skeleton.GenericSkeleton;
 import net.sf.okapi.filters.xliff.Parameters;
 import net.sf.okapi.filters.xliff.XLIFFFilter;
 
@@ -163,6 +168,9 @@ public class OkapiXLIFF12Parser implements XLIFFParser {
 			if (event.isStartSubDocument()) {
 				StartSubDocument fileElement = (StartSubDocument) event
 				        .getResource();
+				if (recordedReviewTime == null) {
+					recordedReviewTime = readReviewTime(fileElement);
+				}
 				setOriginalFileName(fileElement.getName());
 				XLIFFToolAnnotation toolAnn = fileElement
 				        .getAnnotation(XLIFFToolAnnotation.class);
@@ -205,6 +213,34 @@ public class OkapiXLIFF12Parser implements XLIFFParser {
 		return segments;
 	}
 	
+	/**
+	 * Matches the review time Xliff12HeaderWriter writes into a file header:
+	 * {@code <count-group name="review_time"><count count-type="x-time"
+	 * unit="x-seconds">123.4</count></count-group>}.
+	 */
+	private static final Pattern REVIEW_TIME = Pattern.compile(
+	        "<count-group\\s+name=\"review_time\"\\s*>\\s*<count\\s+count-type=\"x-time\"\\s+unit=\"x-seconds\"\\s*>"
+	                + "\\s*([0-9]+(?:\\.[0-9]+)?)\\s*</count>");
+
+	private Duration recordedReviewTime;
+
+	@Override
+	public Optional<Duration> getRecordedReviewTime() {
+		return Optional.ofNullable(recordedReviewTime);
+	}
+
+	static Duration readReviewTime(StartSubDocument fileElement) {
+		if (!(fileElement.getSkeleton() instanceof GenericSkeleton)) {
+			return null;
+		}
+		Matcher m = REVIEW_TIME.matcher(fileElement.getSkeleton().toString());
+		if (!m.find()) {
+			return null;
+		}
+		double seconds = Double.parseDouble(m.group(1));
+		return Duration.ofMillis(Math.round(seconds * 1000));
+	}
+
 	public static void main(String[] args) {
 		
 		Locale locale = new Locale("en-us");

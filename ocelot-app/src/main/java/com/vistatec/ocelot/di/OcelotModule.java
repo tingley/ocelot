@@ -12,6 +12,7 @@ import com.google.inject.Scopes;
 import com.vistatec.ocelot.DefaultPlatformSupport;
 import com.vistatec.ocelot.OSXPlatformSupport;
 import com.vistatec.ocelot.OcelotApp;
+import com.vistatec.ocelot.timer.ReviewTimeController;
 import com.vistatec.ocelot.PlatformSupport;
 import com.vistatec.ocelot.config.Configs;
 import com.vistatec.ocelot.config.ConfigurationException;
@@ -76,6 +77,7 @@ public class OcelotModule extends AbstractModule {
         LQIGridController lqiGridController = null;
         FindAndReplaceController frController = null;
         SpellcheckController scController = null;
+        ReviewTimeController reviewTimeController = null;
         ProfileManager profileManager = null;
         try {
             File ocelotDir = new File(System.getProperty("user.home"), ".ocelot");
@@ -117,6 +119,8 @@ public class OcelotModule extends AbstractModule {
             eventQueue.registerListener(frController);
             scController = new SpellcheckController(eventQueue, ocelotCfgService);
             eventQueue.registerListener(scController);
+            reviewTimeController = new ReviewTimeController(ocelotCfgService);
+            eventQueue.registerListener(reviewTimeController);
         } catch (IOException | TransferException | ConfigurationException ex) {
             LOG.error("Failed to initialize configuration", ex);
             System.exit(1);
@@ -130,6 +134,7 @@ public class OcelotModule extends AbstractModule {
         bind(TmGuiManager.class).toInstance(tmGuiManager);
         bind(FindAndReplaceController.class).toInstance(frController);
         bind(SpellcheckController.class).toInstance(scController);
+        bind(ReviewTimeController.class).toInstance(reviewTimeController);
         bind(ProfileManager.class).toInstance(profileManager);
 
 		bindServices(eventQueue, profileCfgService, ocelotCfgService, lqiCfgService, docStats);

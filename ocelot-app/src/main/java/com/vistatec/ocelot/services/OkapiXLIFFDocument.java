@@ -1,8 +1,10 @@
 package com.vistatec.ocelot.services;
 
 import java.io.File;
+import java.time.Duration;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Optional;
 
 import com.vistatec.ocelot.segment.model.OcelotSegment;
 import com.vistatec.ocelot.xliff.XLIFFDocument;
@@ -65,5 +67,10 @@ class OkapiXLIFFDocument implements XLIFFDocument {
 	@Override
 	public String getOriginal() {
 		return original;
+	}
+
+	@Override
+	public Optional<Duration> getRecordedReviewTime() {
+		return parser.getRecordedReviewTime();
 	}
 }

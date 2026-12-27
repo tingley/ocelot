@@ -75,6 +75,10 @@ spellcheck (LanguageTool), LQI grids, and a jar-based plugin system.
   `BaseSegmentVariant` (`tripleModel`), `LinkEnrichment`, `TerminologyEnrichment`
   and the `FremePlugin` interface. Enrichments map to ITS Text Analysis /
   Terminology metadata (`its/model/*MetaData`).
+- **Review time** is a core feature (`timer/`), off by default (View > Track
+  Review Time, `trackReviewTime` in `ocelot_cfg.json`). It is stored in the
+  XLIFF 1.2 header as `<count-group name="review_time">` (in seconds), read back
+  on open and added to. XLIFF 2.0 has no place for it (`updateTiming` is a no-op).
 - Link-enrichment images are downloaded lazily in `LinkEnrichment.getImage()`.
   Parsing must not do network I/O.
 - Config lives in `~/.ocelot` (`ConfigurationManager`).

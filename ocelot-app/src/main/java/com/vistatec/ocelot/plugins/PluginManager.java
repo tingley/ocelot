@@ -28,7 +28,6 @@
  */
 package com.vistatec.ocelot.plugins;
 
-import java.awt.Component;
 import java.awt.Window;
 import java.awt.event.ActionEvent;
 import java.awt.event.ActionListener;
@@ -112,7 +111,6 @@ public class PluginManager implements OcelotEventQueueListener {
 			ReportPlugin.class,
 			FremePlugin.class,
 			QualityPlugin.class,
-			TimerPlugin.class,
 			SaveProviderPlugin.class,
 			OpenProviderPlugin.class
 	));
@@ -120,7 +118,6 @@ public class PluginManager implements OcelotEventQueueListener {
 	private Map<SegmentPlugin, Boolean> segPlugins = new HashMap<>();
 	private Map<ReportPlugin, Boolean> reportPlugins = new HashMap<>();
 	private Map<FremePlugin, Boolean> fremePlugins = new HashMap<>();
-	private Map<TimerPlugin, Boolean> timerPlugins = new HashMap<>();
 	private Map<SaveProviderPlugin, Boolean> saveProviderPlugins = new HashMap<>();
 	private Map<OpenProviderPlugin, Boolean> openProviderPlugins = new HashMap<>();
 	private FremePluginManager fremeManager;
@@ -155,13 +152,11 @@ public class PluginManager implements OcelotEventQueueListener {
 		Set<? extends Plugin> reportPlugins = getReportPlugins();
         Set<? extends Plugin> fremePlugins = getFremePlugins();
         Set<? extends Plugin> qualityPlugins = getQualityPlugins();
-        Set<? extends Plugin> timerPlugins = getTimerPlugins();
 		plugins.addAll(itsPlugins);
 		plugins.addAll(segmentPlugins);
 		plugins.addAll(reportPlugins);
         plugins.addAll(fremePlugins);
         plugins.addAll(qualityPlugins);
-        plugins.addAll(timerPlugins);
         plugins.addAll(getSaveProviderPlugins());
         plugins.addAll(getOpenProviderPlugins());
 		return plugins;
@@ -190,9 +185,6 @@ public class PluginManager implements OcelotEventQueueListener {
 		return qualityPluginManager.getPlugins().keySet();
 	}
         
-    public Set<TimerPlugin> getTimerPlugins() {
-    	return this.timerPlugins.keySet();
-    }
 
 	public Set<SaveProviderPlugin> getSaveProviderPlugins() {
 		return this.saveProviderPlugins.keySet();
@@ -222,9 +214,6 @@ public class PluginManager implements OcelotEventQueueListener {
 		} else if (plugin instanceof QualityPlugin) {
 			QualityPlugin qualityPlugin = (QualityPlugin) plugin;
 			enabled = qualityPluginManager.getPlugins().get(qualityPlugin);
-		} else if (plugin instanceof TimerPlugin) {
-			TimerPlugin timerPlugin = (TimerPlugin) plugin;
-			enabled = timerPlugins.get(timerPlugin);
 		} else if (plugin instanceof SaveProviderPlugin) {
 			SaveProviderPlugin saveProviderPlugin = (SaveProviderPlugin) plugin;
 			enabled = saveProviderPlugins.get(saveProviderPlugin);
@@ -256,10 +245,6 @@ public class PluginManager implements OcelotEventQueueListener {
 		} else if (plugin instanceof QualityPlugin) {
 			QualityPlugin qualityPlugin = (QualityPlugin) plugin;
 			qualityPluginManager.enablePlugin(qualityPlugin, enabled);
-		} else if (plugin instanceof TimerPlugin) {
-			TimerPlugin timerPlugin = (TimerPlugin) plugin;
-			timerPlugins.put(timerPlugin, enabled);
-			timerPlugin.getTimerWidget().setEnabled(enabled);
 		} else if (plugin instanceof SaveProviderPlugin) {
 			SaveProviderPlugin saveProviderPlugin = (SaveProviderPlugin) plugin;
 			saveProviderPlugins.put(saveProviderPlugin, enabled);
@@ -328,7 +313,6 @@ public class PluginManager implements OcelotEventQueueListener {
 				}
 			}
 		}
-		handleTimerOnUserAction();
 	}
 
 	/**
@@ -396,12 +380,6 @@ public class PluginManager implements OcelotEventQueueListener {
 			reportPlugin.onOpenFile(filename, segments);
 		}
 		qualityPluginManager.initOpenedFileSettings(segments, filename);
-		for(TimerPlugin timerPlugin: timerPlugins.keySet()){
-			if(isEnabled(timerPlugin)){
-				timerPlugin.resetTimer();
-				timerPlugin.startTimer();
-			}
-		}
 	}
 
 	public void notifySavedFile(String filename) {
@@ -416,14 +394,6 @@ public class PluginManager implements OcelotEventQueueListener {
 			}
 		}
 		
-	}
-	
-	public void notifyBeforeSaveFile(){
-		for(TimerPlugin timerPlugin: timerPlugins.keySet() ){
-			if(isEnabled(timerPlugin)){
-				timerPlugin.stopTimer();
-			}
-		}
 	}
 
 	/**
@@ -499,7 +469,6 @@ public class PluginManager implements OcelotEventQueueListener {
 		itsPlugins = loadPlugins(ITSPlugin.class);
 		segPlugins = loadPlugins(SegmentPlugin.class);
 		reportPlugins = loadPlugins(ReportPlugin.class);
-		timerPlugins = loadPlugins(TimerPlugin.class);
 		saveProviderPlugins = loadPlugins(SaveProviderPlugin.class);
 		openProviderPlugins = loadPlugins(OpenProviderPlugin.class);
 
@@ -740,33 +709,23 @@ public class PluginManager implements OcelotEventQueueListener {
 	}
 
 
-    private void handleTimerOnUserAction(){
-    	for(TimerPlugin timerPlugin: timerPlugins.keySet()){
-			if(isEnabled(timerPlugin)){
-				timerPlugin.recordUserActivity();
-			}
-		}
-    }
 	
 	@Subscribe
 	public void handleLqiDeleted(LQIRemoveEvent event) {
 
 		qualityPluginManager.removedQualityIssue(event.getLQI());
-		handleTimerOnUserAction();
 	}
 
 	@Subscribe
 	public void handleLqiAdded(LQIAdditionEvent event) {
 
 		qualityPluginManager.addQualityIssue(event.getLQI());
-		handleTimerOnUserAction();
 	}
 
 	@Subscribe
 	public void handleLqiEdited(LQIEditEvent event) {
 		qualityPluginManager.editedQualityIssue(event.getOldLQI(),
 		        event.getLQI());
-		handleTimerOnUserAction();
 	}
 	
 	@Subscribe
@@ -790,33 +749,6 @@ public class PluginManager implements OcelotEventQueueListener {
 		return items;
 	}
 	
-	public List<Component> getToolBarComponents(){
-		
-		List<Component> components = new ArrayList<Component>();
-		if(timerPlugins != null && !timerPlugins.isEmpty()){
-			TimerPlugin timerPlugin = timerPlugins.keySet().iterator().next();
-			Component timerWidget = timerPlugin.getTimerWidget();
-			if(isEnabled(timerPlugin) ){
-				timerWidget.setEnabled(true);
-			} else {
-				timerWidget.setEnabled(false );
-			}
-			components.add(timerWidget);
-		}
-		
-		return components;
-	}
-
-	public Double getTimerSeconds() {
-		Double time = null;
-		if(timerPlugins != null && !timerPlugins.isEmpty()){
-			TimerPlugin timerPlugin = timerPlugins.keySet().iterator().next();
-			if(isEnabled(timerPlugin)){
-				time = timerPlugin.getSeconds();
-			}
-		}
-		return time;
-	}
 	public List<JMenuItem> getSegmentTextContextMenuItems(final OcelotSegment segment, final String text, final int offset, final boolean target, final Window ownerWindow){		
 		
 		List<JMenuItem> items = new ArrayList<JMenuItem>();		

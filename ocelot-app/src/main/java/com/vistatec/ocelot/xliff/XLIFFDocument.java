@@ -1,7 +1,9 @@
 package com.vistatec.ocelot.xliff;
 
 import java.io.File;
+import java.time.Duration;
 import java.util.List;
+import java.util.Optional;
 
 import com.vistatec.ocelot.segment.model.OcelotSegment;
 
@@ -20,4 +22,9 @@ public interface XLIFFDocument {
     public XLIFFVersion getVersion();
     
     public String getOriginal();
+
+    /** Review time recorded in the file by earlier sessions, if any. */
+    default Optional<Duration> getRecordedReviewTime() {
+        return Optional.empty();
+    }
 }

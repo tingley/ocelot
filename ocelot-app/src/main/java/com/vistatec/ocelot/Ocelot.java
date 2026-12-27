@@ -91,11 +91,11 @@ import com.vistatec.ocelot.config.JsonConfigService;
 import com.vistatec.ocelot.config.OcelotJsonConfigService;
 import com.vistatec.ocelot.config.TransferException;
 import com.vistatec.ocelot.config.json.OcelotAzureConfig;
+import com.vistatec.ocelot.timer.ReviewTimeController;
 import com.vistatec.ocelot.di.OcelotModule;
 import com.vistatec.ocelot.events.ConfigTmRequestEvent;
 import com.vistatec.ocelot.events.LQIConfigurationSelectionChangedEvent;
 import com.vistatec.ocelot.events.LQIConfigurationsChangedEvent;
-import com.vistatec.ocelot.events.NewPluginsInstalled;
 import com.vistatec.ocelot.events.OcelotEditingEvent;
 import com.vistatec.ocelot.events.OpenFileEvent;
 import com.vistatec.ocelot.events.PluginAddedEvent;
@@ -141,6 +141,8 @@ public class Ocelot extends JPanel
 	private JMenuItem menuPlugins;
 	private JCheckBoxMenuItem menuTgtDiff;
 	private JCheckBoxMenuItem menuShowNotTrans;
+	private JCheckBoxMenuItem menuTrackTime;
+	private final ReviewTimeController reviewTime;
 	private JMenuItem menuColumns;
 	private JMenuItem menuConfigTm;
 	private JMenuItem menuSaveAsTmx;
@@ -188,6 +190,7 @@ public class Ocelot extends JPanel
 		eventQueue.registerListener(ocelotApp);
 		this.frController = ocelotScope.getInstance(FindAndReplaceController.class);
         this.scController = ocelotScope.getInstance(SpellcheckController.class);
+		this.reviewTime = ocelotScope.getInstance(ReviewTimeController.class);
 		this.configService = (OcelotJsonConfigService) ocelotScope.getInstance(JsonConfigService.class);
 		setEnableStorage(configService);
 		this.profileManager = ocelotScope.getInstance(ProfileManager.class);
@@ -293,6 +296,12 @@ public class Ocelot extends JPanel
 			frController.displayDialog(mainframe);
 		} else if (e.getSource() == this.menuSpellcheck) {
             scController.displayDialog(mainframe);
+		} else if (e.getSource() == menuTrackTime) {
+			try {
+				reviewTime.setEnabled(menuTrackTime.isSelected());
+			} catch (TransferException e1) {
+				LOG.warn("Unable to save the \"Track Review Time\" setting", e1);
+			}
 		} else if (e.getSource().equals(menuShowNotTrans)) {
 			try {
 				segmentView.toggleNotTranslatableSegments(menuShowNotTrans.isSelected());
@@ -562,6 +571,12 @@ public class Ocelot extends JPanel
 		menuShowNotTrans.setSelected(configService.isShowNotTranslatableRows());
 		menuView.add(menuShowNotTrans);
 
+		menuTrackTime = new JCheckBoxMenuItem("Track Review Time");
+		menuTrackTime.setToolTipText("Measure time spent reviewing and save it in XLIFF 1.2 files");
+		menuTrackTime.addActionListener(this);
+		menuTrackTime.setSelected(reviewTime.isEnabled());
+		menuView.add(menuTrackTime);
+
 		menuColumns = new JMenuItem("Configure Columns");
 		menuColumns.addActionListener(this);
 		menuView.add(menuColumns);
@@ -652,7 +667,7 @@ public class Ocelot extends JPanel
 		initializeMenuBar();
 		try {
 			toolBar = new OcelotToolBar(this, lqiGridController.getConfigService().readLQIConfig(), eventQueue);
-			toolBar.addPluginWidgets(ocelotApp.getPluginToolBarWidgets());
+			toolBar.setWidgets(List.of(reviewTime.widget()));
 		} catch (TransferException e1) {
 			// TODO Auto-generated catch block
 			e1.printStackTrace();
@@ -957,11 +972,6 @@ public class Ocelot extends JPanel
 
 	}
 
-	@Subscribe
-	public void handlePluginInstalled(NewPluginsInstalled event) {
-
-		toolBar.addPluginWidgets(ocelotApp.getPluginToolBarWidgets());
-	}
 
 	private void setEnableStorage(OcelotJsonConfigService configService) {
 

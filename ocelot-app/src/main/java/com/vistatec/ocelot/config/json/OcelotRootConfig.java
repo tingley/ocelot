@@ -12,6 +12,8 @@ public class OcelotRootConfig implements RootConfig {
 	private LingoTekConfig lingoTek;
 	private OcelotAzureConfig azure;
     private SpellingConfig spellingConfig;
+	/** Whether to measure review time and save it in XLIFF 1.2 files. */
+	private boolean trackReviewTime;
 
 	public OcelotRootConfig() {
 		
@@ -53,6 +55,14 @@ public class OcelotRootConfig implements RootConfig {
     public SpellingConfig getSpellingConfig() {
         return spellingConfig;
     }
+
+	public boolean isTrackReviewTime() {
+		return trackReviewTime;
+	}
+
+	public void setTrackReviewTime(boolean trackReviewTime) {
+		this.trackReviewTime = trackReviewTime;
+	}
 
 	public void addPlugin(PluginConfig plugin) {
 

@@ -229,7 +229,7 @@ public class OcelotToolBar extends JToolBar {
 	}
 	
 	
-	public void addPluginWidgets(List<Component> widgets){
+	public void setWidgets(List<Component> widgets){
 		
 		removeAll();
 		insertComponents(widgets);

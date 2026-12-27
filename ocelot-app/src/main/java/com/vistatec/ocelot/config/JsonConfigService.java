@@ -61,6 +61,10 @@ public interface JsonConfigService {
     public boolean isShowNotTranslatableRows();
     
     public void saveNotTransRowConfig(boolean showNotTransRows) throws TransferException;
+
+    public boolean isTrackReviewTime();
+
+    public void saveTrackReviewTime(boolean track) throws TransferException;
     
     public LingoTekConfig getLingoTekConfigurationParams();
     
