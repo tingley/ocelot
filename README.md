@@ -2,23 +2,11 @@ Ocelot
 ======
 Ocelot is an open source workbench for working with XLIFF files in a post-editing and language review environment. It implements the localization quality issue and provenance data categories from the proposed ITS 2.0 standard and utilizes the Okapi Framework for parsing XLIFF files.
 
-**Build Status:** [![build status](https://api.travis-ci.org/vistatec/ocelot.svg?branch=dev)](https://travis-ci.org/vistatec/ocelot/)
-
-## Downloading and Running ##
-A pre-compiled version of Ocelot is available from the [Okapi downloads
-page](https://bintray.com/okapi/Distribution/Ocelot).  Ocelot is distributed
-as a JAR file that will run on any platform that has Java 17 or later
-installed. There is also a native executable for Windows.
-
-These files are also available on the [Releases page](https://github.com/vistatec/ocelot/releases).
+This fork is modified and updated by @tingley.  It should be considered a work in progress.
 
 ## Documentation ##
 Additional documentation is available on the 
 [Ocelot wiki](http://open.vistatec.com/ocelot).
-
-## Reporting Issues ##
-To report a bug or request an enhancement, please create an account 
-in the [Ocelot JIRA](https://ocelot.atlassian.net/browse/OC) and track all issues there.
 
 ## Requirements ##
 * Java 17 or later
@@ -30,8 +18,7 @@ Ocelot uses Maven, so all dependencies should be resolved upon build (`./mvnw pa
 
 ### Mac Builds ###
 There is currently no Mac application bundle: on a Mac, run the jar with Java 17
-or later. (The old bundle's launcher, from Oracle's 2012 appbundler, doesn't run
-on Apple Silicon or with current Java.)
+or later.
 
 ### Release packaging
 Use
