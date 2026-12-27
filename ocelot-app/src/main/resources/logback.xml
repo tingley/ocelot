@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Ocelot's logging. To use another file, start Ocelot with
+     -Dlogback.configurationFile=<path>. -->
+<configuration>
+	<appender name="stderr" class="ch.qos.logback.core.ConsoleAppender">
+		<target>System.err</target>
+		<encoder>
+			<pattern>%level - %msg%n</pattern>
+		</encoder>
+	</appender>
+
+	<!-- ocelot.log in the working directory, rolled at 10 MB.
+	     Logback keeps at most 20 old files (ocelot.log.1 to .20). -->
+	<appender name="log_file" class="ch.qos.logback.core.rolling.RollingFileAppender">
+		<file>ocelot.log</file>
+		<rollingPolicy class="ch.qos.logback.core.rolling.FixedWindowRollingPolicy">
+			<fileNamePattern>ocelot.log.%i</fileNamePattern>
+			<minIndex>1</minIndex>
+			<maxIndex>20</maxIndex>
+		</rollingPolicy>
+		<triggeringPolicy class="ch.qos.logback.core.rolling.SizeBasedTriggeringPolicy">
+			<maxFileSize>10MB</maxFileSize>
+		</triggeringPolicy>
+		<encoder>
+			<pattern>[%d{yyyy-MM-dd HH:mm:ss Z}] %level %logger{1}: %msg%n</pattern>
+		</encoder>
+	</appender>
+
+	<logger name="com.vistatec" level="DEBUG"/>
+
+	<root level="WARN">
+		<appender-ref ref="stderr"/>
+		<appender-ref ref="log_file"/>
+	</root>
+</configuration>

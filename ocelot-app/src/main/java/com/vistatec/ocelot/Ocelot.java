@@ -80,7 +80,6 @@ import javax.swing.SwingUtilities;
 import javax.swing.UIManager;
 import javax.swing.text.JTextComponent;
 
-import org.apache.log4j.PropertyConfigurator;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -843,13 +842,11 @@ public class Ocelot extends JPanel
 		dialog.setVisible(true);
 	}
 
+	/**
+	 * Logging is configured by logback.xml, or by the file the
+	 * logback.configurationFile system property names.
+	 */
 	public static void main(String[] args) throws IOException, IllegalAccessException, InstantiationException {
-		if (System.getProperty("log4j.configuration") == null) {
-			PropertyConfigurator.configure(Ocelot.class.getResourceAsStream("/log4j.properties"));
-		} else {
-			PropertyConfigurator.configure(System.getProperty("log4j.configuration"));
-		}
-
 		startOcelot();
 	}
 

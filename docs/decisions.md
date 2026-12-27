@@ -71,6 +71,14 @@ call someone might reasonably undo, and delete it once it has been revisited.
 - **Azure: a failed queue message is only logged**, and the user still sees
   "saved". That's the old behavior, kept as it was.
 
+## Logging
+
+- **Logback, not log4j2**, as the slf4j backend, since Okapi's own deployments
+  use logback. The old `-Dlog4j.configuration` override is gone (logback can't
+  read log4j files); use `-Dlogback.configurationFile`. Logback's fixed-window
+  rolling keeps at most 20 old logs, so `ocelot.log` now keeps 20 files of
+  10 MB, not 30.
+
 ## Configuration
 
 - **Old configs aren't migrated.** The main config now ignores unknown keys

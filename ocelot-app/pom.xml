@@ -52,14 +52,14 @@
 			<scope>test</scope>
 		</dependency>
 
-		<!-- Logging: slf4j over reload4j (maintained, drop-in log4j 1.2 fork) -->
+		<!-- Logging: slf4j over logback, configured by logback.xml -->
 		<dependency>
 			<groupId>org.slf4j</groupId>
 			<artifactId>slf4j-api</artifactId>
 		</dependency>
 		<dependency>
-			<groupId>org.slf4j</groupId>
-			<artifactId>slf4j-reload4j</artifactId>
+			<groupId>ch.qos.logback</groupId>
+			<artifactId>logback-classic</artifactId>
 		</dependency>
 
 		<dependency>

@@ -52,9 +52,10 @@ spellcheck (LanguageTool), LQI grids, and a jar-based plugin system.
   the index is unreadable. `FSDirectory.open` creates the directory, so check
   for an index with `DirectoryReader.indexExists`, not `File.exists()`.
 - **Jena 5.x** (tests only) is the newest Jena on Java 17 (Jena 6 needs Java 21).
-- **Logging:** slf4j 2 over reload4j (a maintained fork of log4j 1.2), so
-  `log4j.properties` and `PropertyConfigurator` in `Ocelot.main` still work. Use
-  slf4j in code, not `org.apache.log4j`.
+- **Logging:** slf4j 2 over logback (as in Okapi's own deployments), configured
+  by `logback.xml` in the app jar, or `-Dlogback.configurationFile=<path>`. Tests
+  use `src/test/resources/logback-test.xml` (stderr only, no `ocelot.log`). Use
+  slf4j in code.
 - Okapi 1.48 renders XLIFF 1.2 `<ph ctype="x">` codes as `<x{id}/>` (used to be
   `<ph{hash}/>`). Tests with hard-coded display-text offsets depend on this.
 
