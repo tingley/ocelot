@@ -1,0 +1,133 @@
+events.ConcordanceSearchEvent
+    tm.gui.TmGuiManager.handleConcordanceSearchEvent
+events.ConfigTmRequestEvent
+    tm.gui.TmGuiManager.handleConfigTmRequest
+events.EnrichmentViewEvent
+    plugins.PluginManager.enrichmentViewRequest
+events.EnrichmentsChangedEvent
+    OcelotApp.enrichmentsChanged
+events.GoToSegmentEvent
+    segment.view.SegmentView.onGoToSegmentEvent
+events.HighlightEvent
+    segment.view.SegmentView.highlightStrings
+events.ItsDocStatsAddedProvEvent
+    services.ITSDocStatsService.addProvenanceStats
+events.ItsDocStatsChangedEvent
+    its.stats.view.ITSDocStatsTableView.docStatsChanged
+events.ItsDocStatsClearEvent
+    services.ITSDocStatsService.clear
+events.ItsDocStatsRecalculateEvent
+    services.ITSDocStatsService.recalculateStats
+events.ItsDocStatsRemovedLqiEvent
+    services.ITSDocStatsService.removeLQIStats
+events.ItsDocStatsUpdateLqiEvent
+    services.ITSDocStatsService.updateLQIStats
+events.ItsSelectionEvent
+    segment.view.SegmentAttributeView.metadataSelected
+    DetailView.metadataSelected
+events.LQIAdditionEvent
+    extensions.ExtensionHost.issueAdded
+    plugins.PluginManager.handleLqiAdded
+    services.SegmentServiceImpl.addLQI
+    SegmentErrorChecker.onLqiAdded
+events.LQIConfigurationSelectionChangedEvent
+    extensions.ExtensionHost.qualityGridSelected
+    plugins.PluginManager.handleLQIConfigSelected
+    lqi.LQIGridController.handleLQIConfigSelected
+    spellcheck.SpellcheckController.lqiConfigChanged
+    quality.QualityScoreController.gridSelected
+    Ocelot.handleNewLqiConfigSelected
+events.LQIConfigurationsChangedEvent
+    extensions.ExtensionHost.qualityGridsSaved
+    quality.QualityScoreController.gridsSaved
+    Ocelot.handleLqiConfigSavedEvent
+events.LQIEditEvent
+    extensions.ExtensionHost.issueChanged
+    plugins.PluginManager.handleLqiEdited
+    services.SegmentServiceImpl.editLQI
+events.LQIEvent
+    timer.ReviewTimeController.issueActivity
+    quality.QualityScoreController.issuesChanged
+events.LQIModificationEvent
+    segment.view.SegmentView.notifyModifiedLQI
+    its.view.LanguageQualityIssueTableView.handleLQIUpdate
+    segment.view.SegmentAttributeView.lqiModification
+events.LQIRemoveEvent
+    extensions.ExtensionHost.issueRemoved
+    plugins.PluginManager.handleLqiDeleted
+    services.SegmentServiceImpl.removeLQI
+    SegmentErrorChecker.onLqiDeleted
+events.OcelotEditingEvent
+    lqi.LQIGridController.handleOcelotEditingEvent
+events.OpenFileEvent
+    tm.okapi.OkapiTmxWriter.setOpenFileLangs
+    tm.gui.match.TmGuiMatchController.openFile
+    findrep.FindAndReplaceController.fileOpened
+    spellcheck.SpellcheckController.fileOpened
+    quality.QualityScoreController.documentOpened
+    Ocelot.handleFileOpenedEvent
+    segment.view.SegmentView.openFile
+    its.view.LanguageQualityIssueTableView.fileOpened
+    its.view.LanguageQualityIssueTableView.openFile
+    its.view.ProvenanceTableView.fileOpened
+    its.view.TextAnalysisTableView.fileOpened
+    its.view.TermsTableView.fileOpened
+    its.view.OtherITSTableView.fileOpened
+    DetailView.openFile
+events.PluginAddedEvent
+    Ocelot.notifyPluginAdded
+events.ProfileChangedEvent
+    Ocelot.onProfileChanged
+events.ProvenanceAddEvent
+    services.SegmentServiceImpl.addProvenance
+    OcelotApp.provenanceAdded
+events.RefreshSegmentView
+    tm.gui.TmGuiManager.updateSegmentView
+    segment.view.SegmentView.updateSegmentView
+events.ReplaceDoneEvent
+    findrep.FindAndReplaceController.handleReplaceAllDone
+    spellcheck.SpellcheckController.handleReplaceAllDone
+events.ReplaceEvent
+    segment.view.SegmentView.replace
+events.SegmentEditEvent
+    services.OkapiXliffService.updateSegment
+    SegmentErrorChecker.onSegmentEdited
+    OcelotApp.segmentEdit
+    segment.view.SegmentView.handleTargetUpdatedFromMatch
+    segment.view.SegmentView.notifySegmentEdit
+events.SegmentEvent
+    timer.ReviewTimeController.segmentActivity
+events.SegmentNoteEditEvent
+    services.OkapiXliffService.updateNotes
+    OcelotApp.noteEdit
+events.SegmentNoteUpdatedEvent
+    services.SegmentServiceImpl.updateSegmentNote
+events.SegmentRowsSortedEvent
+    findrep.FindAndReplaceController.segmentsSorted
+    spellcheck.SpellcheckController.segmentsSorted
+events.SegmentSelectionEvent
+    lqi.LQIGridController.handleSegmentSelection
+    tm.gui.TmGuiManager.handleSegmentSelected
+    its.view.LanguageQualityIssueTableView.segmentSelected
+    its.view.ProvenanceTableView.segmentSelected
+    its.view.TextAnalysisTableView.segmentSelected
+    its.view.TermsTableView.segmentSelected
+    its.view.OtherITSTableView.segmentSelected
+    DetailView.setSegment
+events.SegmentTargetEditEvent
+    spellcheck.SpellcheckController.segmentTargetEdited
+events.SegmentTargetEnterEvent
+    extensions.ExtensionHost.segmentEntered
+events.SegmentTargetExitEvent
+    extensions.ExtensionHost.segmentExited
+events.SegmentTargetResetEvent
+    services.SegmentServiceImpl.resetSegmentTarget
+    segment.view.SegmentView.notifySegmentTargetReset
+events.SegmentTargetUpdateEvent
+    services.SegmentServiceImpl.updateSegmentTarget
+events.SegmentTargetUpdateFromMatchEvent
+    segment.view.SegmentView.handleTargetUpdatedFromMatch
+events.TextAnalysisAddedEvent
+    its.view.TextAnalysisTableView.handleTextAnalysisAddedEvent
+events.UserProfileSaveEvent
+    services.ProvenanceService.saveUserProvenance
