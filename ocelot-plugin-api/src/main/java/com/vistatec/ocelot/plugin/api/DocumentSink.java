@@ -12,6 +12,14 @@ import java.nio.file.Path;
 public interface DocumentSink extends OcelotExtension {
 
 	/**
+	 * Whether the menu entry is enabled, e.g. false until the plugin is
+	 * configured. Checked each time the menu is shown.
+	 */
+	default boolean isReady() {
+		return true;
+	}
+
+	/**
 	 * Sends a saved copy of the document somewhere.
 	 *
 	 * @param savedCopy the document as just saved, in a temporary file that

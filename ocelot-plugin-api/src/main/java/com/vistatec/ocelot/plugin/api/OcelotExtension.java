@@ -1,5 +1,7 @@
 package com.vistatec.ocelot.plugin.api;
 
+import java.util.Optional;
+
 import org.pf4j.ExtensionPoint;
 
 /**
@@ -23,5 +25,19 @@ public interface OcelotExtension extends ExtensionPoint {
 
 	/** Called when the extension is disabled or Ocelot shuts down. */
 	default void dispose() {
+	}
+
+	/**
+	 * Settings for this extension, shown as a page titled {@link #displayName()}
+	 * in Ocelot's settings dialog and reachable from the Plugin Manager. Called
+	 * each time the dialog opens.
+	 * <p>
+	 * Settings belong to the plugin, so a plugin with several extensions should
+	 * return a page from only one of them.
+	 *
+	 * @return a new page, or empty if there is nothing to configure
+	 */
+	default Optional<SettingsPage> createSettingsPage() {
+		return Optional.empty();
 	}
 }
