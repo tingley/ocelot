@@ -17,9 +17,8 @@ spellcheck (LanguageTool), LQI grids, and a jar-based plugin system.
   with the PF4J descriptor in its manifest.
 - `ocelot-samples/` — an example PF4J plugin (a `DocumentListener` and an
   `ActionProvider`), built with everything else but not shipped.
-- Origin is `vistatec/ocelot` (fallow); active work is on the `ct` remote
-  (`tingley/ocelot`). Branch lineage: `okapi_m40` (Okapi 1.40) →
-  `okapi_m40-plugins` (plugin refactor) → `okapi_148` (Okapi 1.48, Java 17).
+- Origin is `vistatec/ocelot` (upstream `master`/`dev`); active work
+  is on the `main` branch in the `tingley/ocelot` remote.
 
 ## Build & test
 
