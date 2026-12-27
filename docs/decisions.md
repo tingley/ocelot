@@ -119,8 +119,14 @@ call someone might reasonably undo, and delete it once it has been revisited.
   recommendation, not a standard) uses `x-its` for markers that only carry ITS
   attributes. Okapi writes `x-its` too. Older Ocelot versions still read
   `x-its` files: Okapi turns the ITS attributes into Text Analysis whatever the
-  `mtype` is. XLIFF 2.0 files still get `type="its:any"`. XLIFF 2.1's ITS
-  module uses `its:generic` instead, but Ocelot writes 2.0.
+  `mtype` is. XLIFF 2.0 files still get `type="its:any"`, which is also what
+  Okapi's own XLIFF 2 library writes (`ITSWriter.annotate` in
+  `okapi-lib-xliff2`, 1.40 and 1.48), so Ocelot's 2.0 output matches Okapi's.
+  XLIFF 2.1's ITS module uses `its:generic` instead, but Ocelot writes 2.0.
+  Ocelot writes these markers itself (the annotation writer edits the saved
+  file's DOM), with one value per enrichment type for both versions. That's
+  probably how the 2.0 value ended up in 1.2 files: both were added in one
+  2015 commit (c5a56b8).
 - **The `mtype` of an entity marker is dropped on read and re-created on
   write.** Okapi 1.48 keeps any 1.2 `mtype` it has no meaning for as an
   annotation of its own (`xliff_mrk_custom_type`). Left in place, it kept the
