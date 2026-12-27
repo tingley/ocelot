@@ -132,7 +132,7 @@ public class OcelotModule extends AbstractModule {
             eventQueue.registerListener(reviewTimeController);
             qualityScoreController = new QualityScoreController(ocelotCfgService, lqiCfgService);
             eventQueue.registerListener(qualityScoreController);
-            extensionHost.setQualityGridSource(qualityScoreController::activeGrid);
+            extensionHost.setQualityGrid(qualityScoreController.activeGrid());
         } catch (IOException | TransferException | ConfigurationException ex) {
             LOG.error("Failed to initialize configuration", ex);
             System.exit(1);

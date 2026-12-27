@@ -636,19 +636,25 @@ public class ExtensionHost implements OcelotEventQueueListener {
 
 	// ---- Quality grid
 
-	/** Where the active LQI grid comes from; set once the grid is loaded. */
-	private Supplier<LQIGridConfiguration> qualityGridSource = () -> null;
+	/**
+	 * The active LQI grid. Kept here, from the grid events, rather than read
+	 * from another component, so that plugins asking for it while they're told
+	 * about a change see the new grid whichever handler runs first.
+	 */
+	private volatile LQIGridConfiguration qualityGrid;
 
-	public void setQualityGridSource(Supplier<LQIGridConfiguration> source) {
-		this.qualityGridSource = source;
+	/** Sets the active grid at startup, before any grid event. */
+	public void setQualityGrid(LQIGridConfiguration grid) {
+		this.qualityGrid = grid;
 	}
 
 	Optional<QualityGrid> qualityGrid() {
-		LQIGridConfiguration grid = qualityGridSource.get();
+		LQIGridConfiguration grid = qualityGrid;
 		return grid == null ? Optional.empty() : Optional.of(Snapshots.grid(grid));
 	}
 
-	private void notifyQualityGridListeners(LQIGridConfiguration grid) {
+	private void qualityGridChanged(LQIGridConfiguration grid) {
+		qualityGrid = grid;
 		if (grid == null) {
 			return;
 		}
@@ -663,13 +669,13 @@ public class ExtensionHost implements OcelotEventQueueListener {
 
 	@Subscribe
 	public void qualityGridSelected(LQIConfigurationSelectionChangedEvent e) {
-		notifyQualityGridListeners(e.getNewSelectedConfiguration());
+		qualityGridChanged(e.getNewSelectedConfiguration());
 	}
 
 	@Subscribe
 	public void qualityGridsSaved(LQIConfigurationsChangedEvent e) {
 		if (e.getLqiGridSavedConfigurations() != null) {
-			notifyQualityGridListeners(e.getLqiGridSavedConfigurations().getActiveConfiguration());
+			qualityGridChanged(e.getLqiGridSavedConfigurations().getActiveConfiguration());
 		}
 	}
 

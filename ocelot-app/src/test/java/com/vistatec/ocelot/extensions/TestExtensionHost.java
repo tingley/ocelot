@@ -37,6 +37,7 @@ import com.vistatec.ocelot.config.JsonConfigService;
 import com.vistatec.ocelot.config.UserProvenance;
 import com.vistatec.ocelot.events.LQIAdditionEvent;
 import com.vistatec.ocelot.events.LQIConfigurationSelectionChangedEvent;
+import com.vistatec.ocelot.events.LQIConfigurationsChangedEvent;
 import com.vistatec.ocelot.events.LQIRemoveEvent;
 import com.vistatec.ocelot.events.api.EventBusWrapper;
 import com.vistatec.ocelot.events.api.OcelotEventQueue;
@@ -44,6 +45,7 @@ import com.vistatec.ocelot.extensions.testplugin.RecordingExtension;
 import com.vistatec.ocelot.its.model.LanguageQualityIssue;
 import com.vistatec.ocelot.lqi.model.LQIErrorCategory;
 import com.vistatec.ocelot.lqi.model.LQIGridConfiguration;
+import com.vistatec.ocelot.lqi.model.LQIGridConfigurations;
 import com.vistatec.ocelot.segment.model.OcelotSegment;
 import com.vistatec.ocelot.xliff.XLIFFDocument;
 
@@ -219,15 +221,33 @@ public class TestExtensionHost {
 	public void qualityGridChangesReachListeners() throws Exception {
 		LQIGridConfiguration active = new LQIGridConfiguration();
 		active.setName("Active");
-		host.setQualityGridSource(() -> active);
+		host.setQualityGrid(active);
 		LQIGridConfiguration selected = new LQIGridConfiguration();
 		selected.setName("Vendor grid");
 		selected.setThreshold(98.0);
 		selected.setSupplier("ACME");
 		selected.setErrorCategories(List.of(new LQIErrorCategory("terminology"), new LQIErrorCategory("style")));
 		eventQueue.post(new LQIConfigurationSelectionChangedEvent(selected, active));
-		// The listener sees the new grid, and reads the context's (here, the stub source's).
-		assertEquals("Vendor grid:98.0:2:ACME:Active", setting("gridChanged"));
+		// The listener sees the new grid, and so does the context while it's being told.
+		assertEquals("Vendor grid:98.0:2:ACME:Vendor grid", setting("gridChanged"));
+	}
+
+	@Test
+	public void savedGridsReachListenersAndTheContext() throws Exception {
+		LQIGridConfiguration old = new LQIGridConfiguration();
+		old.setName("Old");
+		host.setQualityGrid(old);
+		assertEquals("Old", host.qualityGrid().get().name());
+
+		LQIGridConfiguration edited = new LQIGridConfiguration();
+		edited.setName("Edited");
+		edited.setThreshold(90.0);
+		LQIGridConfigurations saved = new LQIGridConfigurations();
+		saved.setConfigurations(List.of(old, edited));
+		saved.setActiveConfiguration(edited);
+		eventQueue.post(new LQIConfigurationsChangedEvent(saved, old));
+		assertEquals("Edited:90.0:0:-:Edited", setting("gridChanged"));
+		assertEquals("Edited", host.qualityGrid().get().name());
 	}
 
 	@Test
