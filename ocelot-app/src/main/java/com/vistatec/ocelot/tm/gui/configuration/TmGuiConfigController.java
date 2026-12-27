@@ -27,7 +27,7 @@ import com.vistatec.ocelot.tm.okapi.OkapiTmService;
  * This class stands over all graphic processes pertaining the TM configuration.
  * It manages two dialogs: the <code>TmConfigDialog</code> letting the user set
  * the TM configuration and the
- * <code>TmAddingDialog/code> letting user add a new TM to the configuration.
+ * <code>TmAddingDialog</code> letting user add a new TM to the configuration.
  * It also manages the "Save as tmx" functionality.
  */
 public class TmGuiConfigController {

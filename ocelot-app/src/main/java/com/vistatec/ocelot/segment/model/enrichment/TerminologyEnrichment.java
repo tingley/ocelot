@@ -125,14 +125,14 @@ public class TerminologyEnrichment extends Enrichment {
 	 *            the term info ref
 	 */
 	public TerminologyEnrichment(String nifOffsetString, List<String> sourceTerm,
-	        List<String> targetTerm, String sense, String defintion,
+	        List<String> targetTerm, String sense, String definition,
 	        List<Triple> termTriples, String termInfoRef) {
 
 		super(Enrichment.TERMINOLOGY_TYPE, nifOffsetString);
 		setSourceTermList(sourceTerm);
 		setTargetTermList(targetTerm);
 		this.sense = sense;
-		this.definition = defintion;
+		this.definition = definition;
 		this.termTriples = termTriples;
 		this.termInfoRef = termInfoRef;
 	}

@@ -63,7 +63,7 @@ public class ShortCutDialog extends JDialog implements Runnable, ActionListener 
 
 	/**
 	 * Constructor.
-	 * @param gridDialog the LQI grid dialog.
+	 * @param owner the LQI configuration dialog.
 	 * @param errorCatTitle the error category name
 	 * @param lqiShortCut the shortcut.
 	 */

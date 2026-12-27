@@ -127,6 +127,11 @@
                     <groupId>org.apache.maven.plugins</groupId>
                     <artifactId>maven-javadoc-plugin</artifactId>
                     <version>3.12.0</version>
+                    <configuration>
+                        <!-- Real errors still fail the build; undocumented
+                             members (most of them) don't. -->
+                        <doclint>all,-missing</doclint>
+                    </configuration>
                 </plugin>
                 <plugin>
                     <groupId>org.jacoco</groupId>

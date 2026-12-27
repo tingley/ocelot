@@ -10,7 +10,7 @@ import com.vistatec.ocelot.tm.TmMatch;
 import com.vistatec.ocelot.tm.TmPenalizer;
 
 /**
- * Applies the penalty specified in the {@link TmManagement.TmConfig} for each
+ * Applies the penalty specified in the {@link TmConfig} for each
  * match based on their TM origin if applicable.
  */
 public class SimpleTmPenalizer implements TmPenalizer {

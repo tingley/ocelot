@@ -81,7 +81,7 @@ public interface SegmentVariant {
     /**
      * Find a valid selection end mark, possibly by moving the
      * provided index to the beginning of the next tag.
-     * @param selectionStart provisional selection end
+     * @param selectionEnd provisional selection end
      * @return updated selection end index
      */
     int findSelectionEnd(int selectionEnd);
@@ -100,8 +100,8 @@ public interface SegmentVariant {
      * Checks to see if an offset into the variant text is an insertable
      * position.  (For example, insertion in the middle of codes may be
      * disallowed.)
-     * @param o
-     * @return
+     * @param offset an offset into the variant text
+     * @return whether text can be inserted there
      */
     boolean canInsertAt(int offset);
 
@@ -158,8 +158,7 @@ public interface SegmentVariant {
      * Get tags missing from this variant that are present in another one
      * (presumably an original made with {@link #createCopy()} before this one
      * was modified).
-     * <p>
-     * 
+     *
      * @param sv
      *            A known-valid variant to check tags against
      * @return List of tags

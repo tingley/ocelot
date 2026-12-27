@@ -5,8 +5,9 @@ Ocelot is an open source workbench for working with XLIFF files in a post-editin
 This fork is modified and updated by @tingley.  It should be considered a work in progress.
 
 ## Documentation ##
-Additional documentation is available on the 
-[Ocelot wiki](http://open.vistatec.com/ocelot).
+The original [Ocelot wiki](http://open.vistatec.com/ocelot) documented the
+Vistatec releases. It may be unavailable, and it doesn't cover the changes in
+this fork.
 
 ## Requirements ##
 * Java 17 or later
@@ -25,18 +26,20 @@ Use
 
     ./mvnw clean install -P release
 
-This will generate javadoc for the application and do other necessary build prep.
+This also builds source and javadoc jars for the application.
 
 Features
 ========
 ## Filter Rules ##
-Filter rules are used to selectively display segments that match enabled rules. The configuration is loaded from the <code>rules.properties</code> file, which is located under <code>&lt;home directory&gt;/.ocelot</code> (or can be created from scratch if it does not exist).
+Filter rules are used to selectively display segments that match enabled rules. They can be edited under View > Filters. The configuration is stored in the <code>rules.properties</code> file, located in the profile's folder: <code>&lt;home directory&gt;/.ocelot/config/&lt;profile&gt;</code> (<code>config/Default</code> for the default profile). It is created if it does not exist.
 
     Filter rules are in the format:
     <label>.<dataCategoryType> = <value>
     
     <label> is a String that groups together filter conditions and display rules.
-    <dataCategoryType> and <value> can be the following values:
+    <dataCategoryType> and <value> can be the following values. Values described
+    as String are regular expressions, matched against the whole value (so
+    "terminology|style" matches either type).
     
     <dataCategoryType> = locQualityIssueType
     <value> = terminology |  mistranslation |  omission | 
@@ -46,10 +49,12 @@ Filter rules are used to selectively display segments that match enabled rules. 
               typographical |  formatting |  inconsistent-entities |  numbers | 
               markup |  pattern-problem |  whitespace |  internationalization | 
               length |  uncategorized |  other
+              (or any regular expression)
     
     <dataCategoryType> = locQualityIssueSeverity
     <value> = <min> - <max>
-    where <min> is inclusive (<=) and max is exclusive (>). The possible range of values for locQualityIssueSeverity is 0.0 - 100.0
+    A value matches if <min> <= value < <max>, or if it equals <min> when <min> and <max>
+    are the same. The possible range of values for locQualityIssueSeverity is 0.0 - 100.0
     
     <dataCategoryType> = locQualityIssueComment
     <value> = String
@@ -59,7 +64,16 @@ Filter rules are used to selectively display segments that match enabled rules. 
 
     <dataCategoryType> = mtConfidence
     <value> = <min>-<max>
-    where <min> is inclusive (<=) and max is exclusive (>). The possible range of values for mtConfidence is 0.0 - 1.0
+    Matched as for locQualityIssueSeverity. The possible range of values for mtConfidence is 0.0 - 1.0
+
+    <dataCategoryType> = taIdentRef | taClassRef | taConfidence | taEntity (text analysis)
+    <value> = String
+
+    <dataCategoryType> = term | termSource | termTarget | termSense | termConfidence (terminology)
+    <value> = String
+
+    <dataCategoryType> = annotatorsRef
+    <value> = String
     
 ## Filter Display Rules ##
 Filter display rules control how to display segments that match a particular filter rule. They control how the flag on a segment in the segment view appears. Possible UI types are the border color, background color, and the text. They are specified in the same file as the filter rules (the rules.properties file).
@@ -89,8 +103,31 @@ These rules control how the state qualifier attribute of a target in XLIFF will 
 
 Plugins
 =======
-The default plugin directory is located under &lt;home directory&gt;/.ocelot/plugins. Plugins must be compiled into a jar file and placed under this directory, or a directory chosen by the plugin manager. All plugins must implement the methods defined in the Plugin.java interface, which are used to display the plugin in the plugin manager UI. There are currently two types of plugins Ocelot supports: ITS and Segment plugins.
+Plugins are jar files placed in the profile's plugins folder,
+<code>&lt;home directory&gt;/.ocelot/config/&lt;profile&gt;/plugins</code>
+(<code>config/Default/plugins</code> for the default profile). They are listed,
+and can be enabled or disabled, under Extensions > Plugins, and their settings
+are under Extensions > Plugin Settings.
 
-ITS plugins are plugins that are interested in the ITS metadata of segments within an open file. The required methods for ITS plugins are given in the ITSPlugin.java interface, so every ITS plugin must implement this interface. There are currently 2 methods, which determine how to handle a particular ITS metadata for a segment. ITS metadata is only sent to plugins when the export data button in the ITS Plugin UI is pushed, which will export the LQI and Provenance data of the currently open file to the enabled ITS plugins.
+Plugins are built with [PF4J](https://pf4j.org) against the plugin API in
+`ocelot-plugin-api`. A plugin implements one or more extension points:
 
-Segment plugins are plugins that are interested in events such as entering and exiting the edit mode of a target, or the opening and saving of an XLIFF file. The required methods for Segment plugins are given in the SegmentPlugin.java interface, so every Segment plugin must implement this interface. Events are automatically triggered if the plugin is enabled on the segment plugin manager UI.
+* `DocumentListener`: told when documents are opened, saved and closed, and when
+  the user enters or leaves a segment
+* `IssueListener`: told when quality issues are added, changed or removed
+* `QualityGridListener`: told when the active LQI grid changes
+* `ActionProvider` and `SegmentActionProvider`: add actions to the Extensions
+  menu and the segment context menu
+* `DocumentSource` and `DocumentSink`: add File > Open From and Save To
+  destinations
+
+Plugins get a `PluginContext` for reading the open document, adding annotations,
+storing settings and data (in `<profile>/plugin-data/<plugin id>/`), and running
+background tasks. Each plugin is loaded with its own class loader, and should
+bundle its own dependencies apart from the plugin API, PF4J and SLF4J.
+`ocelot-azure` and `ocelot-lingotek` are complete plugins; `ocelot-samples` is a
+small example.
+
+Older plugins that implement `QualityPlugin` are still loaded from the same
+folder. The other old plugin types (ITS, Segment, Report and FREME plugins) are
+no longer supported, and need porting to the plugin API.

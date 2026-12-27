@@ -115,7 +115,7 @@ public class SpellcheckDialog extends JDialog implements ActionListener, ListSel
      *            the owner window
      * @param controller
      *            the controller
-     * @param list
+     * @param severities
      *            the severity settings for LQIs
      */
     public SpellcheckDialog(Window owner, SpellcheckController controller, List<LQISeverity> severities) {

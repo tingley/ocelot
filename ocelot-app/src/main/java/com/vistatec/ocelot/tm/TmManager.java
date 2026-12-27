@@ -28,7 +28,7 @@ public interface TmManager {
     /**
      * Save the search ordering preference for TMs.
      * @param orderedTms - Ordered list where first element is search first
-     * @throws com.vistatec.ocelot.config.ConfigTransferService.TransferException
+     * @throws com.vistatec.ocelot.config.TransferException
      */
     public void saveTmOrdering(List<TmConfig> orderedTms) throws TransferException;
 
@@ -38,7 +38,7 @@ public interface TmManager {
      * @param tmName - Label for the new TM
      * @param tmDataDir - Directory containing initial files to load in TM
      * @throws IOException
-     * @throws com.vistatec.ocelot.config.ConfigTransferService.TransferException
+     * @throws com.vistatec.ocelot.config.TransferException
      */
     public void initializeNewTm(String tmName, File tmDataDir) throws IOException, TransferException;
     
@@ -48,7 +48,7 @@ public interface TmManager {
      * @param tmName - Label for the new TM
      * @param tmFiles - list of initial files to load in TM
      * @throws IOException
-     * @throws com.vistatec.ocelot.config.ConfigTransferService.TransferException
+     * @throws com.vistatec.ocelot.config.TransferException
      */
     public void initializeNewTm(String tmName, File[] tmFiles) throws IOException, TransferException;
 
@@ -61,7 +61,7 @@ public interface TmManager {
      * @param tmName
      * @param tmDataDir
      * @throws IOException
-     * @throws com.vistatec.ocelot.config.ConfigTransferService.TransferException
+     * @throws com.vistatec.ocelot.config.TransferException
      */
     public void changeTmDataDir(String tmName, File tmDataDir) throws IOException, TransferException;
 

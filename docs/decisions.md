@@ -11,6 +11,9 @@ call someone might reasonably undo, and delete it once it has been revisited.
 - **All LanguageTool languages are bundled**, which makes the app jar about 280 MB.
   Shipping a few languages, or downloading them on demand, would shrink it a lot.
   The JSON library choice barely matters by comparison.
+- **Javadoc runs with `doclint` `all,-missing`** (parent pom). Broken javadoc
+  (bad references, stale `@param` names, broken HTML) fails `-P release`;
+  undocumented members, which are most of them, don't.
 - **Jackson, not Gson**, for the core `ex:json-ld` reader. Core already uses
   Jackson for its config, so Gson would be a second JSON library.
 

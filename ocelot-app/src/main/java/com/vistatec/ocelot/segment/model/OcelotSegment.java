@@ -127,7 +127,7 @@ public interface OcelotSegment {
     /**
      * Return whether the segment has already gotten the Ocelot provenance
      * record for the current profile user. See
-     * {@link com.vistatec.ocelot.config.ProvenanceConfig} for current profile
+     * {@link com.vistatec.ocelot.config.UserProvenance} for current profile
      * user.
      * @return
      */

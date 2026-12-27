@@ -271,7 +271,7 @@ public class FindAndReplaceController implements OcelotEventQueueListener {
 	 * Sets the "whole word" option.
 	 * 
 	 * @param wholeWord
-	 *            if <true> the whole word option will be set.
+	 *            if <code>true</code> the whole word option will be set.
 	 */
 	public void setWholeWord(boolean wholeWord) {
 		wordFinder.enableOption(WordFinder.WHOLE_WORD_OPTION, wholeWord);
@@ -282,7 +282,7 @@ public class FindAndReplaceController implements OcelotEventQueueListener {
 	 * Sets the "case sensitive" option.
 	 * 
 	 * @param caseSensitive
-	 *            if <true> the case sensitive option will be set.
+	 *            if <code>true</code> the case sensitive option will be set.
 	 */
 	public void setCaseSensitive(boolean caseSensitive) {
 		wordFinder.enableOption(WordFinder.CASE_SENSITIVE_OPTION, caseSensitive);

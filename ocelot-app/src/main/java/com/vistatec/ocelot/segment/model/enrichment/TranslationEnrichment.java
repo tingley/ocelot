@@ -20,7 +20,7 @@ public class TranslationEnrichment extends Enrichment {
 	/**
 	 * Constructor.
 	 * 
-	 * @param nifOfsetString
+	 * @param nifOffsetString
 	 *            the NIF offset string.
 	 */
 	public TranslationEnrichment(String nifOffsetString) {

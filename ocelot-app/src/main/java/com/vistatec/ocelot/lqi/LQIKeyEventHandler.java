@@ -30,8 +30,8 @@ public class LQIKeyEventHandler {
 	/**
 	 * Constructor.
 	 * 
-	 * @param lqiGridDialog
-	 *            the LQI grid dialog.
+	 * @param lqiGridController
+	 *            the LQI grid controller.
 	 * @param rootPane
 	 *            the root pane listening to key events.
 	 */

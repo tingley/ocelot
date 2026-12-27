@@ -132,10 +132,8 @@ public class PluginManagerView extends ODialogPanel implements ActionListener, I
     }
 
     /**
-     * Set the enabled state for the "Export Data" button.  This button is
-     * only enabled if there is an open file and at least one {@link ITSPlugin}
-     * is defined.
-     * @param segController
+     * Show the given plugins, each with a checkbox for its enabled state.
+     * @param plugins the plugins
      */
     public void initPlugins(Set<? extends Plugin> plugins) {
 
