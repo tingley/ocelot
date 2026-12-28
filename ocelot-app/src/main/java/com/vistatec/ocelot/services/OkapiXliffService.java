@@ -37,6 +37,7 @@ import javax.xml.stream.XMLStreamException;
 import net.sf.okapi.common.LocaleId;
 
 import com.google.common.eventbus.Subscribe;
+import com.google.inject.Inject;
 import com.vistatec.ocelot.config.JsonConfigService;
 import com.vistatec.ocelot.events.SegmentEditEvent;
 import com.vistatec.ocelot.events.SegmentNoteEditEvent;
@@ -60,6 +61,7 @@ public class OkapiXliffService implements XliffService {
     private Double time;
     private String lqiConfiguration;
 
+    @Inject
     public OkapiXliffService(JsonConfigService cfgService, OcelotEventQueue eventQueue) {
         this.cfgService = cfgService;
         this.eventQueue = eventQueue;

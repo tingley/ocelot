@@ -315,7 +315,6 @@ public class SegmentView extends JScrollPane implements RuleListener,
 		UIManager.put("Table.focusCellHighlightBorder",
 		        BorderFactory.createLineBorder(Color.BLUE, 2));
 		initializeTable();
-		eventQueue.registerListener(this);
 		this.highlightedSegments = new ArrayList<Integer>();
 	}
 

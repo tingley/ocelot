@@ -17,6 +17,7 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 import com.google.common.eventbus.Subscribe;
+import com.google.inject.Inject;
 import com.vistatec.ocelot.config.JsonConfigService;
 import com.vistatec.ocelot.config.TransferException;
 import com.vistatec.ocelot.config.json.SpellingConfig.SpellingDictionary;
@@ -99,6 +100,7 @@ public class SpellcheckController implements OcelotEventQueueListener {
 	 * @param eventQueue
 	 *            the event queue
 	 */
+    @Inject
     public SpellcheckController(OcelotEventQueue eventQueue, JsonConfigService cfgService) {
 
 		this.eventQueue = eventQueue;

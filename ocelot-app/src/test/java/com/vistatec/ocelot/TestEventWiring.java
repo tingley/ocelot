@@ -52,7 +52,7 @@ public class TestEventWiring {
         savedHome = System.getProperty("user.home");
         System.setProperty("user.home", tmp.newFolder("home").getAbsolutePath());
         injector = Guice.createInjector(new OcelotModule());
-        new Ocelot(injector);
+        injector.getInstance(Ocelot.class);
         eventQueue = injector.getInstance(OcelotEventQueue.class);
         app = injector.getInstance(OcelotApp.class);
         segments = injector.getInstance(SegmentService.class);

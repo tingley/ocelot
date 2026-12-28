@@ -12,7 +12,9 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 import com.google.common.eventbus.Subscribe;
+import com.google.inject.Inject;
 import com.vistatec.ocelot.PlatformSupport;
+import com.vistatec.ocelot.config.JsonConfigService;
 import com.vistatec.ocelot.config.LqiJsonConfigService;
 import com.vistatec.ocelot.config.TransferException;
 import com.vistatec.ocelot.events.LQIAdditionEvent;
@@ -62,6 +64,12 @@ public class LQIGridController implements OcelotEventQueueListener {
 	
 	private boolean canManageConf;
 	
+	@Inject
+	public LQIGridController(LqiJsonConfigService configService, OcelotEventQueue eventQueue,
+			PlatformSupport platformSupport, JsonConfigService ocelotConfig) {
+		this(configService, eventQueue, platformSupport, ocelotConfig.canShowManageConfsButton());
+	}
+
 	/**
 	 * Controller.
 	 * 

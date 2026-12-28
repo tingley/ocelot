@@ -12,6 +12,9 @@ import javax.swing.SwingUtilities;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
+import com.google.inject.Inject;
+import com.google.inject.name.Named;
+import com.vistatec.ocelot.di.Dirs;
 import com.vistatec.ocelot.config.ConfigurationException;
 import com.vistatec.ocelot.config.ConfigurationManager;
 import com.vistatec.ocelot.config.ProfileConfigService;
@@ -31,7 +34,8 @@ public class ProfileManager implements IProfileManager {
 
 	private ProfileConfigService configService;
 
-	public ProfileManager(File confDir, ProfileConfigService configService,
+	@Inject
+	public ProfileManager(@Named(Dirs.CONFIG) File confDir, ProfileConfigService configService,
 	        OcelotEventQueue eventQueue) {
 
 		this.confDir = confDir;

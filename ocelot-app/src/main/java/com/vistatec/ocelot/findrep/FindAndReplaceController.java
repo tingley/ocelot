@@ -10,6 +10,8 @@ import java.util.stream.Collectors;
 import javax.swing.JOptionPane;
 
 import com.google.common.eventbus.Subscribe;
+import com.google.inject.Inject;
+import com.vistatec.ocelot.config.JsonConfigService;
 import com.vistatec.ocelot.events.HighlightEvent;
 import com.vistatec.ocelot.events.OpenFileEvent;
 import com.vistatec.ocelot.events.ReplaceDoneEvent;
@@ -61,6 +63,11 @@ public class FindAndReplaceController implements OcelotEventQueueListener {
 	private int[] sortedIndexMap;
 
 	private boolean showNotTransSegments;
+
+	@Inject
+	public FindAndReplaceController(OcelotEventQueue eventQueue, JsonConfigService config) {
+		this(eventQueue, config.isShowNotTranslatableRows());
+	}
 
 	/**
 	 * Constructor.

@@ -61,11 +61,10 @@ events.OcelotEditingEvent
     lqi.LQIGridController.handleOcelotEditingEvent
 events.OpenFileEvent
     tm.okapi.OkapiTmxWriter.setOpenFileLangs
-    tm.gui.match.TmGuiMatchController.openFile
     findrep.FindAndReplaceController.fileOpened
     spellcheck.SpellcheckController.fileOpened
     quality.QualityScoreController.documentOpened
-    Ocelot.handleFileOpenedEvent
+    tm.gui.match.TmGuiMatchController.openFile
     segment.view.SegmentView.openFile
     its.view.LanguageQualityIssueTableView.fileOpened
     its.view.LanguageQualityIssueTableView.openFile
@@ -74,6 +73,7 @@ events.OpenFileEvent
     its.view.TermsTableView.fileOpened
     its.view.OtherITSTableView.fileOpened
     DetailView.openFile
+    Ocelot.handleFileOpenedEvent
 events.PluginAddedEvent
     Ocelot.notifyPluginAdded
 events.ProfileChangedEvent

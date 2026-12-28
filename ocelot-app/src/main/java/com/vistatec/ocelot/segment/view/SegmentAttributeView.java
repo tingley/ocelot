@@ -67,8 +67,8 @@ public class SegmentAttributeView extends JTabbedPane implements OcelotEventQueu
     @Inject
     public SegmentAttributeView(OcelotEventQueue eventQueue, ITSDocStatsTableView docStatsView, LqiJsonConfigService  lqiService) {
         aggregateTableView = docStatsView;
+        // Guice registered it; the tables below are made here, so register them.
         addTab("Doc Stats", aggregateTableView);
-        eventQueue.registerListener(aggregateTableView);
 
 	    lqiTableView = new LanguageQualityIssueTableView(eventQueue, lqiService);
         addTab("LQI", lqiTableView);
@@ -89,7 +89,6 @@ public class SegmentAttributeView extends JTabbedPane implements OcelotEventQueu
         itsTableView = new OtherITSTableView();
         eventQueue.registerListener(itsTableView);
         addTab("Other ITS", itsTableView);
-        eventQueue.registerListener(itsTableView);
         
 
         // Deselect metadata to allow reselection for detail view after switching tabs.

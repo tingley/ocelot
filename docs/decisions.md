@@ -4,6 +4,21 @@ Judgment calls made while modernizing Ocelot (the `okapi_148` branch). Each is
 a reasonable default rather than a settled answer. Add an entry when you make a
 call someone might reasonably undo, and delete it once it has been revisited.
 
+## Dependency injection
+
+- **Startup order comes from a constructor's parameter order.**
+  `OcelotModule.StartupComponents` takes every component, so all are created
+  at startup (some only hear about things through events, so nothing else
+  would create them), in parameter order, which is also the order they
+  register for events. That relies on Guice resolving parameters in order,
+  which it does but doesn't document; `TestEventSubscribers` would catch a
+  change. Listeners register once built, so `Ocelot` (built last) now hears
+  about an open file after the views do; it only queues work with
+  `invokeLater`, so that's safe.
+- **The startup config error still calls `System.exit(1)`** from inside
+  `OcelotModule.configure()`, as before. Tests that build the module therefore
+  need a writable `user.home`.
+
 ## Build and platform
 
 - **Java 17, not 21.** Okapi 1.48 targets 17. (Jena, now only used by tests,

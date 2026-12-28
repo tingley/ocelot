@@ -85,10 +85,10 @@ import org.slf4j.LoggerFactory;
 
 import com.google.common.eventbus.Subscribe;
 import com.google.inject.Guice;
-import com.google.inject.Injector;
+import com.google.inject.Inject;
+import com.google.inject.Provider;
 import com.vistatec.ocelot.OcelotApp.ErrorAlertException;
 import com.vistatec.ocelot.config.JsonConfigService;
-import com.vistatec.ocelot.config.OcelotJsonConfigService;
 import com.vistatec.ocelot.config.TransferException;
 import com.vistatec.ocelot.quality.QualityScoreController;
 import com.vistatec.ocelot.timer.ReviewTimeController;
@@ -169,13 +169,15 @@ public class Ocelot extends JPanel
 	private TmGuiManager tmGuiManager;
 	private FindAndReplaceController frController;
     private SpellcheckController scController;
-	private OcelotJsonConfigService configService;
+	private final JsonConfigService configService;
 	private ProfileManager profileManager;
 
 	private boolean useNativeUI = false;
 	private final Color optionPaneBackgroundColor;
 
-	private final Injector ocelotScope;
+	private final Provider<FilterView> filterView;
+	private final Provider<PluginManagerView> pluginManagerView;
+	private final Provider<ProvenanceProfileView> provenanceProfileView;
 	private final OcelotEventQueue eventQueue;
 	private final OcelotApp ocelotApp;
 	private final LQIGridController lqiGridController;
@@ -185,38 +187,37 @@ public class Ocelot extends JPanel
 	private PluginManager pluginManager;
 
 
-	public Ocelot(Injector ocelotScope) throws IOException, InstantiationException, IllegalAccessException {
+	@Inject
+	public Ocelot(OcelotEventQueue eventQueue, OcelotApp ocelotApp, TmGuiManager tmGuiManager,
+			LQIGridController lqiGridController, FindAndReplaceController frController,
+			SpellcheckController scController, ReviewTimeController reviewTime,
+			QualityScoreController qualityScore, JsonConfigService configService, ExtensionHost extensionHost,
+			ProfileManager profileManager, PlatformSupport platformSupport, PluginManager pluginManager,
+			SegmentView segView, SegmentAttributeView segAttrView, DetailView detailView,
+			Provider<FilterView> filterView, Provider<PluginManagerView> pluginManagerView,
+			Provider<ProvenanceProfileView> provenanceProfileView)
+			throws IOException, InstantiationException, IllegalAccessException {
 		super(new BorderLayout());
-		this.ocelotScope = ocelotScope;
-		this.eventQueue = ocelotScope.getInstance(OcelotEventQueue.class);
-		eventQueue.registerListener(this);
-		this.ocelotApp = ocelotScope.getInstance(OcelotApp.class);
-		this.tmGuiManager = ocelotScope.getInstance(TmGuiManager.class);
-		this.eventQueue.registerListener(tmGuiManager);
-		this.lqiGridController = ocelotScope.getInstance(LQIGridController.class);
-		eventQueue.registerListener(ocelotApp);
-		this.frController = ocelotScope.getInstance(FindAndReplaceController.class);
-        this.scController = ocelotScope.getInstance(SpellcheckController.class);
-		this.reviewTime = ocelotScope.getInstance(ReviewTimeController.class);
-		this.qualityScore = ocelotScope.getInstance(QualityScoreController.class);
-		this.configService = (OcelotJsonConfigService) ocelotScope.getInstance(JsonConfigService.class);
-		this.extensionHost = ocelotScope.getInstance(ExtensionHost.class);
-		this.profileManager = ocelotScope.getInstance(ProfileManager.class);
-		platformSupport = ocelotScope.getInstance(PlatformSupport.class);
+		this.eventQueue = eventQueue;
+		this.ocelotApp = ocelotApp;
+		this.tmGuiManager = tmGuiManager;
+		this.lqiGridController = lqiGridController;
+		this.frController = frController;
+		this.scController = scController;
+		this.reviewTime = reviewTime;
+		this.qualityScore = qualityScore;
+		this.configService = configService;
+		this.extensionHost = extensionHost;
+		this.profileManager = profileManager;
+		this.platformSupport = platformSupport;
+		this.pluginManager = pluginManager;
+		this.filterView = filterView;
+		this.pluginManagerView = pluginManagerView;
+		this.provenanceProfileView = provenanceProfileView;
 		platformSupport.init(this);
-		this.pluginManager = ocelotScope.getInstance(PluginManager.class);
 
 		useNativeUI = Boolean.valueOf(System.getProperty("ocelot.nativeUI", "false"));
 		optionPaneBackgroundColor = (Color) UIManager.get("OptionPane.background");
-
-		SegmentView segView = ocelotScope.getInstance(SegmentView.class);
-		eventQueue.registerListener(segView);
-
-		SegmentAttributeView segAttrView = ocelotScope.getInstance(SegmentAttributeView.class);
-		eventQueue.registerListener(segAttrView);
-
-		DetailView detailView = ocelotScope.getInstance(DetailView.class);
-		eventQueue.registerListener(detailView);
 
 		add(setupMainPane(segView, segAttrView, detailView));
 	}
@@ -277,15 +278,14 @@ public class Ocelot extends JPanel
 		} else if (e.getSource() == this.menuOpenXLIFF) {
 			promptOpenXLIFFFile();
 		} else if (e.getSource() == this.menuRules) {
-			showModelessDialog(ocelotScope.getInstance(FilterView.class), "Filters");
+			showModelessDialog(filterView.get(), "Filters");
 		} else if (e.getSource() == this.menuPluginSettings) {
 			PluginSettingsDialog.show(mainframe, extensionHost);
 		} else if (e.getSource() == this.menuPlugins) {
-			showModelessDialog(ocelotScope.getInstance(PluginManagerView.class), "Plugin Manager");
+			showModelessDialog(pluginManagerView.get(), "Plugin Manager");
 
 		} else if (e.getSource() == this.menuProv) {
-			ProvenanceProfileView userProfileView = ocelotScope.getInstance(ProvenanceProfileView.class);
-			this.eventQueue.registerListener(userProfileView);
+			ProvenanceProfileView userProfileView = provenanceProfileView.get();
 			showModelessDialog(userProfileView, "Provenance");
 
 		} else if (e.getSource().equals(menuWorkspace)) {
@@ -789,9 +789,7 @@ public class Ocelot extends JPanel
 	}
 
 	public static void startOcelot() throws IOException, InstantiationException, IllegalAccessException {
-		Injector ocelotScope = Guice.createInjector(new OcelotModule());
-
-		Ocelot ocelot = new Ocelot(ocelotScope);
+		Ocelot ocelot = Guice.createInjector(new OcelotModule()).getInstance(Ocelot.class);
 		DefaultKeyboardFocusManager.getCurrentKeyboardFocusManager().addKeyEventDispatcher(ocelot);
 
 		try {

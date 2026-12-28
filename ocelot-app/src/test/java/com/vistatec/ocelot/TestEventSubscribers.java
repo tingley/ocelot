@@ -70,7 +70,7 @@ public class TestEventSubscribers {
     public void handlersAreRegisteredInTheExpectedOrder() throws Exception {
         System.setProperty("user.home", tmp.getRoot().getAbsolutePath());
         Injector injector = Guice.createInjector(new OcelotModule());
-        new Ocelot(injector);
+        injector.getInstance(Ocelot.class);
 
         EventBusWrapper queue = (EventBusWrapper) injector.getInstance(OcelotEventQueue.class);
         String actual = describe(queue.getListeners());

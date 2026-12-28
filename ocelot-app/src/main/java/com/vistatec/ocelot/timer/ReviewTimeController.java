@@ -9,6 +9,7 @@ import javax.swing.SwingConstants;
 import javax.swing.UIManager;
 
 import com.google.common.eventbus.Subscribe;
+import com.google.inject.Inject;
 import com.vistatec.ocelot.config.JsonConfigService;
 import com.vistatec.ocelot.config.TransferException;
 import com.vistatec.ocelot.events.LQIEvent;
@@ -33,6 +34,7 @@ public class ReviewTimeController implements OcelotEventQueueListener {
 	private JLabel label;
 	private javax.swing.Timer refresh;
 
+	@Inject
 	public ReviewTimeController(JsonConfigService configService) {
 		this(configService, new ReviewTimer());
 	}

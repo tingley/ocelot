@@ -13,6 +13,7 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 import com.google.common.eventbus.Subscribe;
+import com.google.inject.Inject;
 import com.vistatec.ocelot.config.JsonConfigService;
 import com.vistatec.ocelot.config.LqiJsonConfigService;
 import com.vistatec.ocelot.config.TransferException;
@@ -49,8 +50,9 @@ public class QualityScoreController implements OcelotEventQueueListener {
 	private JLabel label;
 	private boolean refreshPending;
 
+	@Inject
 	public QualityScoreController(JsonConfigService configService, LqiJsonConfigService lqiConfigService) {
-		this(configService, activeGrid(lqiConfigService), new DefaultQualityScorer());
+		this(configService, readActiveGrid(lqiConfigService), new DefaultQualityScorer());
 	}
 
 	QualityScoreController(JsonConfigService configService, LQIGridConfiguration grid, QualityScorer scorer) {
@@ -60,7 +62,8 @@ public class QualityScoreController implements OcelotEventQueueListener {
 		this.enabled = configService.isShowQualityScore();
 	}
 
-	private static LQIGridConfiguration activeGrid(LqiJsonConfigService lqiConfigService) {
+	/** Reads the active LQI grid configuration, or null if it can't be read. */
+	public static LQIGridConfiguration readActiveGrid(LqiJsonConfigService lqiConfigService) {
 		try {
 			return lqiConfigService.readLQIConfig().getActiveConfiguration();
 		} catch (TransferException | RuntimeException e) {

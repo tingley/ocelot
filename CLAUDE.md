@@ -8,7 +8,9 @@ spellcheck (LanguageTool), LQI grids, and a jar-based plugin system.
 
 - `ocelot-app/` — the application (`com.vistatec.ocelot`). Entry point `Ocelot.java`
   (Swing main frame); `OcelotApp` holds open/save logic; `di/OcelotModule` wires
-  everything (Guice 7, mostly `toInstance` bindings built by hand).
+  everything (Guice 7): components are singletons Guice constructs, created at
+  startup by `OcelotModule.StartupComponents`, and `Ocelot` gets them through its
+  constructor. Config folders are `@Named` `File`s (`di/Dirs`).
 - `ocelot-plugin-api/` — the PF4J plugin API (`com.vistatec.ocelot.plugin.api`):
   extension points, snapshots, `PluginContext`. Only JDK and API types cross it.
 - `ocelot-azure/`, `ocelot-lingotek/` — PF4J plugins (a Save To sink and an Open
@@ -60,9 +62,14 @@ spellcheck (LanguageTool), LQI grids, and a jar-based plugin system.
 
 ## Architecture notes
 
-- **Events**: Guava `EventBus` wrapped as `OcelotEventQueue`; components register
-  as listeners in `OcelotModule` and use `@Subscribe`. Most cross-component calls
-  go through events in `com.vistatec.ocelot.events`.
+- **Events**: Guava `EventBus` wrapped as `OcelotEventQueue`; handlers use
+  `@Subscribe`. Every `OcelotEventQueueListener` Guice builds is registered by a
+  provision listener in `OcelotModule`; objects made with `new` register
+  themselves. Guava calls an event's handlers in registration order, i.e. the
+  order components are created in. `TestEventSubscribers` snapshots that order
+  (`event-subscribers.txt`): when it changes, check the new order, then update
+  the file. Most cross-component calls go through events in
+  `com.vistatec.ocelot.events`.
 - **Segments**: `OcelotSegment` with `SegmentVariant` source/target/original;
   concrete variants extend `BaseSegmentVariant` (also carries enrichments).
   Okapi-specific code is in `xliff/okapi` and `segment/model/okapi`.

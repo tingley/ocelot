@@ -22,6 +22,9 @@ import org.slf4j.LoggerFactory;
 
 import com.google.common.io.ByteSource;
 import com.google.common.io.Files;
+import com.google.inject.Inject;
+import com.google.inject.name.Named;
+import com.vistatec.ocelot.di.Dirs;
 import com.vistatec.ocelot.config.JsonConfigService;
 import com.vistatec.ocelot.config.TransferException;
 import com.vistatec.ocelot.config.json.TmManagement.TmConfig;
@@ -39,7 +42,8 @@ public class OkapiTmManager implements TmManager {
 	private final JsonConfigService cfgService;
 	private final TmTmxWriter tmxWriter;
 
-	public OkapiTmManager(File tmDir, JsonConfigService cfgService,
+	@Inject
+	public OkapiTmManager(@Named(Dirs.TM) File tmDir, JsonConfigService cfgService,
 	        TmTmxWriter tmxWriter) throws IOException,
 	        TransferException {
 		this.tmRootDir = tmDir;
