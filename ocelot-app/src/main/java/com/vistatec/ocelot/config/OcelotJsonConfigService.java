@@ -1,5 +1,6 @@
 package com.vistatec.ocelot.config;
 
+import java.awt.Rectangle;
 import java.util.ArrayList;
 import java.util.EnumMap;
 import java.util.Iterator;
@@ -9,6 +10,8 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 import com.vistatec.ocelot.SegmentViewColumn;
+import com.vistatec.ocelot.config.json.LayoutConfig;
+import com.vistatec.ocelot.config.json.LayoutConfig.MainWindowConfig;
 import com.vistatec.ocelot.config.json.OcelotRootConfig;
 import com.vistatec.ocelot.config.json.PluginConfig;
 import com.vistatec.ocelot.config.json.ProvenanceConfig;
@@ -377,6 +380,36 @@ public boolean isColumnEnabled(SegmentViewColumn column){
 	@Override
 	public boolean isShowOtherNotes() {
 		return config.isShowOtherNotes();
+	}
+
+	@Override
+	public Rectangle getMainWindowBounds() {
+		MainWindowConfig window = config.getLayout() != null ? config.getLayout().getMainWindow() : null;
+		if (window == null || window.getWidth() <= 0 || window.getHeight() <= 0) {
+			return null;
+		}
+		return new Rectangle(window.getX(), window.getY(), window.getWidth(), window.getHeight());
+	}
+
+	@Override
+	public boolean isMainWindowMaximized() {
+		MainWindowConfig window = config.getLayout() != null ? config.getLayout().getMainWindow() : null;
+		return window != null && window.isMaximized();
+	}
+
+	@Override
+	public void saveMainWindow(Rectangle bounds, boolean maximized) throws TransferException {
+		if (config.getLayout() == null) {
+			config.setLayout(new LayoutConfig());
+		}
+		MainWindowConfig window = new MainWindowConfig();
+		window.setX(bounds.x);
+		window.setY(bounds.y);
+		window.setWidth(bounds.width);
+		window.setHeight(bounds.height);
+		window.setMaximized(maximized);
+		config.getLayout().setMainWindow(window);
+		cfgXservice.save(config);
 	}
 
 	@Override

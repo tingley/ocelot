@@ -1,9 +1,17 @@
 package com.vistatec.ocelot.ui;
 
 import java.awt.Dimension;
+import java.awt.GraphicsConfiguration;
+import java.awt.GraphicsDevice;
+import java.awt.GraphicsEnvironment;
+import java.awt.Insets;
+import java.awt.Rectangle;
+import java.awt.Toolkit;
 import java.awt.Window;
 import java.awt.event.WindowAdapter;
 import java.awt.event.WindowEvent;
+import java.util.ArrayList;
+import java.util.List;
 
 /**
  * Sizes windows from their contents instead of fixed pixel sizes, which break
@@ -41,6 +49,69 @@ public final class WindowSizing {
 				window.setMinimumSize(window.getSize());
 			}
 		});
+	}
+
+	/**
+	 * Fits saved window bounds to the screens there are now, which may not be
+	 * the ones they were saved on (a monitor unplugged, a lower resolution).
+	 * The window goes on the screen it overlaps most, made no larger than
+	 * that screen and moved onto it; if it overlaps none, it's centered on the
+	 * first (the primary).
+	 *
+	 * @param saved
+	 *            the saved bounds
+	 * @param screens
+	 *            the usable area of each screen, the primary first
+	 * @return where to put the window, or null if there are no screens
+	 */
+	public static Rectangle placeOnScreens(Rectangle saved, List<Rectangle> screens) {
+		if (screens.isEmpty()) {
+			return null;
+		}
+		Rectangle target = null;
+		long overlap = 0;
+		for (Rectangle screen : screens) {
+			Rectangle common = screen.intersection(saved);
+			long area = common.isEmpty() ? 0 : (long) common.width * common.height;
+			if (area > overlap) {
+				overlap = area;
+				target = screen;
+			}
+		}
+		boolean center = target == null;
+		if (center) {
+			target = screens.get(0);
+		}
+		int width = Math.min(saved.width, target.width);
+		int height = Math.min(saved.height, target.height);
+		int x = center ? target.x + (target.width - width) / 2 : clamp(saved.x, target.x, target.x + target.width - width);
+		int y = center ? target.y + (target.height - height) / 2 : clamp(saved.y, target.y, target.y + target.height - height);
+		return new Rectangle(x, y, width, height);
+	}
+
+	/** The usable area (without task bars) of each screen, the primary first. */
+	public static List<Rectangle> usableScreenAreas() {
+		List<Rectangle> areas = new ArrayList<>();
+		if (GraphicsEnvironment.isHeadless()) {
+			return areas;
+		}
+		GraphicsEnvironment env = GraphicsEnvironment.getLocalGraphicsEnvironment();
+		GraphicsDevice primary = env.getDefaultScreenDevice();
+		List<GraphicsDevice> devices = new ArrayList<>(List.of(env.getScreenDevices()));
+		devices.remove(primary);
+		devices.add(0, primary);
+		for (GraphicsDevice device : devices) {
+			GraphicsConfiguration gc = device.getDefaultConfiguration();
+			Rectangle bounds = gc.getBounds();
+			Insets insets = Toolkit.getDefaultToolkit().getScreenInsets(gc);
+			areas.add(new Rectangle(bounds.x + insets.left, bounds.y + insets.top,
+					bounds.width - insets.left - insets.right, bounds.height - insets.top - insets.bottom));
+		}
+		return areas;
+	}
+
+	private static int clamp(int value, int min, int max) {
+		return Math.max(min, Math.min(value, max));
 	}
 
 	private static void enlarge(Window window, int minWidth, int minHeight) {

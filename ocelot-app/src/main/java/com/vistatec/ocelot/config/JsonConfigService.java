@@ -1,5 +1,6 @@
 package com.vistatec.ocelot.config;
 
+import java.awt.Rectangle;
 import java.util.EnumMap;
 import java.util.List;
 
@@ -75,6 +76,17 @@ public interface JsonConfigService {
     public boolean isShowOtherNotes();
 
     public void saveShowOtherNotes(boolean show) throws TransferException;
+
+    /**
+     * The main window's position and size when Ocelot last closed (when not
+     * maximized), or null if none was saved.
+     */
+    public Rectangle getMainWindowBounds();
+
+    /** Whether the main window was maximized when Ocelot last closed. */
+    public boolean isMainWindowMaximized();
+
+    public void saveMainWindow(Rectangle bounds, boolean maximized) throws TransferException;
     
 
     public SpellingConfig getSpellingConfig();

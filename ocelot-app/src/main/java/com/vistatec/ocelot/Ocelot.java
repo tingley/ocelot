@@ -38,11 +38,16 @@ import java.awt.Event;
 import java.awt.FileDialog;
 import java.awt.FocusTraversalPolicy;
 import java.awt.Font;
+import java.awt.Frame;
 import java.awt.Image;
 import java.awt.KeyEventDispatcher;
+import java.awt.Point;
+import java.awt.Rectangle;
 import java.awt.Toolkit;
 import java.awt.event.ActionEvent;
 import java.awt.event.ActionListener;
+import java.awt.event.ComponentAdapter;
+import java.awt.event.ComponentEvent;
 import java.awt.event.ContainerEvent;
 import java.awt.event.ContainerListener;
 import java.awt.event.FocusEvent;
@@ -121,6 +126,7 @@ import com.vistatec.ocelot.tm.gui.TmGuiManager;
 import com.vistatec.ocelot.ui.Edt;
 import com.vistatec.ocelot.ui.ODialogPanel;
 import com.vistatec.ocelot.ui.OcelotToolBar;
+import com.vistatec.ocelot.ui.WindowSizing;
 
 /**
  * Main UI Thread class. Handles menu and file operations
@@ -158,6 +164,8 @@ public class Ocelot extends JPanel
 
 	private OcelotToolBar toolBar;
 	private JFrame mainframe;
+	/** The main window's bounds when last neither maximized nor minimized. */
+	private Rectangle normalBounds;
 	private JSplitPane mainSplitPane;
 	private JSplitPane segAttrSplitPane;
 	private JSplitPane tmConcordanceSplitPane;
@@ -692,7 +700,7 @@ public class Ocelot extends JPanel
 		if (userWindowSize != null) {
 			mainframe.setMinimumSize(userWindowSize);
 		}
-		mainframe.pack();
+		restoreWindowBounds();
 		mainframe.setVisible(true);
 		if (configService.isTmPanelVisible()) {
 			tmConcordanceSplitPane.setDividerLocation(0.4);
@@ -712,6 +720,73 @@ public class Ocelot extends JPanel
 		}
 		addEditingListenerToTxtFields();
 		profileManager.checkProfileAndPromptMessage(mainframe);
+	}
+
+	/**
+	 * Puts the main window where it was when Ocelot last closed, fitted to
+	 * the screens there are now, or packs it the first time. Keeps track of
+	 * its bounds when not maximized, to save on close.
+	 */
+	private void restoreWindowBounds() {
+		Rectangle saved = configService.getMainWindowBounds();
+		Rectangle bounds = saved == null ? null : WindowSizing.placeOnScreens(saved, WindowSizing.usableScreenAreas());
+		if (bounds == null) {
+			mainframe.pack();
+		} else {
+			// Not packed: on X11, a packed window is packed again once shown.
+			mainframe.setBounds(bounds);
+			boolean maximize = configService.isMainWindowMaximized();
+			mainframe.addWindowListener(new WindowAdapter() {
+				@Override
+				public void windowOpened(WindowEvent e) {
+					// Some X11 window managers (WSLg's) place a window off from
+					// where it was asked to go, by the size of their frame: put
+					// it back, or it would creep further every time.
+					Point actual = mainframe.getLocation();
+					if (actual.x != bounds.x || actual.y != bounds.y) {
+						mainframe.setLocation(2 * bounds.x - actual.x, 2 * bounds.y - actual.y);
+					}
+					normalBounds = new Rectangle(bounds);
+					// Maximized only now, so that the window manager knows where
+					// to put it back.
+					if (maximize) {
+						mainframe.setExtendedState(mainframe.getExtendedState() | Frame.MAXIMIZED_BOTH);
+					}
+					mainframe.removeWindowListener(this);
+				}
+			});
+		}
+		normalBounds = mainframe.getBounds();
+		mainframe.addComponentListener(new ComponentAdapter() {
+			@Override
+			public void componentResized(ComponentEvent e) {
+				rememberNormalBounds();
+			}
+
+			@Override
+			public void componentMoved(ComponentEvent e) {
+				rememberNormalBounds();
+			}
+		});
+	}
+
+	private void rememberNormalBounds() {
+		if ((mainframe.getExtendedState() & (Frame.MAXIMIZED_BOTH | Frame.ICONIFIED)) == 0) {
+			normalBounds = mainframe.getBounds();
+		}
+	}
+
+	/** Saves where the main window is, for the next start. */
+	private void saveWindowBounds() {
+		if (mainframe == null || normalBounds == null) {
+			return;
+		}
+		boolean maximized = (mainframe.getExtendedState() & Frame.MAXIMIZED_BOTH) == Frame.MAXIMIZED_BOTH;
+		try {
+			configService.saveMainWindow(normalBounds, maximized);
+		} catch (TransferException e) {
+			LOG.warn("Couldn't save the main window's size and position", e);
+		}
 	}
 
 	private Dimension getUserDefinedWindowSize() {
@@ -808,6 +883,7 @@ public class Ocelot extends JPanel
 	}
 
 	public void close() {
+		saveWindowBounds();
 		LQIKeyEventManager.destroy();
 		SwingUtilities.invokeLater(new Runnable() {
 

@@ -11,6 +11,70 @@ public class LayoutConfig {
 	private boolean showManageConfs;
 	
 	private SegmentsGridConfig segmentsGrid;
+
+	private MainWindowConfig mainWindow;
+
+	/**
+	 * Where the main window was when Ocelot last closed: its position and size
+	 * in screen pixels when not maximized, and whether it was maximized.
+	 */
+	public static class MainWindowConfig {
+
+		private int x;
+
+		private int y;
+
+		private int width;
+
+		private int height;
+
+		private boolean maximized;
+
+		public int getX() {
+			return x;
+		}
+
+		public void setX(int x) {
+			this.x = x;
+		}
+
+		public int getY() {
+			return y;
+		}
+
+		public void setY(int y) {
+			this.y = y;
+		}
+
+		public int getWidth() {
+			return width;
+		}
+
+		public void setWidth(int width) {
+			this.width = width;
+		}
+
+		public int getHeight() {
+			return height;
+		}
+
+		public void setHeight(int height) {
+			this.height = height;
+		}
+
+		public boolean isMaximized() {
+			return maximized;
+		}
+
+		public void setMaximized(boolean maximized) {
+			this.maximized = maximized;
+		}
+
+		@Override
+		public String toString() {
+			return width + "x" + height + " at " + x + "," + y + (maximized ? ", maximized" : "");
+		}
+	}
 	
 	public static class SegmentsGridConfig {
 		
@@ -146,6 +210,14 @@ public class LayoutConfig {
 	
 	public SegmentsGridConfig getSegmentsGrid(){
 		return segmentsGrid;
+	}
+
+	public void setMainWindow(MainWindowConfig mainWindow) {
+		this.mainWindow = mainWindow;
+	}
+
+	public MainWindowConfig getMainWindow() {
+		return mainWindow;
 	}
 	
 

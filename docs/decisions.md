@@ -128,6 +128,15 @@ call someone might reasonably undo, and delete it once it has been revisited.
   (dropped on the next save), so the removed `lingoTek`/`azure` sections don't
   break startup. Other config readers, such as the profile config, are still
   strict.
+- **The main window's position and size are saved per profile** (in that
+  profile's `ocelot_cfg.json`, `layout.mainWindow`), because that's where the
+  layout settings live. A profile switch saves them to the old profile; the new
+  one opens where it was last used, or packed the first time.
+- **The main window's position is corrected once it's open.** WSLg's window
+  manager puts a window 32 px up and left of where it's asked to go, so a
+  restored window crept toward the corner on every start. If the window isn't
+  where it was asked to be, it's moved by the difference, once. Where window
+  managers place windows where they're told (Windows, macOS), this does nothing.
 
 ## Review time
 
@@ -250,6 +259,3 @@ call someone might reasonably undo, and delete it once it has been revisited.
   file: Okapi's `NoteAnnotation` has no way to remove a note, so the writer
   empties it.
 
-
-- **The LQI grid config is read from disk on every `readLQIConfig()` call**, five
-  times at startup. It's harmless, apart from the repeated log lines.
