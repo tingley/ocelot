@@ -86,10 +86,15 @@ public class LqiJsonConfigService {
 		}
 	}
 
+	/**
+	 * Gets the LQI grid configurations, as new objects that the caller can
+	 * change. They are built from the configuration read when this service
+	 * was made and kept up to date by every save: this service is the only
+	 * writer of the file while Ocelot runs, so it isn't read again.
+	 */
 	public LQIGridConfigurations readLQIConfig() throws TransferException {
 
 		LQIGridConfigurations modelRootGrid = null;
-		rootConfig = (LQIGridRootConfig) cfgXservice.read();
 		if (rootConfig != null) {
 			modelRootGrid = new LQIGridConfigurations();
 			if (rootConfig.getLqiConfigurations() != null) {

@@ -60,6 +60,41 @@ public class TestLQIConfig {
 		assertLQIGrid(expectedLqiGrid, lqiGrid);
 	}
 
+	@Test
+	public void readsTheFileOnceAndKeepsUpWithSaves() throws Exception {
+
+		File configFile = File.createTempFile("lqi_config", "json");
+		configFile.deleteOnExit();
+		FileUtils.copyFile(new File(getClass().getResource(RES_FOLDER + "lqi_config.json").toURI()), configFile);
+		int[] reads = { 0 };
+		LqiJsonConfigService confService = new LqiJsonConfigService(new LqiJsonConfigTransferService(configFile) {
+			@Override
+			public com.vistatec.ocelot.config.json.RootConfig read() throws TransferException {
+				reads[0]++;
+				return super.read();
+			}
+		});
+		assertLQIGrid(getTestLqiGrid(), confService.readLQIConfig());
+		assertLQIGrid(getTestLqiGrid(), confService.readLQIConfig());
+
+		// Each caller gets its own objects to change.
+		LQIGridConfigurations mine = confService.readLQIConfig();
+		mine.getActiveConfiguration().setThreshold(12.0);
+		Assert.assertEquals(80.0, confService.readLQIConfig().getActiveConfiguration().getThreshold(), 0.0);
+
+		// What's saved is what's read back, without reading the file again.
+		confService.saveLQIConfig(mine);
+		Assert.assertEquals(12.0, confService.readLQIConfig().getActiveConfiguration().getThreshold(), 0.0);
+		confService.setActiveConfiguration("Configuration B");
+		Assert.assertEquals("Configuration B", confService.readLQIConfig().getActiveConfiguration().getName());
+		Assert.assertEquals(1, reads[0]);
+
+		// And the file has it, for the next start.
+		LQIGridConfigurations reread = createConfigService(configFile).readLQIConfig();
+		Assert.assertEquals("Configuration B", reread.getActiveConfiguration().getName());
+		Assert.assertEquals(12.0, reread.getConfigurations().get(0).getThreshold(), 0.0);
+	}
+
 	private LqiJsonConfigService createConfigService(final File configFile)
 	        throws TransferException, ConfigurationException {
 		return new LqiJsonConfigService(new LqiJsonConfigTransferService(
