@@ -1,11 +1,11 @@
 package com.vistatec.ocelot.spellcheck;
 
-import java.awt.BorderLayout;
 import java.awt.Component;
 import java.awt.Container;
 import java.awt.Dimension;
 import java.awt.GridBagConstraints;
 import java.awt.GridBagLayout;
+import java.awt.GridLayout;
 import java.awt.Insets;
 import java.awt.Window;
 import java.awt.event.ActionEvent;
@@ -25,7 +25,6 @@ import javax.swing.JPanel;
 import javax.swing.JProgressBar;
 import javax.swing.JScrollPane;
 import javax.swing.JTextField;
-import javax.swing.SwingConstants;
 import javax.swing.event.ListSelectionEvent;
 import javax.swing.event.ListSelectionListener;
 
@@ -39,29 +38,14 @@ public class SpellcheckDialog extends JDialog implements ActionListener, ListSel
 	/** The serial version UID. */
 	private static final long serialVersionUID = 1L;
 
-	/** The dialog width. */
-    private static final int WIDTH = 550;
+	/** The text fields' width, in columns. */
+	private static final int TXT_COLUMNS = 25;
 
-	/** The dialog height. */
-	private static final int HEIGHT = 300;
+	/** The gap between controls, in pixels. */
+	private static final int GAP = 8;
 
-	/** The buttons width. */
-    private static final int BTN_WIDTH = 150;
-
-	/** The buttons height. */
-	private static final int BTN_HEIGHT = 25;
-
-	/** The label width. */
-	private static final int LBL_WIDTH = 100;
-
-	/** The label height. */
-	private static final int LBL_HEIGHT = 25;
-
-	/** The text fields width. */
-	private static final int TXT_WIDTH = 300;
-
-	/** The text fields height. */
-	private static final int TXT_HEIGHT = 25;
+	/** How many suggestions show without scrolling. */
+	private static final int VISIBLE_SUGGESTIONS = 5;
 
     /** The learn button. */
     private JButton btnLearn;
@@ -125,6 +109,10 @@ public class SpellcheckDialog extends JDialog implements ActionListener, ListSel
 		this.controller = controller;
 		makeFrame();
         setSeverities(severities);
+        // Sized by its contents (the progress bar is showing now). It can be
+        // made larger, not smaller (see windowOpened).
+        pack();
+        setLocationRelativeTo(getOwner());
 	}
 
 	/**
@@ -132,16 +120,80 @@ public class SpellcheckDialog extends JDialog implements ActionListener, ListSel
 	 */
 	private void makeFrame() {
 
-		setResizable(false);
-		setSize(new Dimension(WIDTH, HEIGHT));
-		setPreferredSize(new Dimension(WIDTH, HEIGHT));
         setTitle("Spellcheck");
-		add(getMainComponent(), BorderLayout.CENTER);
-		add(getBottomComponent(), BorderLayout.SOUTH);
+        JPanel content = new JPanel(new GridBagLayout());
+        content.setBorder(BorderFactory.createEmptyBorder(12, 12, 12, 12));
+        setContentPane(content);
+
+        txtUnknownWord = new JTextField(TXT_COLUMNS);
+        txtUnknownWord.setEditable(false);
+        btnLearn = new JButton("Learn");
+        configButton(btnLearn);
+        addRow(content, 0, "Unknown word:", txtUnknownWord, btnLearn);
+
+        txtReplaceWord = new JTextField(TXT_COLUMNS);
+        addRow(content, 1, "Replace with:", txtReplaceWord, null);
+
+        lstSuggestions = new JList<>();
+        lstSuggestions.addListSelectionListener(this);
+        // Rows one line of text high, as wide as the suggestions.
+        lstSuggestions.setPrototypeCellValue("Wg");
+        lstSuggestions.setFixedCellWidth(-1);
+        lstSuggestions.setVisibleRowCount(VISIBLE_SUGGESTIONS);
+        {
+            GridBagConstraints c = new GridBagConstraints();
+            c.gridx = 0;
+            c.gridy = 2;
+            c.anchor = GridBagConstraints.FIRST_LINE_END;
+            c.insets = new Insets(3, 0, GAP, GAP);
+            content.add(new JLabel("Suggestions:"), c);
+        }
+        {
+            // The list takes any extra room when the window is enlarged.
+            GridBagConstraints c = new GridBagConstraints();
+            c.gridx = 1;
+            c.gridy = 2;
+            c.fill = GridBagConstraints.BOTH;
+            c.weightx = 1;
+            c.weighty = 1;
+            c.insets = new Insets(0, 0, GAP, 0);
+            content.add(new JScrollPane(lstSuggestions), c);
+        }
+        {
+            GridBagConstraints c = new GridBagConstraints();
+            c.gridx = 0;
+            c.gridy = 3;
+            c.gridwidth = GridBagConstraints.REMAINDER;
+            c.anchor = GridBagConstraints.LINE_START;
+            c.insets = new Insets(GAP, 0, GAP, 0);
+            content.add(getActionButtons(), c);
+        }
+        {
+            // The progress bar and the message share the last row: the
+            // message is shown once checking is over.
+            GridBagConstraints c = new GridBagConstraints();
+            c.gridx = 0;
+            c.gridy = 4;
+            c.gridwidth = GridBagConstraints.REMAINDER;
+            c.fill = GridBagConstraints.HORIZONTAL;
+            progressBar = new JProgressBar();
+            progressBar.setIndeterminate(true);
+            content.add(progressBar, c);
+            lblMessage = new JLabel();
+            lblMessage.setVisible(false);
+            content.add(lblMessage, c);
+        }
+
         setAllEnabled(false);
-		setLocationRelativeTo(null);
 		setDefaultCloseOperation(JDialog.DISPOSE_ON_CLOSE);
 		addWindowListener(new WindowAdapter() {
+			@Override
+			public void windowOpened(WindowEvent e) {
+				// Only now is the window frame's size known on every platform
+				// (on X11 it can grow once shown), so the packed size is right.
+				setMinimumSize(getSize());
+			}
+
 			@Override
 			public void windowClosing(WindowEvent e) {
 				controller.closeDialog();
@@ -167,6 +219,35 @@ public class SpellcheckDialog extends JDialog implements ActionListener, ListSel
         });
 	}
 
+    /**
+     * Adds a row of a label, a text field that stretches, and an optional
+     * button.
+     */
+    private static void addRow(JPanel panel, int row, String label, JTextField field, JButton button) {
+        GridBagConstraints c = new GridBagConstraints();
+        c.gridx = 0;
+        c.gridy = row;
+        c.anchor = GridBagConstraints.LINE_END;
+        c.insets = new Insets(0, 0, GAP, GAP);
+        panel.add(new JLabel(label), c);
+
+        c = new GridBagConstraints();
+        c.gridx = 1;
+        c.gridy = row;
+        c.fill = GridBagConstraints.HORIZONTAL;
+        c.weightx = 1;
+        c.insets = new Insets(0, 0, GAP, 0);
+        panel.add(field, c);
+
+        if (button != null) {
+            c = new GridBagConstraints();
+            c.gridx = 2;
+            c.gridy = row;
+            c.insets = new Insets(0, GAP, GAP, 0);
+            panel.add(button, c);
+        }
+    }
+
     private boolean isChild(Component c) {
         if (c == null) {
             return false;
@@ -176,95 +257,32 @@ public class SpellcheckDialog extends JDialog implements ActionListener, ListSel
     }
 
 	/**
-	 * Gets the component to be displayed at the bottom of the dialog.
-	 * 
-	 * @return the component to be displayed at the bottom of the dialog.
+	 * Gets the action buttons, two rows of three at a common width, and the
+	 * severity for the LQIs they add.
 	 */
-	private Component getBottomComponent() {
+	private Component getActionButtons() {
 
-        JPanel buttonsPanel = new JPanel(new GridBagLayout());
-        Insets buttonsInsets = new Insets(5, 5, 5, 5);
-        {
-            btnIgnore = new JButton("Ignore");
-            configButton(btnIgnore);
-            GridBagConstraints c = new GridBagConstraints();
-            c.gridx = 0;
-            c.gridy = 0;
-            c.fill = GridBagConstraints.HORIZONTAL;
-            c.insets = buttonsInsets;
-            buttonsPanel.add(btnIgnore, c);
+        JPanel buttons = new JPanel(new GridLayout(2, 3, GAP, GAP));
+        btnIgnore = new JButton("Ignore");
+        btnReplace = new JButton("Replace");
+        btnAddLqi = new JButton("Add LQI");
+        btnIgnoreAll = new JButton("Ignore All");
+        btnReplaceAll = new JButton("Replace All");
+        btnAddLqiAll = new JButton("Add LQI All");
+        for (JButton btn : new JButton[] { btnIgnore, btnReplace, btnAddLqi, btnIgnoreAll, btnReplaceAll,
+                btnAddLqiAll }) {
+            configButton(btn);
+            buttons.add(btn);
         }
-        {
-            btnIgnoreAll = new JButton("Ignore All");
-            configButton(btnIgnoreAll);
-            GridBagConstraints c = new GridBagConstraints();
-            c.gridx = 0;
-            c.gridy = 1;
-            c.fill = GridBagConstraints.HORIZONTAL;
-            c.insets = buttonsInsets;
-            buttonsPanel.add(btnIgnoreAll, c);
+        cbxSeverity = new JComboBox<>();
 
-        }
-        {
-            btnReplace = new JButton("Replace");
-            configButton(btnReplace);
-            GridBagConstraints c = new GridBagConstraints();
-            c.gridx = 1;
-            c.gridy = 0;
-            c.fill = GridBagConstraints.HORIZONTAL;
-            c.insets = buttonsInsets;
-            buttonsPanel.add(btnReplace, c);
-        }
-        {
-            btnReplaceAll = new JButton("Replace All");
-            configButton(btnReplaceAll);
-            GridBagConstraints c = new GridBagConstraints();
-            c.gridx = 1;
-            c.gridy = 1;
-            c.fill = GridBagConstraints.HORIZONTAL;
-            c.insets = buttonsInsets;
-            buttonsPanel.add(btnReplaceAll, c);
-        }
-        {
-            btnAddLqi = new JButton("Add LQI");
-            configButton(btnAddLqi);
-            GridBagConstraints c = new GridBagConstraints();
-            c.gridx = 2;
-            c.gridy = 0;
-            c.fill = GridBagConstraints.HORIZONTAL;
-            c.insets = buttonsInsets;
-            buttonsPanel.add(btnAddLqi, c);
-        }
-        {
-            btnAddLqiAll = new JButton("Add LQI All");
-            configButton(btnAddLqiAll);
-            GridBagConstraints c = new GridBagConstraints();
-            c.gridx = 2;
-            c.gridy = 1;
-            c.fill = GridBagConstraints.HORIZONTAL;
-            c.insets = buttonsInsets;
-            buttonsPanel.add(btnAddLqiAll, c);
-        }
-        {
-            cbxSeverity = new JComboBox<>();
-            GridBagConstraints c = new GridBagConstraints();
-            c.gridx = 3;
-            c.gridy = 0;
-            c.gridheight = 2;
-            c.insets = buttonsInsets;
-            buttonsPanel.add(cbxSeverity, c);
-        }
-
-        JPanel panel = new JPanel(new BorderLayout());
-        panel.add(buttonsPanel, BorderLayout.CENTER);
-        panel.setBorder(BorderFactory.createEmptyBorder(0, 0, 20, 0));
-
-        progressBar = new JProgressBar();
-        progressBar.setIndeterminate(true);
-        progressBar.setBorder(BorderFactory.createCompoundBorder(BorderFactory.createEmptyBorder(10, 10, 10, 10),
-                progressBar.getBorder()));
-        panel.add(progressBar, BorderLayout.SOUTH);
-		return panel;
+        JPanel row = new JPanel(new GridBagLayout());
+        row.add(buttons, new GridBagConstraints());
+        GridBagConstraints c = new GridBagConstraints();
+        c.gridx = 1;
+        c.insets = new Insets(0, GAP, 0, 0);
+        row.add(cbxSeverity, c);
+		return row;
 	}
 
 	/**
@@ -275,126 +293,21 @@ public class SpellcheckDialog extends JDialog implements ActionListener, ListSel
 	 */
 	private void configButton(JButton btn) {
 
-		btn.setSize(new Dimension(BTN_WIDTH, BTN_HEIGHT));
-		btn.setPreferredSize(new Dimension(BTN_WIDTH, BTN_HEIGHT));
 		btn.addActionListener(this);
 	}
 
 	/**
-	 * Gets the component to be displayed in the center of the dialog.
-	 * 
-	 * @return the component to be displayed in the center of the dialog.
+	 * Makes the window larger if its contents have grown, as a long message
+	 * or new severities can.
 	 */
-	private Component getMainComponent() {
-
-		JPanel panel = new JPanel(new GridBagLayout());
-        {
-            JLabel lblFind = new JLabel("Unknown word:");
-            configLabel(lblFind);
-            GridBagConstraints c = new GridBagConstraints();
-            c.gridx = 0;
-            c.gridy = 0;
-            c.anchor = GridBagConstraints.EAST;
-            panel.add(lblFind, c);
+	private void growToFit() {
+        if (!isDisplayable()) {
+            return;
         }
-        {
-            txtUnknownWord = new JTextField();
-            configTxt(txtUnknownWord);
-            txtUnknownWord.setEditable(false);
-            GridBagConstraints c = new GridBagConstraints();
-            c.gridx = 1;
-            c.gridy = 0;
-            c.ipadx = TXT_WIDTH;
-            c.fill = GridBagConstraints.HORIZONTAL;
-            c.insets = new Insets(5, 10, 5, 10);
-            panel.add(txtUnknownWord, c);
+        Dimension wanted = getPreferredSize();
+        if (wanted.width > getWidth() || wanted.height > getHeight()) {
+            setSize(Math.max(wanted.width, getWidth()), Math.max(wanted.height, getHeight()));
         }
-        {
-            btnLearn = new JButton("Learn");
-            configButton(btnLearn);
-            GridBagConstraints c = new GridBagConstraints();
-            c.gridx = 2;
-            c.gridy = 0;
-            panel.add(btnLearn);
-        }
-        {
-            JLabel lblReplace = new JLabel("Replace with:");
-            configLabel(lblReplace);
-            GridBagConstraints c = new GridBagConstraints();
-            c.gridx = 0;
-            c.gridy = 1;
-            c.anchor = GridBagConstraints.EAST;
-            panel.add(lblReplace, c);
-        }
-        {
-            txtReplaceWord = new JTextField();
-            configTxt(txtReplaceWord);
-            GridBagConstraints c = new GridBagConstraints();
-            c.gridx = 1;
-            c.gridy = 1;
-            c.ipadx = TXT_WIDTH;
-            c.fill = GridBagConstraints.HORIZONTAL;
-            c.insets = new Insets(5, 10, 5, 10);
-            panel.add(txtReplaceWord, c);
-        }
-        {
-            JLabel lblSuggestions = new JLabel("Suggestions:");
-            configLabel(lblSuggestions);
-            GridBagConstraints c = new GridBagConstraints();
-            c.gridx = 0;
-            c.gridy = 2;
-            c.anchor = GridBagConstraints.NORTHEAST;
-            c.insets = new Insets(5, 0, 0, 0);
-            panel.add(lblSuggestions, c);
-        }
-        {
-            lstSuggestions = new JList<>();
-            lstSuggestions.addListSelectionListener(this);
-            JScrollPane spSuggestions = new JScrollPane(lstSuggestions);
-            GridBagConstraints c = new GridBagConstraints();
-            c.gridx = 1;
-            c.gridy = 2;
-            c.ipadx = TXT_WIDTH;
-            c.ipady = lstSuggestions.getFont().getSize() * 5;
-            c.insets = new Insets(5, 10, 5, 10);
-            panel.add(spSuggestions, c);
-        }
-
-        lblMessage = new JLabel();
-        lblMessage.setHorizontalAlignment(SwingConstants.CENTER);
-        lblMessage.setVisible(false);
-        lblMessage.setBorder(BorderFactory.createCompoundBorder(BorderFactory.createEmptyBorder(10, 10, 10, 10),
-                lblMessage.getBorder()));
-        JPanel parentPanel = new JPanel(new BorderLayout());
-        parentPanel.add(panel, BorderLayout.CENTER);
-        parentPanel.add(lblMessage, BorderLayout.NORTH);
-
-        return parentPanel;
-	}
-
-	/**
-	 * Configures a label.
-	 * 
-	 * @param lbl
-	 *            the label
-	 */
-	private void configLabel(JLabel lbl) {
-
-		lbl.setHorizontalAlignment(SwingConstants.RIGHT);
-		lbl.setSize(new Dimension(LBL_WIDTH, LBL_HEIGHT));
-		lbl.setPreferredSize(new Dimension(LBL_WIDTH, LBL_HEIGHT));
-	}
-
-	/**
-	 * Configures a text field.
-	 * 
-	 * @param txt
-	 *            the text field.
-	 */
-	private void configTxt(JTextField txt) {
-
-		txt.setPreferredSize(new Dimension(TXT_WIDTH, TXT_HEIGHT));
-		txt.setSize(new Dimension(TXT_WIDTH, TXT_HEIGHT));
 	}
 
 	/**
@@ -520,6 +433,7 @@ public class SpellcheckDialog extends JDialog implements ActionListener, ListSel
     public void setMessage(String msg) {
         lblMessage.setText(msg);
         lblMessage.setVisible(msg != null);
+        growToFit();
     }
 
     public void setProgressVisible(boolean visible) {
@@ -528,6 +442,7 @@ public class SpellcheckDialog extends JDialog implements ActionListener, ListSel
 
     public final void setSeverities(List<LQISeverity> severities) {
         cbxSeverity.setModel(new DefaultComboBoxModel<>(severities.toArray(new LQISeverity[severities.size()])));
+        growToFit();
     }
 
 }
