@@ -25,6 +25,7 @@ import com.vistatec.ocelot.plugin.api.SegmentSnapshot.Side;
 import com.vistatec.ocelot.segment.model.BaseSegmentVariant;
 import com.vistatec.ocelot.segment.model.OcelotSegment;
 import com.vistatec.ocelot.segment.model.SegmentVariant;
+import com.vistatec.ocelot.ui.Edt;
 import com.vistatec.ocelot.xliff.XLIFFDocument;
 
 /**

@@ -1,4 +1,4 @@
-package com.vistatec.ocelot.extensions;
+package com.vistatec.ocelot.ui;
 
 import java.lang.reflect.InvocationTargetException;
 import java.util.concurrent.Callable;
@@ -7,11 +7,11 @@ import java.util.concurrent.atomic.AtomicReference;
 import javax.swing.SwingUtilities;
 
 /** Runs code on the Swing event thread and waits for the result. */
-final class Edt {
+public final class Edt {
 	private Edt() {
 	}
 
-	static <T> T call(Callable<T> task) {
+	public static <T> T call(Callable<T> task) {
 		if (SwingUtilities.isEventDispatchThread()) {
 			return callHere(task);
 		}

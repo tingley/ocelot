@@ -16,7 +16,6 @@ import org.junit.Rule;
 import org.junit.Test;
 import org.junit.rules.TemporaryFolder;
 
-import com.google.inject.Guice;
 import com.google.inject.Injector;
 import com.vistatec.ocelot.config.JsonConfigService;
 import com.vistatec.ocelot.config.UserProvenance;
@@ -51,8 +50,7 @@ public class TestEventWiring {
     public void setUp() throws Exception {
         savedHome = System.getProperty("user.home");
         System.setProperty("user.home", tmp.newFolder("home").getAbsolutePath());
-        injector = Guice.createInjector(new OcelotModule());
-        injector.getInstance(Ocelot.class);
+        injector = TestEventSubscribers.buildApp();
         eventQueue = injector.getInstance(OcelotEventQueue.class);
         app = injector.getInstance(OcelotApp.class);
         segments = injector.getInstance(SegmentService.class);

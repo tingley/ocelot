@@ -121,6 +121,7 @@ import com.vistatec.ocelot.segment.view.SegmentTextCell;
 import com.vistatec.ocelot.segment.view.SegmentView;
 import com.vistatec.ocelot.spellcheck.SpellcheckController;
 import com.vistatec.ocelot.tm.gui.TmGuiManager;
+import com.vistatec.ocelot.ui.Edt;
 import com.vistatec.ocelot.ui.ODialogPanel;
 import com.vistatec.ocelot.ui.OcelotToolBar;
 
@@ -172,7 +173,6 @@ public class Ocelot extends JPanel
 	private final JsonConfigService configService;
 	private ProfileManager profileManager;
 
-	private boolean useNativeUI = false;
 	private final Color optionPaneBackgroundColor;
 
 	private final Provider<FilterView> filterView;
@@ -216,7 +216,6 @@ public class Ocelot extends JPanel
 		this.provenanceProfileView = provenanceProfileView;
 		platformSupport.init(this);
 
-		useNativeUI = Boolean.valueOf(System.getProperty("ocelot.nativeUI", "false"));
 		optionPaneBackgroundColor = (Color) UIManager.get("OptionPane.background");
 
 		add(setupMainPane(segView, segAttrView, detailView));
@@ -788,12 +787,25 @@ public class Ocelot extends JPanel
 		}
 	}
 
-	public static void startOcelot() throws IOException, InstantiationException, IllegalAccessException {
-		Ocelot ocelot = Guice.createInjector(new OcelotModule()).getInstance(Ocelot.class);
-		DefaultKeyboardFocusManager.getCurrentKeyboardFocusManager().addKeyEventDispatcher(ocelot);
+	/**
+	 * Builds the application and shows its window. Everything is built on the
+	 * event thread, as Swing requires: Guice creates Swing components too
+	 * (the views, and controllers that own panels). The look and feel is set
+	 * first, so that every component picks it up.
+	 */
+	public static void startOcelot() {
+		Ocelot ocelot = Edt.call(() -> {
+			setLookAndFeel();
+			Ocelot o = Guice.createInjector(new OcelotModule()).getInstance(Ocelot.class);
+			DefaultKeyboardFocusManager.getCurrentKeyboardFocusManager().addKeyEventDispatcher(o);
+			return o;
+		});
+		SwingUtilities.invokeLater(ocelot);
+	}
 
+	private static void setLookAndFeel() {
 		try {
-			if (ocelot.useNativeUI) {
+			if (Boolean.getBoolean("ocelot.nativeUI")) {
 				UIManager.setLookAndFeel(UIManager.getSystemLookAndFeelClassName());
 			} else {
 				UIManager.setLookAndFeel(UIManager.getCrossPlatformLookAndFeelClassName());
@@ -801,7 +813,6 @@ public class Ocelot extends JPanel
 		} catch (Exception e) {
 			LOG.warn("Couldn't set the look and feel", e);
 		}
-		SwingUtilities.invokeLater(ocelot);
 	}
 
 	public void close() {
@@ -895,7 +906,7 @@ public class Ocelot extends JPanel
 	 * Logging is configured by logback.xml, or by the file the
 	 * logback.configurationFile system property names.
 	 */
-	public static void main(String[] args) throws IOException, IllegalAccessException, InstantiationException {
+	public static void main(String[] args) {
 		startOcelot();
 	}
 

@@ -10,7 +10,9 @@ spellcheck (LanguageTool), LQI grids, and a jar-based plugin system.
   (Swing main frame); `OcelotApp` holds open/save logic; `di/OcelotModule` wires
   everything (Guice 7): components are singletons Guice constructs, created at
   startup by `OcelotModule.StartupComponents`, and `Ocelot` gets them through its
-  constructor. Config folders are `@Named` `File`s (`di/Dirs`).
+  constructor. Config folders are `@Named` `File`s (`di/Dirs`). `startOcelot()`
+  builds the whole injector on the event thread (Guice creates Swing components
+  too), after setting the look and feel.
 - `ocelot-plugin-api/` — the PF4J plugin API (`com.vistatec.ocelot.plugin.api`):
   extension points, snapshots, `PluginContext`. Only JDK and API types cross it.
 - `ocelot-azure/`, `ocelot-lingotek/` — PF4J plugins (a Save To sink and an Open

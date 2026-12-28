@@ -30,6 +30,7 @@ import com.vistatec.ocelot.di.OcelotModule;
 import com.vistatec.ocelot.events.api.EventBusWrapper;
 import com.vistatec.ocelot.events.api.OcelotEventQueue;
 import com.vistatec.ocelot.events.api.OcelotEventQueueListener;
+import com.vistatec.ocelot.ui.Edt;
 
 /**
  * Snapshot of which components handle each event type, and in what order, as
@@ -69,8 +70,7 @@ public class TestEventSubscribers {
     @Test
     public void handlersAreRegisteredInTheExpectedOrder() throws Exception {
         System.setProperty("user.home", tmp.getRoot().getAbsolutePath());
-        Injector injector = Guice.createInjector(new OcelotModule());
-        injector.getInstance(Ocelot.class);
+        Injector injector = buildApp();
 
         EventBusWrapper queue = (EventBusWrapper) injector.getInstance(OcelotEventQueue.class);
         String actual = describe(queue.getListeners());
@@ -79,6 +79,18 @@ public class TestEventSubscribers {
         Files.createDirectories(out.getParent());
         Files.writeString(out, actual);
         assertEquals("Event handler order changed; see " + out.toAbsolutePath(), expected(), actual);
+    }
+
+    /**
+     * Builds the application the way {@code Ocelot.startOcelot()} does, on
+     * the event thread, short of showing the window.
+     */
+    static Injector buildApp() {
+        return Edt.call(() -> {
+            Injector injector = Guice.createInjector(new OcelotModule());
+            injector.getInstance(Ocelot.class);
+            return injector;
+        });
     }
 
     private static String expected() throws IOException {
