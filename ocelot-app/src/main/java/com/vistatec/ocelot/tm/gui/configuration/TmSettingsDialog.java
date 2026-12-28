@@ -3,11 +3,14 @@ package com.vistatec.ocelot.tm.gui.configuration;
 import java.awt.BorderLayout;
 import java.awt.Color;
 import java.awt.Component;
-import java.awt.Dimension;
 import java.awt.FlowLayout;
+import java.awt.GridBagConstraints;
+import java.awt.GridBagLayout;
+import java.awt.Insets;
 import java.awt.event.ActionEvent;
 import java.awt.event.ActionListener;
 
+import javax.swing.BorderFactory;
 import javax.swing.JButton;
 import javax.swing.JDialog;
 import javax.swing.JFrame;
@@ -16,7 +19,6 @@ import javax.swing.JOptionPane;
 import javax.swing.JPanel;
 import javax.swing.JSeparator;
 import javax.swing.JTextField;
-import javax.swing.SwingConstants;
 import javax.swing.border.LineBorder;
 
 import org.slf4j.Logger;
@@ -24,6 +26,7 @@ import org.slf4j.LoggerFactory;
 
 import com.vistatec.ocelot.config.TransferException;
 import com.vistatec.ocelot.ui.IntegerDocument;
+import com.vistatec.ocelot.ui.WindowSizing;
 
 /**
  * Modal dialog letting users save fuzzy threshold and max results settings. 
@@ -36,23 +39,8 @@ public class TmSettingsDialog extends JDialog implements Runnable,
     /**serial version UID.  */ 
     private static final long serialVersionUID = -6912724603474734606L;
 
-    /** Dialog width. */
-    private static final int WIDTH = 230;
-
-    /** Dialog height. */
-    private static final int HEIGHT = 180;
-
-    /** Text fields width. */
-    private static final int TXT_WIDTH = 50;
-
-    /** Text fields height. */
-    private static final int TXT_HEIGHT = 20;
-
-    /** Labels width. */
-    private static final int LBL_WIDTH = 130;
-
-    /** Label height. */
-    private static final int LBL_HEIGHT = 20;
+    /** Text fields width, in columns. */
+    private static final int TXT_COLUMNS = 4;
 
     /** The controller. */
     private TmGuiConfigController controller;
@@ -107,23 +95,42 @@ public class TmSettingsDialog extends JDialog implements Runnable,
      */
     private Component getMainPanel() {
 
-        JPanel panel = new JPanel(new FlowLayout(FlowLayout.LEFT, 5, 15));
-        JLabel lblThreshold = new JLabel("Fuzzy Threshold");
-        configLabel(lblThreshold);
-        JLabel lblMaxRes = new JLabel("Max. Results Number");
-        configLabel(lblMaxRes);
-        JLabel lblPerCent = new JLabel("%");
-        txtFuzzyThreshold = new JTextField();
-        configTextField(txtFuzzyThreshold);
-        txtMaxResultNum = new JTextField();
+        JPanel panel = new JPanel(new GridBagLayout());
+        panel.setBorder(BorderFactory.createEmptyBorder(15, 12, 7, 12));
+        txtMaxResultNum = new JTextField(TXT_COLUMNS);
         configTextField(txtMaxResultNum);
-
-        panel.add(lblMaxRes);
-        panel.add(txtMaxResultNum);
-        panel.add(lblThreshold);
-        panel.add(txtFuzzyThreshold);
-        panel.add(lblPerCent);
+        addRow(panel, 0, "Max. Results Number", txtMaxResultNum, null);
+        txtFuzzyThreshold = new JTextField(TXT_COLUMNS);
+        configTextField(txtFuzzyThreshold);
+        addRow(panel, 1, "Fuzzy Threshold", txtFuzzyThreshold, "%");
         return panel;
+    }
+
+    /**
+     * Adds a row of a right-aligned label, a text field and an optional unit.
+     */
+    private static void addRow(JPanel panel, int row, String label, JTextField field, String unit) {
+
+        GridBagConstraints c = new GridBagConstraints();
+        c.gridx = 0;
+        c.gridy = row;
+        c.anchor = GridBagConstraints.LINE_END;
+        c.insets = new Insets(0, 0, 8, 8);
+        panel.add(new JLabel(label), c);
+        c = new GridBagConstraints();
+        c.gridx = 1;
+        c.gridy = row;
+        c.anchor = GridBagConstraints.LINE_START;
+        c.insets = new Insets(0, 0, 8, 0);
+        panel.add(field, c);
+        if (unit != null) {
+            c = new GridBagConstraints();
+            c.gridx = 2;
+            c.gridy = row;
+            c.anchor = GridBagConstraints.LINE_START;
+            c.insets = new Insets(0, 5, 8, 0);
+            panel.add(new JLabel(unit), c);
+        }
     }
 
     /**
@@ -140,14 +147,10 @@ public class TmSettingsDialog extends JDialog implements Runnable,
         btnCancel.addActionListener(this);
         buttonPanel.add(btnOk);
         buttonPanel.add(btnCancel);
-        buttonPanel.setPreferredSize(new Dimension(WIDTH - 10, 40));
 
-        JPanel bottomPanel = new JPanel();
-        JSeparator separator = new JSeparator(JSeparator.HORIZONTAL);
-        separator.setPreferredSize(new Dimension(WIDTH, 1));
-        bottomPanel.add(separator);
-        bottomPanel.add(buttonPanel);
-        bottomPanel.setPreferredSize(new Dimension(WIDTH - 10, 60));
+        JPanel bottomPanel = new JPanel(new BorderLayout());
+        bottomPanel.add(new JSeparator(JSeparator.HORIZONTAL), BorderLayout.NORTH);
+        bottomPanel.add(buttonPanel, BorderLayout.CENTER);
 
         return bottomPanel;
 
@@ -159,18 +162,7 @@ public class TmSettingsDialog extends JDialog implements Runnable,
      */
     private void configTextField(final JTextField text) {
         text.setDocument(new IntegerDocument());
-        text.setPreferredSize(new Dimension(TXT_WIDTH, TXT_HEIGHT));
         text.setHorizontalAlignment(JTextField.RIGHT);
-    }
-
-    /**
-     * Configures the label.
-     * @param label the label.
-     */
-    private void configLabel(final JLabel label) {
-
-        label.setHorizontalAlignment(SwingConstants.RIGHT);
-        label.setPreferredSize(new Dimension(LBL_WIDTH, LBL_HEIGHT));
     }
 
     /*
@@ -181,13 +173,11 @@ public class TmSettingsDialog extends JDialog implements Runnable,
     public void run() {
 
         setTitle("TM Settings");
-        setPreferredSize(new Dimension(WIDTH, HEIGHT));
-        setResizable(false);
         setDefaultCloseOperation(JDialog.DISPOSE_ON_CLOSE);
         add(getMainPanel(), BorderLayout.CENTER);
         add(getBottomPanel(), BorderLayout.SOUTH);
         load();
-        pack();
+        WindowSizing.sizeToContents(this);
         setLocationRelativeTo(getOwner());
         setVisible(true);
 

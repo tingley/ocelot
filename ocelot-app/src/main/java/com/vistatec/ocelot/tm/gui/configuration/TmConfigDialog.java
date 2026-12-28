@@ -30,6 +30,7 @@ import com.vistatec.ocelot.config.TransferException;
 import com.vistatec.ocelot.config.json.TmManagement.TmConfig;
 import com.vistatec.ocelot.tm.gui.constants.TmIconsConst;
 import com.vistatec.ocelot.ui.TooltipCellRenderer;
+import com.vistatec.ocelot.ui.WindowSizing;
 
 /**
  * Modal dialog letting users view and change the current TM Configuration in
@@ -48,32 +49,11 @@ public class TmConfigDialog extends JDialog implements Runnable, ActionListener 
 	/** serial version UID. */
 	private static final long serialVersionUID = -8852580443557452694L;
 
-	/** Top panel buttons width constant. */
-	private static final int TOP_BTN_WIDTH = 80;
+	/** The table's suggested width: the window is sized around it. */
+	private static final int TABLE_WIDTH = 600;
 
-	/** Top panel buttons height constant. */
-	private static final int TOP_BTN_HEIGHT = 20;
-
-	/** Arrow buttons width constant. */
-	private static final int ARROW_BTN_WIDTH = 20;
-
-	/** Arrow buttons height constant. */
-	private static final int ARROW_BTN_HEIGHT = 20;
-
-	/** Panels width constant. */
-	private static final int PANELS_WIDTH = 600;
-
-	/** Button panels height constant. */
-	private static final int BUTTON_PANELS_HEIGHT = 50;
-
-	/** Table panel height constant. */
-	private static final int TABLE_PANEL_HEIGHT = 200;
-
-	/** Dialog width constant. */
-	private static final int DIALOG_WIDTH = 650;
-
-	/** Dialog height constant. */
-	private static final int DIALOG_HEIGHT = 370;
+	/** The table's suggested height. */
+	private static final int TABLE_HEIGHT = 200;
 
 	/** The controller. */
 	private TmGuiConfigController controller;
@@ -130,51 +110,45 @@ public class TmConfigDialog extends JDialog implements Runnable, ActionListener 
 	private Component createTopBtnPanel() {
 
 		// Create Top Buttons
-		Dimension btnDim = new Dimension(TOP_BTN_WIDTH, TOP_BTN_HEIGHT);
-		final Dimension arrowBtnDim = new Dimension(ARROW_BTN_WIDTH,
-				ARROW_BTN_HEIGHT);
 		Toolkit kit = Toolkit.getDefaultToolkit();
 		// create ADD button.
 		btnAdd = new JButton("Add");
 		ImageIcon icon = new ImageIcon(kit.createImage(Ocelot.class
 				.getResource(TmIconsConst.ADD_ICO)));
-		configButton(btnAdd, btnDim, icon);
+		configButton(btnAdd, icon);
 
 		// create Arrow UP button.
 		btnMoveUp = new JButton();
 		icon = new ImageIcon(kit.createImage(Ocelot.class
 				.getResource(TmIconsConst.ARROW_UP_ICO)));
-		configButton(btnMoveUp, arrowBtnDim, icon);
+		configButton(btnMoveUp, icon);
 
 		// create Arrow DOWN button.
 		btnMoveDown = new JButton();
 		icon = new ImageIcon(kit.createImage(Ocelot.class
 				.getResource(TmIconsConst.ARROW_DOWN_ICO)));
-		configButton(btnMoveDown, arrowBtnDim, icon);
-		btnDim = new Dimension(120, TOP_BTN_HEIGHT);
+		configButton(btnMoveDown, icon);
 
 		//crate SETTINGS button.
 		btnSettings = new JButton("Settings");
 		icon = new ImageIcon(kit.createImage(Ocelot.class
                 .getResource(TmIconsConst.SETTINGS_ICO)));
-		configButton(btnSettings, btnDim, icon);
+		configButton(btnSettings, icon);
 		
 		// create CHANGE DIR button.
 		btnChangeDir = new JButton("Change Dir");
 		icon = new ImageIcon(kit.createImage(Ocelot.class
 				.getResource(TmIconsConst.CHANGE_DIR_ICO)));
-		configButton(btnChangeDir, btnDim, icon);
+		configButton(btnChangeDir, icon);
 
 		btnRemove = new JButton("Remove");
 		icon = new ImageIcon(kit.createImage(Ocelot.class
 				.getResource(TmIconsConst.DELETE_ICO)));
-		configButton(btnRemove, btnDim, icon);
+		configButton(btnRemove, icon);
 
 		// Add buttons to top panel
 		JPanel topButtonPanel = new JPanel(new FlowLayout(FlowLayout.LEFT, 10,
-				20));
-		topButtonPanel.setPreferredSize(new Dimension(PANELS_WIDTH,
-				BUTTON_PANELS_HEIGHT));
+				10));
 		topButtonPanel.add(btnAdd);
 		// topButtonPanel.add(btnNew);
 		JSeparator separator = new JSeparator(JSeparator.VERTICAL);
@@ -198,20 +172,15 @@ public class TmConfigDialog extends JDialog implements Runnable, ActionListener 
 	}
 
 	/**
-	 * Configures a button, setting sizes and icon.
+	 * Configures a button, setting its icon.
 	 * 
 	 * @param btn
 	 *            the button to configure
-	 * @param dim
-	 *            the dimension
 	 * @param icon
 	 *            the icon
 	 */
-	private void configButton(JButton btn, Dimension dim, ImageIcon icon) {
+	private void configButton(JButton btn, ImageIcon icon) {
 
-		btn.setPreferredSize(dim);
-		btn.setMaximumSize(dim);
-		btn.setMinimumSize(dim);
 		btn.setIcon(icon);
 		btn.addActionListener(this);
 	}
@@ -242,8 +211,7 @@ public class TmConfigDialog extends JDialog implements Runnable, ActionListener 
 				.setHorizontalScrollBarPolicy(JScrollPane.HORIZONTAL_SCROLLBAR_NEVER);
 		tablePane
 				.setVerticalScrollBarPolicy(JScrollPane.VERTICAL_SCROLLBAR_AS_NEEDED);
-		tablePane.setPreferredSize(new Dimension(PANELS_WIDTH,
-				TABLE_PANEL_HEIGHT));
+		tablePane.setPreferredSize(new Dimension(TABLE_WIDTH, TABLE_HEIGHT));
 		return tablePane;
 	}
 
@@ -262,9 +230,7 @@ public class TmConfigDialog extends JDialog implements Runnable, ActionListener 
 
 		// Add buttons to bottom panel
 		JPanel bottomPanel = new JPanel(
-				new FlowLayout(FlowLayout.RIGHT, 10, 20));
-		bottomPanel.setPreferredSize(new Dimension(PANELS_WIDTH,
-				BUTTON_PANELS_HEIGHT));
+				new FlowLayout(FlowLayout.RIGHT, 10, 10));
 		bottomPanel.add(btnSave);
 		bottomPanel.add(btnCancel);
 		return bottomPanel;
@@ -281,12 +247,11 @@ public class TmConfigDialog extends JDialog implements Runnable, ActionListener 
 	public void run() {
 
 		setTitle("TM Configuration");
-		setPreferredSize(new Dimension(DIALOG_WIDTH, DIALOG_HEIGHT));
 		setDefaultCloseOperation(JDialog.DISPOSE_ON_CLOSE);
 		add(createTopBtnPanel(), BorderLayout.NORTH);
 		add(createTablePanel(), BorderLayout.CENTER);
 		add(createBottomBtnPanel(), BorderLayout.SOUTH);
-		pack();
+		WindowSizing.sizeToContents(this);
 		setLocationRelativeTo(getOwner());
 		setVisible(true);
 	}
