@@ -132,8 +132,25 @@ public class SegmentTextCell extends JTextPane {
         return new SegmentTextCell(row, v, raw, isBidi);
     }
 
+    /** The styles of a cell made with them, for {@link #startOver()}. */
+    private StyleContext styles;
+
     private SegmentTextCell(StyleContext styleContext) {
         super(new DefaultStyledDocument(styleContext));
+        this.styles = styleContext;
+    }
+
+    /**
+     * Gives the cell a new, empty document with the same styles, for a
+     * renderer that fills one cell again for every table cell. Emptying and
+     * refilling the same document gets slower as it goes: each piece of
+     * styled text leaves a position mark that's only dropped once garbage
+     * collected, and every removal scans them all.
+     */
+    public void startOver() {
+        if (styles != null) {
+            setStyledDocument(new DefaultStyledDocument(styles));
+        }
     }
 
     protected SegmentTextCell() {

@@ -258,4 +258,15 @@ call someone might reasonably undo, and delete it once it has been revisited.
 - **Deleting Ocelot's XLIFF 1.2 note leaves `<note from="ocelot"/>`** in the
   file: Okapi's `NoteAnnotation` has no way to remove a note, so the writer
   empties it.
+- **Large documents: every row's height is measured** when a file opens and on
+  every window resize (`SegmentViewTable.doLayout`), about 0.35 ms a row: 7 s
+  for 20,000 units, with the window frozen. Measuring only the rows on screen
+  (estimating the rest), or at least waiting for a resize to finish, would fix
+  it.
+- **Opening a file parses it on the event thread**, freezing the window with no
+  feedback (2.4 s for 20,000 units). So does saving (1 s).
+- **Every save writes an edit distance report** (CSV) to `~/Ocelot Reports/`,
+  unasked and undocumented (`EditDistanceReportService`).
+- **Saving a document with enrichments looks up each unit's segments by
+  scanning all of them** (`FremeXliffHelper`), which is quadratic. Not measured.
 

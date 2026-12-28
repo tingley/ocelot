@@ -1056,6 +1056,7 @@ public class SegmentView extends JScrollPane implements RuleListener,
 						v = seg.getOriginalTarget();
 					}
 				}
+				renderTextPane.startOver();
 				if (v != null) {
                     renderTextPane.setVariant(row, v, false);
 				} else {
