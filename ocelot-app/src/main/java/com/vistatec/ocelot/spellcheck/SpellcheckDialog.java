@@ -2,7 +2,6 @@ package com.vistatec.ocelot.spellcheck;
 
 import java.awt.Component;
 import java.awt.Container;
-import java.awt.Dimension;
 import java.awt.GridBagConstraints;
 import java.awt.GridBagLayout;
 import java.awt.GridLayout;
@@ -29,6 +28,7 @@ import javax.swing.event.ListSelectionEvent;
 import javax.swing.event.ListSelectionListener;
 
 import com.vistatec.ocelot.lqi.model.LQISeverity;
+import com.vistatec.ocelot.ui.WindowSizing;
 
 /**
  * Dialog providing graphical tools for checking and correcting spelling.
@@ -109,9 +109,8 @@ public class SpellcheckDialog extends JDialog implements ActionListener, ListSel
 		this.controller = controller;
 		makeFrame();
         setSeverities(severities);
-        // Sized by its contents (the progress bar is showing now). It can be
-        // made larger, not smaller (see windowOpened).
-        pack();
+        // Sized by its contents, with the progress bar showing.
+        WindowSizing.sizeToContents(this);
         setLocationRelativeTo(getOwner());
 	}
 
@@ -187,13 +186,6 @@ public class SpellcheckDialog extends JDialog implements ActionListener, ListSel
         setAllEnabled(false);
 		setDefaultCloseOperation(JDialog.DISPOSE_ON_CLOSE);
 		addWindowListener(new WindowAdapter() {
-			@Override
-			public void windowOpened(WindowEvent e) {
-				// Only now is the window frame's size known on every platform
-				// (on X11 it can grow once shown), so the packed size is right.
-				setMinimumSize(getSize());
-			}
-
 			@Override
 			public void windowClosing(WindowEvent e) {
 				controller.closeDialog();
@@ -294,20 +286,6 @@ public class SpellcheckDialog extends JDialog implements ActionListener, ListSel
 	private void configButton(JButton btn) {
 
 		btn.addActionListener(this);
-	}
-
-	/**
-	 * Makes the window larger if its contents have grown, as a long message
-	 * or new severities can.
-	 */
-	private void growToFit() {
-        if (!isDisplayable()) {
-            return;
-        }
-        Dimension wanted = getPreferredSize();
-        if (wanted.width > getWidth() || wanted.height > getHeight()) {
-            setSize(Math.max(wanted.width, getWidth()), Math.max(wanted.height, getHeight()));
-        }
 	}
 
 	/**
@@ -433,7 +411,7 @@ public class SpellcheckDialog extends JDialog implements ActionListener, ListSel
     public void setMessage(String msg) {
         lblMessage.setText(msg);
         lblMessage.setVisible(msg != null);
-        growToFit();
+        WindowSizing.growToFit(this);
     }
 
     public void setProgressVisible(boolean visible) {
@@ -442,7 +420,7 @@ public class SpellcheckDialog extends JDialog implements ActionListener, ListSel
 
     public final void setSeverities(List<LQISeverity> severities) {
         cbxSeverity.setModel(new DefaultComboBoxModel<>(severities.toArray(new LQISeverity[severities.size()])));
-        growToFit();
+        WindowSizing.growToFit(this);
     }
 
 }

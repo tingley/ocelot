@@ -137,5 +137,7 @@ spellcheck (LanguageTool), LQI grids, and a jar-based plugin system.
   surrounding code).
 - The repo stores LF (`.gitattributes`), but checkouts may be CRLF
   (`core.autocrlf`). Preserve a file's existing line endings when editing it.
+- Size windows from their contents (`ui/WindowSizing.sizeToContents`), not fixed
+  pixel sizes: those clip with larger fonts or window frames (X11 under WSL).
 - Tests must not depend on the network. Use `.invalid` hostnames for "unreachable
   host" cases.

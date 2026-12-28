@@ -26,6 +26,8 @@ import javax.swing.JPanel;
 import javax.swing.JRadioButton;
 import javax.swing.JTextField;
 
+import com.vistatec.ocelot.ui.WindowSizing;
+
 /**
  * Dialog providing graphical tools for performing the find and replace
  * functionality.
@@ -177,23 +179,15 @@ public class FindReplaceDialog extends JDialog implements ActionListener,
 
 		// Sized from its contents (fonts and window frames vary by platform),
 		// with room for the most status messages shown at once: the count of
-		// occurrences and the start/end of document one. It can be made larger,
-		// not smaller (see windowOpened).
+		// occurrences and the start/end of document one.
 		lblOccNum.setText(OCCUR_NUM_LBL_TEXT.replace(OCCUR_NUM_REPLACE_STRING, "99999"));
 		lblBeginOfDoc.setVisible(true);
-		pack();
+		WindowSizing.sizeToContents(this);
 		lblOccNum.setText("");
 		lblBeginOfDoc.setVisible(false);
 		setLocationRelativeTo(getOwner());
 		setDefaultCloseOperation(JDialog.DISPOSE_ON_CLOSE);
 		addWindowListener(new WindowAdapter() {
-			@Override
-			public void windowOpened(WindowEvent e) {
-				// Only now is the window frame's size known on every platform
-				// (on X11 it can grow once shown), so the packed size is right.
-				setMinimumSize(getSize());
-			}
-
 			@Override
 			public void windowClosing(WindowEvent e) {
 				controller.closeDialog();
