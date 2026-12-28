@@ -86,7 +86,6 @@ import org.slf4j.LoggerFactory;
 import com.google.common.eventbus.Subscribe;
 import com.google.inject.Guice;
 import com.google.inject.Inject;
-import com.google.inject.Provider;
 import com.vistatec.ocelot.OcelotApp.ErrorAlertException;
 import com.vistatec.ocelot.config.JsonConfigService;
 import com.vistatec.ocelot.config.TransferException;
@@ -113,9 +112,7 @@ import com.vistatec.ocelot.lqi.LQIKeyEventManager;
 import com.vistatec.ocelot.lqi.model.LQIGridConfiguration;
 import com.vistatec.ocelot.lqi.model.LQIGridConfigurations;
 import com.vistatec.ocelot.plugins.PluginManager;
-import com.vistatec.ocelot.plugins.PluginManagerView;
 import com.vistatec.ocelot.profile.ProfileManager;
-import com.vistatec.ocelot.rules.FilterView;
 import com.vistatec.ocelot.segment.view.SegmentAttributeView;
 import com.vistatec.ocelot.segment.view.SegmentTextCell;
 import com.vistatec.ocelot.segment.view.SegmentView;
@@ -175,9 +172,7 @@ public class Ocelot extends JPanel
 
 	private final Color optionPaneBackgroundColor;
 
-	private final Provider<FilterView> filterView;
-	private final Provider<PluginManagerView> pluginManagerView;
-	private final Provider<ProvenanceProfileView> provenanceProfileView;
+	private final OcelotViews views;
 	private final OcelotEventQueue eventQueue;
 	private final OcelotApp ocelotApp;
 	private final LQIGridController lqiGridController;
@@ -193,10 +188,8 @@ public class Ocelot extends JPanel
 			SpellcheckController scController, ReviewTimeController reviewTime,
 			QualityScoreController qualityScore, JsonConfigService configService, ExtensionHost extensionHost,
 			ProfileManager profileManager, PlatformSupport platformSupport, PluginManager pluginManager,
-			SegmentView segView, SegmentAttributeView segAttrView, DetailView detailView,
-			Provider<FilterView> filterView, Provider<PluginManagerView> pluginManagerView,
-			Provider<ProvenanceProfileView> provenanceProfileView)
-			throws IOException, InstantiationException, IllegalAccessException {
+			OcelotViews views)
+			throws IOException, InstantiationException, IllegalAccessException, TransferException {
 		super(new BorderLayout());
 		this.eventQueue = eventQueue;
 		this.ocelotApp = ocelotApp;
@@ -211,14 +204,12 @@ public class Ocelot extends JPanel
 		this.profileManager = profileManager;
 		this.platformSupport = platformSupport;
 		this.pluginManager = pluginManager;
-		this.filterView = filterView;
-		this.pluginManagerView = pluginManagerView;
-		this.provenanceProfileView = provenanceProfileView;
+		this.views = views;
 		platformSupport.init(this);
 
 		optionPaneBackgroundColor = (Color) UIManager.get("OptionPane.background");
 
-		add(setupMainPane(segView, segAttrView, detailView));
+		add(setupMainPane(views.segmentView(), views.segmentAttributeView(), views.detailView()));
 	}
 
 	private Component setupMainPane(SegmentView segView, SegmentAttributeView segAttrView, DetailView detailView)
@@ -277,14 +268,14 @@ public class Ocelot extends JPanel
 		} else if (e.getSource() == this.menuOpenXLIFF) {
 			promptOpenXLIFFFile();
 		} else if (e.getSource() == this.menuRules) {
-			showModelessDialog(filterView.get(), "Filters");
+			showModelessDialog(views.filterView(), "Filters");
 		} else if (e.getSource() == this.menuPluginSettings) {
 			PluginSettingsDialog.show(mainframe, extensionHost);
 		} else if (e.getSource() == this.menuPlugins) {
-			showModelessDialog(pluginManagerView.get(), "Plugin Manager");
+			showModelessDialog(views.pluginManagerView(), "Plugin Manager");
 
 		} else if (e.getSource() == this.menuProv) {
-			ProvenanceProfileView userProfileView = provenanceProfileView.get();
+			ProvenanceProfileView userProfileView = views.provenanceProfileView();
 			showModelessDialog(userProfileView, "Provenance");
 
 		} else if (e.getSource().equals(menuWorkspace)) {

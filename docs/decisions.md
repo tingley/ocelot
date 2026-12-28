@@ -15,6 +15,13 @@ call someone might reasonably undo, and delete it once it has been revisited.
   change. Listeners register once built, so `Ocelot` (built last) now hears
   about an open file after the views do; it only queues work with
   `invokeLater`, so that's safe.
+- **Guice stops at the frame.** The data model and services are Guice
+  singletons; views and dialogs are built by hand (`OcelotViews`), since
+  they need runtime context (owner windows, the selected segment) and have a
+  Swing lifecycle Guice doesn't. Controllers that hold both state and a
+  dialog (find/replace, spellcheck, LQI grid, TM GUI, profiles, review time and
+  quality score widgets) are still Guice singletons; split them into a model
+  and a view when they're next worked on.
 - **The startup config error still calls `System.exit(1)`** from inside
   `OcelotModule.configure()`, as before. Tests that build the module therefore
   need a writable `user.home`.

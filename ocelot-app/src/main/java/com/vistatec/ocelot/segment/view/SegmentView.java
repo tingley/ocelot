@@ -106,7 +106,6 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 import com.google.common.eventbus.Subscribe;
-import com.google.inject.Inject;
 import com.vistatec.ocelot.ContextMenu;
 import com.vistatec.ocelot.SegmentViewColumn;
 import com.vistatec.ocelot.TextContextMenu;
@@ -301,7 +300,6 @@ public class SegmentView extends JScrollPane implements RuleListener,
 		}
 	}
 
-	@Inject
 	public SegmentView(OcelotEventQueue eventQueue,
 	        SegmentTableModel segmentTableModel, RuleConfiguration ruleConfig,
 	        ExtensionHost extensionHost, LqiJsonConfigService lqiService) throws IOException, InstantiationException,

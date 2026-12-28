@@ -44,7 +44,6 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 import com.google.common.eventbus.Subscribe;
-import com.google.inject.Inject;
 import com.vistatec.ocelot.config.JsonConfigService;
 import com.vistatec.ocelot.config.UserProvenance;
 import com.vistatec.ocelot.events.UserProfileSaveEvent;
@@ -64,7 +63,6 @@ public class ProvenanceProfileView extends ODialogPanel implements ActionListene
 
     private OcelotEventQueue eventQueue;
 
-    @Inject
     public ProvenanceProfileView(OcelotEventQueue eventQueue, JsonConfigService cfgService) {
         super(new GridBagLayout());
         setBorder(new EmptyBorder(10,10,10,10));

@@ -46,7 +46,6 @@ import com.vistatec.ocelot.services.SegmentService;
 
 import javax.swing.table.AbstractTableModel;
 
-import com.google.inject.Inject;
 
 /**
  * Table model that repackages SegmentController and rule data for use
@@ -62,7 +61,6 @@ public class SegmentTableModel extends AbstractTableModel {
     private final SegmentService segmentService;
     private final JsonConfigService configService;
 
-    @Inject
     public SegmentTableModel(SegmentService segmentService,
                              RuleConfiguration ruleConfig, JsonConfigService configService) {
         this.segmentService = segmentService;

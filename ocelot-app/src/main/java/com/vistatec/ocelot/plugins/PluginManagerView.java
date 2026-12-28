@@ -51,7 +51,6 @@ import javax.swing.border.EmptyBorder;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
-import com.google.inject.Inject;
 import com.vistatec.ocelot.extensions.ExtensionHost;
 import com.vistatec.ocelot.extensions.HostedPlugin;
 import com.vistatec.ocelot.extensions.PluginSettingsDialog;
@@ -72,7 +71,6 @@ public class PluginManagerView extends ODialogPanel implements ActionListener, I
     private final ExtensionHost extensionHost;
     private GridBagConstraints gridBag;
 
-    @Inject
     public PluginManagerView(PluginManager pluginManager, ExtensionHost extensionHost) {
         super(new GridBagLayout());
         this.extensionHost = extensionHost;

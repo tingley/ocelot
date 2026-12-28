@@ -37,7 +37,6 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 import com.google.common.eventbus.Subscribe;
-import com.google.inject.Inject;
 import com.vistatec.ocelot.config.LqiJsonConfigService;
 import com.vistatec.ocelot.config.TransferException;
 import com.vistatec.ocelot.events.ItsSelectionEvent;
@@ -67,7 +66,6 @@ public class DetailView extends JPanel implements OcelotEventQueueListener {
     
     private final OcelotEventQueue eventQueue;
 
-    @Inject
     public DetailView(OcelotEventQueue eventQueue, LqiJsonConfigService lqiService) {
         this.eventQueue = eventQueue;
         this.lqiService = lqiService;

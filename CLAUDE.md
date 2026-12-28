@@ -10,9 +10,12 @@ spellcheck (LanguageTool), LQI grids, and a jar-based plugin system.
   (Swing main frame); `OcelotApp` holds open/save logic; `di/OcelotModule` wires
   everything (Guice 7): components are singletons Guice constructs, created at
   startup by `OcelotModule.StartupComponents`, and `Ocelot` gets them through its
-  constructor. Config folders are `@Named` `File`s (`di/Dirs`). `startOcelot()`
-  builds the whole injector on the event thread (Guice creates Swing components
-  too), after setting the look and feel.
+  constructor. Config folders are `@Named` `File`s (`di/Dirs`). Guice stops at the
+  frame: views and dialogs are plain Swing, built with `new` by `OcelotViews` (which
+  Guice injects with the services they need); don't put `@Inject` on them. Some
+  Guice singletons still own panels or dialogs (find/replace, spellcheck, LQI grid,
+  TM GUI, profiles, the toolbar widgets). `startOcelot()` builds everything on the
+  event thread, after setting the look and feel.
 - `ocelot-plugin-api/` — the PF4J plugin API (`com.vistatec.ocelot.plugin.api`):
   extension points, snapshots, `PluginContext`. Only JDK and API types cross it.
 - `ocelot-azure/`, `ocelot-lingotek/` — PF4J plugins (a Save To sink and an Open
@@ -66,8 +69,8 @@ spellcheck (LanguageTool), LQI grids, and a jar-based plugin system.
 
 - **Events**: Guava `EventBus` wrapped as `OcelotEventQueue`; handlers use
   `@Subscribe`. Every `OcelotEventQueueListener` Guice builds is registered by a
-  provision listener in `OcelotModule`; objects made with `new` register
-  themselves. Guava calls an event's handlers in registration order, i.e. the
+  provision listener in `OcelotModule`; views are registered by `OcelotViews`, and
+  other objects made with `new` register themselves. Guava calls an event's handlers in registration order, i.e. the
   order components are created in. `TestEventSubscribers` snapshots that order
   (`event-subscribers.txt`): when it changes, check the new order, then update
   the file. Most cross-component calls go through events in
