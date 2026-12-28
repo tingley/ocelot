@@ -3,6 +3,8 @@ package com.vistatec.ocelot.lqi.gui.window;
 import java.awt.BorderLayout;
 import java.awt.Component;
 import java.awt.Dimension;
+import java.awt.Font;
+import java.awt.Insets;
 import java.awt.Toolkit;
 import java.awt.event.ActionEvent;
 import java.awt.event.ActionListener;
@@ -17,6 +19,8 @@ import javax.swing.JButton;
 import javax.swing.JDialog;
 import javax.swing.JOptionPane;
 import javax.swing.JPanel;
+import javax.swing.UIManager;
+import javax.swing.border.TitledBorder;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -30,6 +34,7 @@ import com.vistatec.ocelot.lqi.model.LQIErrorCategory;
 import com.vistatec.ocelot.lqi.model.LQIGridConfiguration;
 import com.vistatec.ocelot.lqi.model.LQISeverity;
 import com.vistatec.ocelot.lqi.model.LQIShortCut;
+import com.vistatec.ocelot.ui.WindowSizing;
 
 /**
  * This dialog lets users create a new LQI grid configuration or edit an existing one.
@@ -81,12 +86,30 @@ public class LQIConfigurationEditDialog extends JDialog implements
 	private void init() {
 
 		setTitle("LQI Grid - Edit Configuration");
-		setMinimumSize(new Dimension(MIN_WIDTH, MIN_HEIGHT));
-		setResizable(false);
 		add(getTopPanel(), BorderLayout.NORTH);
 		add(getCenterPanel(), BorderLayout.CENTER);
 		add(getBottomPanel(), BorderLayout.SOUTH);
+		// Sized from its contents, but not too small to work in (a new
+		// configuration's table is empty): the table takes any extra room.
+		WindowSizing.sizeToContents(this, MIN_WIDTH, MIN_HEIGHT);
 		setLocationRelativeTo(getOwner());
+	}
+
+	/**
+	 * Makes a panel wide enough for its titled border's title, which its
+	 * layout doesn't count, and keeps it from stretching.
+	 */
+	private static void fitTitle(JPanel panel) {
+		TitledBorder border = (TitledBorder) panel.getBorder();
+		Insets insets = border.getBorderInsets(panel);
+		Font font = border.getTitleFont() != null ? border.getTitleFont() : UIManager.getFont("TitledBorder.font");
+		// The title is inset from the border's corners (by 5 px, plus edge
+		// spacing) on both sides.
+		int titleWidth = panel.getFontMetrics(font).stringWidth(border.getTitle()) + insets.left + insets.right + 14;
+		Dimension size = panel.getPreferredSize();
+		size.width = Math.max(size.width, titleWidth);
+		panel.setPreferredSize(size);
+		panel.setMaximumSize(size);
 	}
 
 	private Component getBottomPanel() {
@@ -107,10 +130,11 @@ public class LQIConfigurationEditDialog extends JDialog implements
 
 		JPanel colsPanel = new JPanel();
 		colsPanel.setLayout(new BoxLayout(colsPanel, BoxLayout.X_AXIS));
-		colsPanel.setPreferredSize(new Dimension(120, 50));
 		colsPanel.setBorder(BorderFactory
 		        .createTitledBorder("Severity Columns"));
 		colsPanel.add(btnAddCol);
+		fitTitle(rowsPanel);
+		fitTitle(colsPanel);
 		bottomPanel.add(Box.createRigidArea(new Dimension(1, 50)));
 		bottomPanel.add(Box.createHorizontalStrut(10));
 		bottomPanel.add(rowsPanel);

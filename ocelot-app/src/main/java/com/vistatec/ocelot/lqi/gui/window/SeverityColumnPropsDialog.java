@@ -2,8 +2,10 @@ package com.vistatec.ocelot.lqi.gui.window;
 
 import java.awt.BorderLayout;
 import java.awt.Color;
-import java.awt.Dimension;
 import java.awt.FlowLayout;
+import java.awt.GridBagConstraints;
+import java.awt.GridBagLayout;
+import java.awt.Insets;
 import java.awt.Point;
 import java.awt.event.ActionEvent;
 import java.awt.event.ActionListener;
@@ -15,11 +17,11 @@ import javax.swing.JLabel;
 import javax.swing.JOptionPane;
 import javax.swing.JPanel;
 import javax.swing.JTextField;
-import javax.swing.SwingConstants;
 import javax.swing.border.LineBorder;
 
 import com.vistatec.ocelot.lqi.gui.FloatDocument;
 import com.vistatec.ocelot.lqi.model.LQISeverity;
+import com.vistatec.ocelot.ui.WindowSizing;
 
 /**
  * The severity column properties dialog.
@@ -30,26 +32,8 @@ public class SeverityColumnPropsDialog extends JDialog implements
 	/** The serial version UID. */
 	private static final long serialVersionUID = -464954861504652213L;
 
-	/** The dialog width. */
-	private static final int WIDTH = 300;
-	
-	/** The dialog height. */
-	private static final int HEIGHT = 100;
-
-	/** The text fields width. */
-	private static final int TXT_WIDTH = 150;
-
-	/** The text fields height. */
-	private static final int TXT_HEIGHT = 25;
-
-	/** The labels width. */
-	private static final int LBL_WIDTH = 100;
-
-	/** The labels height. */
-	private static final int LBL_HEIGHT = 25;
-
-	/** The title suffix. */
-	private static final String TITILE_SUFFIX = " Severity Score";
+	/** The text fields' width, in columns. */
+	private static final int TXT_COLUMNS = 12;
 
 	/** The LQI grid dialog. */
 	private LQIConfigurationEditDialog lqiGridDialog;
@@ -92,33 +76,20 @@ public class SeverityColumnPropsDialog extends JDialog implements
 
 		setTitle("Severity Column Properties");
 
-		JPanel panel = new JPanel(new FlowLayout(FlowLayout.LEFT, 5, 10));
-		panel.setSize(new Dimension(WIDTH, HEIGHT));
-		panel.setPreferredSize(new Dimension(WIDTH, HEIGHT));
-		panel.setBorder(BorderFactory.createEmptyBorder(15, 5, 10, 5));
+		JPanel panel = new JPanel(new GridBagLayout());
+		panel.setBorder(BorderFactory.createEmptyBorder(15, 12, 5, 12));
 
-		JLabel lblSeverityName = new JLabel("Severity Name");
-		configLabel(lblSeverityName);
-		txtSeverityName = new JTextField();
+		txtSeverityName = new JTextField(TXT_COLUMNS);
 		if (severity != null) {
 			txtSeverityName.setText(severity.getName());
 		}
-		txtSeverityName.setSize(new Dimension(TXT_WIDTH, TXT_HEIGHT));
-		txtSeverityName.setPreferredSize(new Dimension(TXT_WIDTH, TXT_HEIGHT));
-		panel.add(lblSeverityName);
-		panel.add(txtSeverityName);
-		JLabel lblSeverity = new JLabel(TITILE_SUFFIX);
-		configLabel(lblSeverity);
-		panel.add(lblSeverity);
-		txtSeverityScore = new JTextField();
+		addRow(panel, 0, "Severity Name", txtSeverityName);
+		txtSeverityScore = new JTextField(TXT_COLUMNS);
 		txtSeverityScore.setDocument(new FloatDocument());
 		if (severity != null) {
 			txtSeverityScore.setText(String.valueOf(severity.getScore()));
 		}
-		txtSeverityScore.setSize(new Dimension(TXT_WIDTH, TXT_HEIGHT));
-		txtSeverityScore.setPreferredSize(new Dimension(TXT_WIDTH, TXT_HEIGHT));
-
-		panel.add(txtSeverityScore);
+		addRow(panel, 1, "Severity Score", txtSeverityScore);
 		add(panel, BorderLayout.CENTER);
 
 		JPanel bottomPanel = new JPanel();
@@ -130,7 +101,7 @@ public class SeverityColumnPropsDialog extends JDialog implements
 		bottomPanel.add(btnOk);
 		bottomPanel.add(btnCancel);
 		add(bottomPanel, BorderLayout.SOUTH);
-		pack();
+		WindowSizing.sizeToContents(this);
 		if (location != null) {
 			setLocation(location);
 		} else {
@@ -139,14 +110,23 @@ public class SeverityColumnPropsDialog extends JDialog implements
 	}
 
 	/**
-	 * Configures a label.
-	 * @param lbl the label.
+	 * Adds a row of a right-aligned label and a text field that stretches.
 	 */
-	private void configLabel(JLabel lbl) {
+	private static void addRow(JPanel panel, int row, String label, JTextField field) {
 
-		lbl.setSize(new Dimension(LBL_WIDTH, LBL_HEIGHT));
-		lbl.setPreferredSize(new Dimension(LBL_WIDTH, LBL_HEIGHT));
-		lbl.setHorizontalAlignment(SwingConstants.RIGHT);
+		GridBagConstraints c = new GridBagConstraints();
+		c.gridx = 0;
+		c.gridy = row;
+		c.anchor = GridBagConstraints.LINE_END;
+		c.insets = new Insets(0, 0, 8, 8);
+		panel.add(new JLabel(label), c);
+		c = new GridBagConstraints();
+		c.gridx = 1;
+		c.gridy = row;
+		c.fill = GridBagConstraints.HORIZONTAL;
+		c.weightx = 1;
+		c.insets = new Insets(0, 0, 8, 0);
+		panel.add(field, c);
 	}
 
 	/**

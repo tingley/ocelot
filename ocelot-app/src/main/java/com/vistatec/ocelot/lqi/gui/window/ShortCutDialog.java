@@ -2,7 +2,6 @@ package com.vistatec.ocelot.lqi.gui.window;
 
 import java.awt.BorderLayout;
 import java.awt.Component;
-import java.awt.Dimension;
 import java.awt.FlowLayout;
 import java.awt.GridBagConstraints;
 import java.awt.GridBagLayout;
@@ -21,6 +20,7 @@ import javax.swing.JPanel;
 
 import com.vistatec.ocelot.lqi.constants.ShortCutConstants;
 import com.vistatec.ocelot.lqi.model.LQIShortCut;
+import com.vistatec.ocelot.ui.WindowSizing;
 
 /**
  * The shortcut dialog.
@@ -29,12 +29,6 @@ public class ShortCutDialog extends JDialog implements Runnable, ActionListener 
 
 	/** The serial version UID. */
 	private static final long serialVersionUID = 2783798014624857076L;
-
-	/** The dialog width. */
-	private static final int WIDTH = 300;
-
-	/** The dialog height. */
-	private static final int HEIGHT = 200;
 
 	/** The Ctrl check box */
 	private JCheckBox ckbCtrl;
@@ -82,12 +76,10 @@ public class ShortCutDialog extends JDialog implements Runnable, ActionListener 
 	private void init() {
 
 		setTitle("Short Cut");
-		setPreferredSize(new Dimension(WIDTH, HEIGHT));
-		setSize(new Dimension(WIDTH, HEIGHT));
 		add(getTopComponent(), BorderLayout.NORTH);
 		add(getCenterComponent(), BorderLayout.CENTER);
 		add(getBottomComponent(), BorderLayout.SOUTH);
-		pack();
+		WindowSizing.sizeToContents(this);
 		setLocationRelativeTo(getOwner());
 		load();
 	}

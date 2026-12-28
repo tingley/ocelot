@@ -37,6 +37,7 @@ import com.vistatec.ocelot.lqi.LQIGridController;
 import com.vistatec.ocelot.lqi.gui.panel.LQIConfPreviewPanel;
 import com.vistatec.ocelot.lqi.model.LQIGridConfigurations;
 import com.vistatec.ocelot.lqi.model.LQIGridConfiguration;
+import com.vistatec.ocelot.ui.WindowSizing;
 
 /**
  * This dialog displays the list of configurations available for the LQI Grid.
@@ -47,10 +48,6 @@ public class LQIConfigurationsDialog extends JDialog implements ActionListener,
         Runnable {
 
 	private static final long serialVersionUID = -3937847699154946755L;
-
-	private static final int BTN_WIDTH = 70;
-
-	private static final int BTN_HEIGHT = 25;
 
 	private static final Logger log = LoggerFactory
 	        .getLogger(LQIConfigurationsDialog.class);
@@ -88,9 +85,8 @@ public class LQIConfigurationsDialog extends JDialog implements ActionListener,
 		setTitle("LQI Grid Configurations");
 		add(getCenterComponent(), BorderLayout.CENTER);
 		add(getBottomComponent(), BorderLayout.SOUTH);
-		pack();
+		WindowSizing.sizeToContents(this);
 		setLocationRelativeTo(getOwner());
-		setResizable(false);
 	}
 
 	private Component getBottomComponent() {
@@ -168,17 +164,19 @@ public class LQIConfigurationsDialog extends JDialog implements ActionListener,
 
 	private void createButtons() {
 		btnCopy = new JButton("Copy");
-		btnCopy.addActionListener(this);
-		btnCopy.setPreferredSize(new Dimension(BTN_WIDTH, BTN_HEIGHT));
 		btnDelete = new JButton("Delete");
-		btnDelete.addActionListener(this);
-		btnDelete.setPreferredSize(new Dimension(BTN_WIDTH, BTN_HEIGHT));
 		btnEdit = new JButton("Edit");
-		btnEdit.addActionListener(this);
-		btnEdit.setPreferredSize(new Dimension(BTN_WIDTH, BTN_HEIGHT));
 		btnNew = new JButton("New");
-		btnNew.addActionListener(this);
-		btnNew.setPreferredSize(new Dimension(BTN_WIDTH, BTN_HEIGHT));
+		// All as wide as the widest label needs.
+		JButton[] buttons = { btnCopy, btnDelete, btnEdit, btnNew };
+		int width = 0;
+		for (JButton btn : buttons) {
+			btn.addActionListener(this);
+			width = Math.max(width, btn.getPreferredSize().width);
+		}
+		for (JButton btn : buttons) {
+			btn.setPreferredSize(new Dimension(width, btn.getPreferredSize().height));
+		}
 	}
 
 	private void enableDisableComponents() {
