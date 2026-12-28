@@ -52,6 +52,7 @@ public class ShortCutConstants {
 	                + KeyEvent.SHIFT_MASK),
 	        KeyStroke.getKeyStroke(KeyEvent.VK_P, platformMask),
 	        KeyStroke.getKeyStroke(KeyEvent.VK_W, platformMask),
+	        KeyStroke.getKeyStroke(KeyEvent.VK_F, platformMask),
 	        KeyStroke.getKeyStroke(KeyEvent.VK_EQUALS, platformMask),
 	        KeyStroke.getKeyStroke(KeyEvent.VK_F, KeyEvent.ALT_MASK),
 	        KeyStroke.getKeyStroke(KeyEvent.VK_V, KeyEvent.ALT_MASK),

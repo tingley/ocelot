@@ -529,7 +529,8 @@ public class Ocelot extends JPanel
 
 		mnuEdit = new JMenu("Edit");
 		menuFindReplace = new JMenuItem("Find and Replace");
-        menuFindReplace.setEnabled(false);
+		menuFindReplace.setAccelerator(KeyStroke.getKeyStroke(KeyEvent.VK_F, getPlatformKeyMask()));
+		menuFindReplace.setEnabled(false);
 		menuFindReplace.addActionListener(this);
 		mnuEdit.add(menuFindReplace);
         menuSpellcheck = new JMenuItem("Spellcheck");
