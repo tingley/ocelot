@@ -168,6 +168,8 @@ public class FindReplaceDialog extends JDialog implements ActionListener,
 		c.gridy = 3;
 		c.insets = new Insets(0, 0, GAP, 0);
 		content.add(getActionButtons(), c);
+		// Enter in either text field finds the next occurrence.
+		getRootPane().setDefaultButton(btnFindNext);
 
 		c.gridy = 4;
 		c.insets = new Insets(0, 0, 0, 0);
