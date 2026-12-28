@@ -81,6 +81,14 @@ public class TestXLIFFParser {
     }
 
     @Test
+    public void segmentsCanBeReachedByIndexQuickly() throws Exception {
+        // The segment table and save go through the segments by index: a
+        // LinkedList made opening and saving large documents quadratic.
+        List<OcelotSegment> segments = new OkapiXLIFF12Parser().parse(new File(getClass().getResource("xliff_test.xlf").toURI()));
+        assertTrue(segments.getClass().getName(), segments instanceof java.util.RandomAccess);
+    }
+
+    @Test
     public void testXLIFFToSegment() throws Exception {
         OkapiXLIFF12Parser parser = new OkapiXLIFF12Parser();
         List<OcelotSegment> segments = parser.parse(new File(getClass().getResource("xliff_test.xlf").toURI()));

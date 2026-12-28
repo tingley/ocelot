@@ -139,7 +139,7 @@ public class OkapiXLIFF12Parser implements XLIFFParser {
 	@Override
 	public List<OcelotSegment> parse(File xliffFile) throws IOException {
 		events = new LinkedList<Event>();
-		List<OcelotSegment> segments = new LinkedList<OcelotSegment>();
+		List<OcelotSegment> segments = new ArrayList<OcelotSegment>();
 		documentSegmentNum = 1;
 
 		List<String> locales = FileUtil.guessLanguages(xliffFile

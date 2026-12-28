@@ -119,7 +119,7 @@ public class OkapiXLIFF20Parser implements XLIFFParser {
 
 	@Override
 	public List<OcelotSegment> parse(File xliffFile) throws IOException {
-		List<OcelotSegment> segments = new LinkedList<>();
+		List<OcelotSegment> segments = new ArrayList<>();
 		segmentEventMapping = new HashMap<Integer, Integer>();
 		events = new LinkedList<Event>();
 		segmentUnitParts = new LinkedList<>();
