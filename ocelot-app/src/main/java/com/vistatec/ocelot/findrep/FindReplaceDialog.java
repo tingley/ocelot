@@ -3,7 +3,10 @@ package com.vistatec.ocelot.findrep;
 import java.awt.BorderLayout;
 import java.awt.Color;
 import java.awt.Component;
-import java.awt.Dimension;
+import java.awt.GridBagConstraints;
+import java.awt.GridBagLayout;
+import java.awt.GridLayout;
+import java.awt.Insets;
 import java.awt.Window;
 import java.awt.event.ActionEvent;
 import java.awt.event.ActionListener;
@@ -13,7 +16,6 @@ import java.awt.event.WindowAdapter;
 import java.awt.event.WindowEvent;
 
 import javax.swing.BorderFactory;
-import javax.swing.Box;
 import javax.swing.BoxLayout;
 import javax.swing.ButtonGroup;
 import javax.swing.JButton;
@@ -23,7 +25,6 @@ import javax.swing.JLabel;
 import javax.swing.JPanel;
 import javax.swing.JRadioButton;
 import javax.swing.JTextField;
-import javax.swing.SwingConstants;
 
 /**
  * Dialog providing graphical tools for performing the find and replace
@@ -35,35 +36,11 @@ public class FindReplaceDialog extends JDialog implements ActionListener,
 	/** The serial version UID. */
 	private static final long serialVersionUID = 1L;
 
-	/** The dialog width. */
-	private static final int WIDTH = 450;
+	/** The text fields' width, in columns. */
+	private static final int TXT_COLUMNS = 30;
 
-	/** The dialog height. */
-	private static final int HEIGHT = 300;
-
-	/** The buttons width. */
-	private static final int BTN_WIDTH = 100;
-
-	/** The buttons height. */
-	private static final int BTN_HEIGHT = 25;
-
-	/** The label width. */
-	private static final int LBL_WIDTH = 100;
-
-	/** The label height. */
-	private static final int LBL_HEIGHT = 25;
-
-	/** The text fields width. */
-	private static final int TXT_WIDTH = 300;
-
-	/** The text fields height. */
-	private static final int TXT_HEIGHT = 25;
-
-	/** The Settings panel width. */
-	private static final int SETTING_PANELS_WIDTH = 135;
-
-	/** The settings panel height. */
-	private static final int SETTING_PANELS_HEIGHT = 100;
+	/** The space between components. */
+	private static final int GAP = 8;
 
 	/** The text displaying the number of found occurrences. */
 	private static final String OCCUR_NUM_LBL_TEXT = "Found $$$ occurrences. ";
@@ -152,15 +129,69 @@ public class FindReplaceDialog extends JDialog implements ActionListener,
 	 */
 	private void makeFrame() {
 
-		setResizable(false);
-		setSize(new Dimension(WIDTH, HEIGHT));
-		setPreferredSize(new Dimension(WIDTH, HEIGHT));
 		setTitle("Find/Replace");
-		add(getMainComponent(), BorderLayout.CENTER);
-		add(getBottomComponent(), BorderLayout.SOUTH);
-		setLocationRelativeTo(null);
+		JPanel content = new JPanel(new GridBagLayout());
+		content.setBorder(BorderFactory.createEmptyBorder(12, 12, 8, 12));
+		setContentPane(content);
+
+		JLabel lblFind = new JLabel("Find:");
+		lblReplace = new JLabel("Replace with:");
+		txtFind = new JTextField(TXT_COLUMNS);
+		txtReplace = new JTextField(TXT_COLUMNS);
+		lblFind.setLabelFor(txtFind);
+		lblReplace.setLabelFor(txtReplace);
+
+		GridBagConstraints c = new GridBagConstraints();
+		c.insets = new Insets(GAP / 2, 0, GAP / 2, GAP);
+		c.anchor = GridBagConstraints.LINE_END;
+		c.gridx = 0;
+		c.gridy = 0;
+		content.add(lblFind, c);
+		c.gridy = 1;
+		content.add(lblReplace, c);
+
+		c.gridx = 1;
+		c.gridy = 0;
+		c.weightx = 1;
+		c.fill = GridBagConstraints.HORIZONTAL;
+		c.insets = new Insets(GAP / 2, 0, GAP / 2, 0);
+		content.add(txtFind, c);
+		c.gridy = 1;
+		content.add(txtReplace, c);
+
+		c.gridx = 0;
+		c.gridwidth = 2;
+		c.gridy = 2;
+		c.insets = new Insets(GAP, 0, GAP, 0);
+		content.add(getSettingsPanel(), c);
+
+		c.gridy = 3;
+		c.insets = new Insets(0, 0, GAP, 0);
+		content.add(getActionButtons(), c);
+
+		c.gridy = 4;
+		c.insets = new Insets(0, 0, 0, 0);
+		content.add(getStatusRow(), c);
+
+		// Sized from its contents (fonts and window frames vary by platform),
+		// with room for the most status messages shown at once: the count of
+		// occurrences and the start/end of document one. It can be made larger,
+		// not smaller (see windowOpened).
+		lblOccNum.setText(OCCUR_NUM_LBL_TEXT.replace(OCCUR_NUM_REPLACE_STRING, "99999"));
+		lblBeginOfDoc.setVisible(true);
+		pack();
+		lblOccNum.setText("");
+		lblBeginOfDoc.setVisible(false);
+		setLocationRelativeTo(getOwner());
 		setDefaultCloseOperation(JDialog.DISPOSE_ON_CLOSE);
 		addWindowListener(new WindowAdapter() {
+			@Override
+			public void windowOpened(WindowEvent e) {
+				// Only now is the window frame's size known on every platform
+				// (on X11 it can grow once shown), so the packed size is right.
+				setMinimumSize(getSize());
+			}
+
 			@Override
 			public void windowClosing(WindowEvent e) {
 				controller.closeDialog();
@@ -171,22 +202,37 @@ public class FindReplaceDialog extends JDialog implements ActionListener,
 	}
 
 	/**
-	 * Gets the component to be displayed at the bottom of the dialog.
-	 * 
-	 * @return the component to be displayed at the bottom of the dialog.
+	 * Gets the Find Next, Replace and Replace All buttons, all as wide as the
+	 * widest.
 	 */
-	private Component getBottomComponent() {
+	private Component getActionButtons() {
 
 		btnFindNext = new JButton("Find Next");
-		configButton(btnFindNext);
+		btnFindNext.addActionListener(this);
 		btnReplace = new JButton("Replace");
-		configButton(btnReplace);
+		btnReplace.addActionListener(this);
 		btnReplaceAll = new JButton("Replace All");
-		configButton(btnReplaceAll);
+		btnReplaceAll.addActionListener(this);
 		btnFindAll = new JButton("Find All");
-		configButton(btnFindAll);
+		btnFindAll.addActionListener(this);
+
+		JPanel buttons = new JPanel(new GridLayout(1, 3, GAP, 0));
+		buttons.add(btnFindNext);
+		buttons.add(btnReplace);
+		buttons.add(btnReplaceAll);
+		JPanel row = new JPanel(new BorderLayout());
+		row.add(buttons, BorderLayout.LINE_START);
+		return row;
+	}
+
+	/**
+	 * Gets the bottom row: the search status messages, one per line, and the
+	 * Close button.
+	 */
+	private Component getStatusRow() {
+
 		btnClose = new JButton("Close");
-		configButton(btnClose);
+		btnClose.addActionListener(this);
 		lblStrNotFound = new JLabel("String not found.");
 		lblStrNotFound.setForeground(Color.red);
 		Color darkgreen = new Color(0, 153, 0);
@@ -196,93 +242,32 @@ public class FindReplaceDialog extends JDialog implements ActionListener,
 		lblBeginOfDoc.setForeground(darkgreen);
 		lblOccNum = new JLabel();
 		lblOccNum.setForeground(darkgreen);
-
-		JPanel topPanel = new JPanel();
-		topPanel.setLayout(new BoxLayout(topPanel, BoxLayout.X_AXIS));
-		topPanel.add(Box.createHorizontalStrut(16));
-		topPanel.add(btnFindNext);
-		topPanel.add(Box.createHorizontalStrut(10));
-		// topPanel.add(Box.createHorizontalGlue());
-		// topPanel.add(btnFindAll);
-		// topPanel.add(Box.createHorizontalStrut(10));
-		topPanel.add(btnReplace);
-		topPanel.add(Box.createHorizontalStrut(10));
-		topPanel.add(btnReplaceAll);
-		topPanel.add(Box.createHorizontalGlue());
-
-		topPanel.add(Box.createHorizontalStrut(16));
-
-		JPanel bottomPanel = new JPanel();
-		bottomPanel.setBorder(BorderFactory.createEmptyBorder(10, 0, 10, 0));
-		bottomPanel.setLayout(new BoxLayout(bottomPanel, BoxLayout.X_AXIS));
-		bottomPanel.add(Box.createHorizontalStrut(5));
-		bottomPanel.add(lblStrNotFound);
-		bottomPanel.add(lblOccNum);
-		bottomPanel.add(lblBeginOfDoc);
-		bottomPanel.add(lblEndOfDoc);
-		bottomPanel.add(Box.createHorizontalGlue());
-		bottomPanel.add(btnClose);
-		bottomPanel.add(Box.createHorizontalStrut(16));
 		lblStrNotFound.setVisible(false);
 		lblEndOfDoc.setVisible(false);
 		lblBeginOfDoc.setVisible(false);
 
-		JPanel panel = new JPanel();
-		panel.setLayout(new BoxLayout(panel, BoxLayout.Y_AXIS));
-		panel.add(topPanel);
-		panel.add(bottomPanel);
+		JPanel messages = new JPanel();
+		messages.setLayout(new BoxLayout(messages, BoxLayout.PAGE_AXIS));
+		messages.add(lblStrNotFound);
+		messages.add(lblOccNum);
+		messages.add(lblBeginOfDoc);
+		messages.add(lblEndOfDoc);
 
-		return panel;
+		JPanel row = new JPanel(new BorderLayout(GAP, 0));
+		row.add(messages, BorderLayout.CENTER);
+		row.add(btnClose, BorderLayout.LINE_END);
+		return row;
 	}
 
 	/**
-	 * Configures a button.
-	 * 
-	 * @param btn
-	 *            the button.
-	 */
-	private void configButton(JButton btn) {
-
-		btn.setSize(new Dimension(BTN_WIDTH, BTN_HEIGHT));
-		btn.setPreferredSize(new Dimension(BTN_WIDTH, BTN_HEIGHT));
-		btn.addActionListener(this);
-	}
-
-	/**
-	 * Gets the component to be displayed in the center of the dialog.
-	 * 
-	 * @return the component to be displayed in the center of the dialog.
-	 */
-	private Component getMainComponent() {
-
-		JPanel panel = new JPanel();
-		panel.setBorder(BorderFactory.createEmptyBorder(20, 0, 0, 0));
-		JLabel lblFind = new JLabel("Find:");
-		configLabel(lblFind);
-		lblReplace = new JLabel("Replace with:");
-		configLabel(lblReplace);
-		txtFind = new JTextField();
-		configTxt(txtFind);
-		txtReplace = new JTextField();
-		configTxt(txtReplace);
-
-		panel.add(lblFind);
-		panel.add(txtFind);
-		panel.add(lblReplace);
-		panel.add(txtReplace);
-		panel.add(getSettingsPanel());
-
-		return panel;
-	}
-
-	/**
-	 * Gets the settings panel.
-	 * 
+	 * Gets the settings panel: the Options, Direction and Scope boxes, side by
+	 * side and equally wide.
+	 *
 	 * @return the settings panel.
 	 */
 	private Component getSettingsPanel() {
 
-		JPanel settingsPanel = new JPanel();
+		JPanel settingsPanel = new JPanel(new GridLayout(1, 3, GAP, 0));
 		settingsPanel.add(getOptionsPanel());
 		settingsPanel.add(getDirectionPanel());
 		settingsPanel.add(getScopePanel());
@@ -297,8 +282,6 @@ public class FindReplaceDialog extends JDialog implements ActionListener,
 	private Component getOptionsPanel() {
 
 		JPanel optionsPanel = new JPanel();
-		optionsPanel.setPreferredSize(new Dimension(SETTING_PANELS_WIDTH,
-				SETTING_PANELS_HEIGHT));
 		optionsPanel.setLayout(new BoxLayout(optionsPanel, BoxLayout.Y_AXIS));
 		optionsPanel.setBorder(BorderFactory.createTitledBorder("Options"));
 		ckCaseSensitive = new JCheckBox("Match Case");
@@ -321,8 +304,6 @@ public class FindReplaceDialog extends JDialog implements ActionListener,
 	private Component getDirectionPanel() {
 
 		JPanel directionPanel = new JPanel();
-		directionPanel.setPreferredSize(new Dimension(SETTING_PANELS_WIDTH,
-				SETTING_PANELS_HEIGHT));
 		directionPanel
 				.setLayout(new BoxLayout(directionPanel, BoxLayout.Y_AXIS));
 		directionPanel.setBorder(BorderFactory.createTitledBorder("Direction"));
@@ -346,8 +327,6 @@ public class FindReplaceDialog extends JDialog implements ActionListener,
 	 */
 	private Component getScopePanel() {
 		JPanel scopePanel = new JPanel();
-		scopePanel.setPreferredSize(new Dimension(SETTING_PANELS_WIDTH,
-				SETTING_PANELS_HEIGHT));
 		scopePanel.setLayout(new BoxLayout(scopePanel, BoxLayout.Y_AXIS));
 		scopePanel.setBorder(BorderFactory.createTitledBorder("Scope"));
 		rbtnSource = new JRadioButton("Source");
@@ -360,31 +339,6 @@ public class FindReplaceDialog extends JDialog implements ActionListener,
 		scopePanel.add(rbtnSource);
 		scopePanel.add(rbtnTarget);
 		return scopePanel;
-	}
-
-	/**
-	 * Configures a label.
-	 * 
-	 * @param lbl
-	 *            the label
-	 */
-	private void configLabel(JLabel lbl) {
-
-		lbl.setHorizontalAlignment(SwingConstants.RIGHT);
-		lbl.setSize(new Dimension(LBL_WIDTH, LBL_HEIGHT));
-		lbl.setPreferredSize(new Dimension(LBL_WIDTH, LBL_HEIGHT));
-	}
-
-	/**
-	 * Configures a text field.
-	 * 
-	 * @param txt
-	 *            the text field.
-	 */
-	private void configTxt(JTextField txt) {
-
-		txt.setPreferredSize(new Dimension(TXT_WIDTH, TXT_HEIGHT));
-		txt.setSize(new Dimension(TXT_WIDTH, TXT_HEIGHT));
 	}
 
 	/**
