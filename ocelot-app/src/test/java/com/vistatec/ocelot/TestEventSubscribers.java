@@ -33,9 +33,11 @@ import com.vistatec.ocelot.events.api.OcelotEventQueueListener;
 import com.vistatec.ocelot.ui.Edt;
 
 /**
- * Snapshot of which components handle each event type, and in what order, as
- * wired by {@link OcelotModule} and {@link Ocelot} at startup (Guava calls
- * handlers in registration order: see {@code TestEventDispatchOrder}).
+ * Snapshot of the order components handle events in, as wired by
+ * {@link OcelotModule} and {@link Ocelot} at startup (Guava calls handlers in
+ * registration order: see {@code TestEventDispatchOrder}). Only event types
+ * with more than one handler are listed: a single handler has no order to
+ * pin, so adding or removing one doesn't change the snapshot.
  * <p>
  * The expected list is {@code event-subscribers.txt}. When wiring changes on
  * purpose, check the new order in {@code target/event-subscribers.actual.txt}
@@ -101,8 +103,8 @@ public class TestEventSubscribers {
     }
 
     /**
-     * Lists, for each event type with a handler, the handlers in the order
-     * they're called.
+     * Lists, for each event type with more than one handler, the handlers in
+     * the order they're called.
      */
     static String describe(List<OcelotEventQueueListener> listeners) {
         Map<String, List<String>> byEvent = new TreeMap<>();
@@ -114,6 +116,9 @@ public class TestEventSubscribers {
         }
         StringBuilder sb = new StringBuilder();
         byEvent.forEach((event, handlers) -> {
+            if (handlers.size() < 2) {
+                return;
+            }
             sb.append(event).append('\n');
             handlers.forEach(h -> sb.append("    ").append(h).append('\n'));
         });

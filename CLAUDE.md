@@ -72,7 +72,7 @@ spellcheck (LanguageTool), LQI grids, and a jar-based plugin system.
   provision listener in `OcelotModule`; views are registered by `OcelotViews`, and
   other objects made with `new` register themselves. Guava calls an event's handlers in registration order, i.e. the
   order components are created in. `TestEventSubscribers` snapshots that order
-  (`event-subscribers.txt`): when it changes, check the new order, then update
+  for events with several handlers (`event-subscribers.txt`): when it changes, check the new order, then update
   the file. Most cross-component calls go through events in
   `com.vistatec.ocelot.events`.
 - **Segments**: `OcelotSegment` with `SegmentVariant` source/target/original;

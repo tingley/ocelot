@@ -1,27 +1,3 @@
-events.ConcordanceSearchEvent
-    tm.gui.TmGuiManager.handleConcordanceSearchEvent
-events.ConfigTmRequestEvent
-    tm.gui.TmGuiManager.handleConfigTmRequest
-events.EnrichmentViewEvent
-    plugins.PluginManager.enrichmentViewRequest
-events.EnrichmentsChangedEvent
-    OcelotApp.enrichmentsChanged
-events.GoToSegmentEvent
-    segment.view.SegmentView.onGoToSegmentEvent
-events.HighlightEvent
-    segment.view.SegmentView.highlightStrings
-events.ItsDocStatsAddedProvEvent
-    services.ITSDocStatsService.addProvenanceStats
-events.ItsDocStatsChangedEvent
-    its.stats.view.ITSDocStatsTableView.docStatsChanged
-events.ItsDocStatsClearEvent
-    services.ITSDocStatsService.clear
-events.ItsDocStatsRecalculateEvent
-    services.ITSDocStatsService.recalculateStats
-events.ItsDocStatsRemovedLqiEvent
-    services.ITSDocStatsService.removeLQIStats
-events.ItsDocStatsUpdateLqiEvent
-    services.ITSDocStatsService.updateLQIStats
 events.ItsSelectionEvent
     segment.view.SegmentAttributeView.metadataSelected
     DetailView.metadataSelected
@@ -57,8 +33,6 @@ events.LQIRemoveEvent
     plugins.PluginManager.handleLqiDeleted
     services.SegmentServiceImpl.removeLQI
     SegmentErrorChecker.onLqiDeleted
-events.OcelotEditingEvent
-    lqi.LQIGridController.handleOcelotEditingEvent
 events.OpenFileEvent
     tm.okapi.OkapiTmxWriter.setOpenFileLangs
     findrep.FindAndReplaceController.fileOpened
@@ -74,10 +48,6 @@ events.OpenFileEvent
     its.view.OtherITSTableView.fileOpened
     DetailView.openFile
     Ocelot.handleFileOpenedEvent
-events.PluginAddedEvent
-    Ocelot.notifyPluginAdded
-events.ProfileChangedEvent
-    Ocelot.onProfileChanged
 events.ProvenanceAddEvent
     services.SegmentServiceImpl.addProvenance
     OcelotApp.provenanceAdded
@@ -87,21 +57,15 @@ events.RefreshSegmentView
 events.ReplaceDoneEvent
     findrep.FindAndReplaceController.handleReplaceAllDone
     spellcheck.SpellcheckController.handleReplaceAllDone
-events.ReplaceEvent
-    segment.view.SegmentView.replace
 events.SegmentEditEvent
     services.OkapiXliffService.updateSegment
     SegmentErrorChecker.onSegmentEdited
     OcelotApp.segmentEdit
     segment.view.SegmentView.handleTargetUpdatedFromMatch
     segment.view.SegmentView.notifySegmentEdit
-events.SegmentEvent
-    timer.ReviewTimeController.segmentActivity
 events.SegmentNoteEditEvent
     services.OkapiXliffService.updateNotes
     OcelotApp.noteEdit
-events.SegmentNoteUpdatedEvent
-    services.SegmentServiceImpl.updateSegmentNote
 events.SegmentRowsSortedEvent
     findrep.FindAndReplaceController.segmentsSorted
     spellcheck.SpellcheckController.segmentsSorted
@@ -114,20 +78,6 @@ events.SegmentSelectionEvent
     its.view.TermsTableView.segmentSelected
     its.view.OtherITSTableView.segmentSelected
     DetailView.setSegment
-events.SegmentTargetEditEvent
-    spellcheck.SpellcheckController.segmentTargetEdited
-events.SegmentTargetEnterEvent
-    extensions.ExtensionHost.segmentEntered
-events.SegmentTargetExitEvent
-    extensions.ExtensionHost.segmentExited
 events.SegmentTargetResetEvent
     services.SegmentServiceImpl.resetSegmentTarget
     segment.view.SegmentView.notifySegmentTargetReset
-events.SegmentTargetUpdateEvent
-    services.SegmentServiceImpl.updateSegmentTarget
-events.SegmentTargetUpdateFromMatchEvent
-    segment.view.SegmentView.handleTargetUpdatedFromMatch
-events.TextAnalysisAddedEvent
-    its.view.TextAnalysisTableView.handleTextAnalysisAddedEvent
-events.UserProfileSaveEvent
-    services.ProvenanceService.saveUserProvenance
