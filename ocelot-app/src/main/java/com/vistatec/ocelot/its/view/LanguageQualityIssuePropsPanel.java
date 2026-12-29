@@ -1,7 +1,9 @@
 package com.vistatec.ocelot.its.view;
 
+import java.awt.FlowLayout;
 import java.awt.GridBagConstraints;
 import java.awt.GridBagLayout;
+import java.awt.Insets;
 import java.awt.event.ActionEvent;
 import java.awt.event.ActionListener;
 import java.awt.event.KeyEvent;
@@ -11,9 +13,11 @@ import java.net.MalformedURLException;
 import java.net.URL;
 import java.util.Calendar;
 
+import javax.swing.Box;
 import javax.swing.ButtonGroup;
 import javax.swing.DefaultComboBoxModel;
 import javax.swing.JButton;
+import javax.swing.JComponent;
 import javax.swing.JComboBox;
 import javax.swing.JFrame;
 import javax.swing.JLabel;
@@ -36,6 +40,7 @@ import com.vistatec.ocelot.lqi.model.LQIGridConfigurations;
 import com.vistatec.ocelot.lqi.model.LQIGridConfiguration;
 import com.vistatec.ocelot.lqi.model.LQISeverity;
 import com.vistatec.ocelot.segment.model.OcelotSegment;
+import com.vistatec.ocelot.ui.WindowSizing;
 
 public class LanguageQualityIssuePropsPanel extends JPanel implements
         ActionListener, Runnable {
@@ -48,6 +53,8 @@ public class LanguageQualityIssuePropsPanel extends JPanel implements
 
 	private LQIGridConfigurations lqiGrid;
 
+	private static final int ROW_GAP = 3;
+	private static final int LABEL_GAP = 12;
 	private boolean enabled = true;
 
 	private OcelotSegment selectedSeg;
@@ -107,39 +114,58 @@ public class LanguageQualityIssuePropsPanel extends JPanel implements
 		setLayout(new GridBagLayout());
 		setBorder(new EmptyBorder(10, 10, 10, 10));
 
-		// Initialize default grid bag layout: left align, 1 grid each
-		GridBagConstraints gridBag = new GridBagConstraints();
-		gridBag.anchor = GridBagConstraints.FIRST_LINE_START;
-		gridBag.gridwidth = 1;
-
 		// Add UI Components from top to bottom
-		addTranslationSegment(gridBag);
-		addType(gridBag);
-		addComments(gridBag);
-		addSeverity(gridBag);
-		addProfileReference(gridBag);
-		addEnabled(gridBag);
-		addSave(gridBag);
+		addTranslationSegment();
+		addType();
+		addComments();
+		addSeverity();
+		addProfileReference();
+		addEnabled();
+		addSave();
 
 	}
 
-	private void addTranslationSegment(GridBagConstraints gridBag) {
+	/** Where a row's label goes: lined up with the field beside it. */
+	private static GridBagConstraints label(int row, boolean multiline) {
+		GridBagConstraints c = new GridBagConstraints();
+		c.gridx = 0;
+		c.gridy = row;
+		c.anchor = multiline ? GridBagConstraints.FIRST_LINE_START : GridBagConstraints.LINE_START;
+		// A multi-line field's first line is a little below its top.
+		c.insets = new Insets(ROW_GAP + (multiline ? 3 : 0), 0, ROW_GAP, LABEL_GAP);
+		return c;
+	}
+
+	/** Where a row's field goes: filling the column's width, or not. */
+	private static GridBagConstraints field(int row, int fill) {
+		GridBagConstraints c = new GridBagConstraints();
+		c.gridx = 1;
+		c.gridy = row;
+		c.anchor = GridBagConstraints.LINE_START;
+		c.fill = fill;
+		c.weightx = 1;
+		c.weighty = fill == GridBagConstraints.BOTH ? 1 : 0;
+		c.insets = new Insets(ROW_GAP, 0, ROW_GAP, 0);
+		return c;
+	}
+
+	/** The field's preferred size is also as small as it gets. */
+	private static <T extends JComponent> T noSmallerThanPreferred(T field) {
+		field.setMinimumSize(field.getPreferredSize());
+		return field;
+	}
+
+	private void addTranslationSegment() {
 		segmentLabel = new JLabel("Segment #: ");
-		gridBag.gridx = 0;
-		gridBag.gridy = 0;
-		add(segmentLabel, gridBag);
+		add(segmentLabel, label(0, false));
 
 		segmentId = new JLabel();
-		gridBag.gridx = 1;
-		gridBag.gridy = 0;
-		add(segmentId, gridBag);
+		add(segmentId, field(0, GridBagConstraints.NONE));
 	}
 
-	private void addType(GridBagConstraints gridBag) {
+	private void addType() {
 		typeLabel = new JLabel("Type: ");
-		gridBag.gridx = 0;
-		gridBag.gridy = 1;
-		add(typeLabel, gridBag);
+		add(typeLabel, label(1, false));
 
 		typeList = new JComboBox<String>();
 		if (lqiGrid != null ) {
@@ -154,31 +180,23 @@ public class LanguageQualityIssuePropsPanel extends JPanel implements
 				typeList.setModel(new DefaultComboBoxModel<>(types));
 			}
 		}
-		gridBag.gridx = 1;
-		gridBag.gridy = 1;
-		add(typeList, gridBag);
+		add(typeList, field(1, GridBagConstraints.NONE));
 	}
 
-	private void addComments(GridBagConstraints gridBag) {
+	private void addComments() {
 		commentLabel = new JLabel("Comment: ");
-		gridBag.gridx = 0;
-		gridBag.gridy = 2;
-		add(commentLabel, gridBag);
+		add(commentLabel, label(2, true));
 
 		commentContent = new JTextArea(5, 15);
 		commentContent.setEditable(true);
 		commentContent.setLineWrap(true);
 		commentScroll = new JScrollPane(commentContent);
-		gridBag.gridx = 1;
-		gridBag.gridy = 2;
-		add(commentScroll, gridBag);
+		add(noSmallerThanPreferred(commentScroll), field(2, GridBagConstraints.BOTH));
 	}
 
-	private void addSeverity(GridBagConstraints gridBag) {
+	private void addSeverity() {
 		severityLabel = new JLabel("Severity: ");
-		gridBag.gridx = 0;
-		gridBag.gridy = 3;
-		add(severityLabel, gridBag);
+		add(severityLabel, label(3, false));
 
 		severityList = new JComboBox<>();
 		if (lqiGrid != null ) {
@@ -190,29 +208,21 @@ public class LanguageQualityIssuePropsPanel extends JPanel implements
 								new LQISeverity[activeConf.getSeverities().size()])));
 			}
 		}
-		gridBag.gridx = 1;
-		gridBag.gridy = 3;
-		add(severityList, gridBag);
+		add(severityList, field(3, GridBagConstraints.NONE));
 	}
 
-	private void addProfileReference(GridBagConstraints gridBag) {
+	private void addProfileReference() {
 		profileLabel = new JLabel("Profile Reference: ");
-		gridBag.gridx = 0;
-		gridBag.gridy = 4;
-		add(profileLabel, gridBag);
+		add(profileLabel, label(4, false));
 
 		// TODO: IRI validation?
 		profileRefLink = new JTextField(15);
-		gridBag.gridx = 1;
-		gridBag.gridy = 4;
-		add(profileRefLink, gridBag);
+		add(noSmallerThanPreferred(profileRefLink), field(4, GridBagConstraints.HORIZONTAL));
 	}
 
-	private void addEnabled(GridBagConstraints gridBag) {
+	private void addEnabled() {
 		enabledLabel = new JLabel("Enabled: ");
-		gridBag.gridx = 0;
-		gridBag.gridy = 5;
-		add(enabledLabel, gridBag);
+		add(enabledLabel, label(5, false));
 
 		enabledTrue = new JRadioButton("Yes");
 		enabledTrue.setSelected(true);
@@ -225,15 +235,15 @@ public class LanguageQualityIssuePropsPanel extends JPanel implements
 		group.add(enabledTrue);
 		group.add(enabledFalse);
 
-		JPanel enabledPanel = new JPanel();
+		// No gaps of its own, so the buttons line up with the other fields.
+		JPanel enabledPanel = new JPanel(new FlowLayout(FlowLayout.LEADING, 0, 0));
 		enabledPanel.add(enabledTrue);
+		enabledPanel.add(Box.createHorizontalStrut(LABEL_GAP));
 		enabledPanel.add(enabledFalse);
-		gridBag.gridx = 1;
-		gridBag.gridy = 5;
-		add(enabledPanel, gridBag);
+		add(enabledPanel, field(5, GridBagConstraints.NONE));
 	}
 
-	private void addSave(GridBagConstraints gridBag) {
+	private void addSave() {
 
 		KeyListener enter = new KeyListener() {
 			@Override
@@ -265,12 +275,16 @@ public class LanguageQualityIssuePropsPanel extends JPanel implements
 		btnCancel.addActionListener(this);
 		btnCancel.addKeyListener(enter);
 
-		JPanel actionPanel = new JPanel();
+		JPanel actionPanel = new JPanel(new FlowLayout(FlowLayout.TRAILING, LABEL_GAP / 2, 0));
 		actionPanel.add(btnSave);
 		actionPanel.add(btnCancel);
-		gridBag.gridx = 1;
-		gridBag.gridy = 6;
-		add(actionPanel, gridBag);
+		GridBagConstraints c = new GridBagConstraints();
+		c.gridx = 0;
+		c.gridy = 6;
+		c.gridwidth = 2;
+		c.anchor = GridBagConstraints.LINE_END;
+		c.insets = new Insets(3 * ROW_GAP, 0, 0, 0);
+		add(actionPanel, c);
 	}
 
 	public void resetForm() {
@@ -442,7 +456,7 @@ public class LanguageQualityIssuePropsPanel extends JPanel implements
 		if (windowListener != null) {
 			frame.addWindowListener(windowListener);
 		}
-		frame.pack();
+		WindowSizing.sizeToContents(frame);
 		frame.setVisible(true);
 	}
 
