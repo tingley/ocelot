@@ -40,6 +40,7 @@ import java.awt.Container;
 import java.awt.Dimension;
 import java.awt.Font;
 import java.awt.FontMetrics;
+import java.awt.Insets;
 import java.awt.HeadlessException;
 import java.awt.Point;
 import java.awt.Rectangle;
@@ -56,6 +57,7 @@ import java.awt.print.PrinterException;
 import java.io.IOException;
 import java.text.MessageFormat;
 import java.util.ArrayList;
+import java.util.BitSet;
 import java.util.EventObject;
 import java.util.List;
 
@@ -84,12 +86,16 @@ import javax.swing.SwingUtilities;
 import javax.swing.ToolTipManager;
 import javax.swing.UIManager;
 import javax.swing.JViewport;
+import javax.swing.Timer;
+import javax.swing.border.Border;
 import javax.swing.event.CellEditorListener;
 import javax.swing.event.ChangeEvent;
 import javax.swing.event.ListSelectionEvent;
 import javax.swing.event.ListSelectionListener;
+import javax.swing.event.RowSorterEvent;
 import javax.swing.event.TableColumnModelEvent;
 import javax.swing.event.TableColumnModelListener;
+import javax.swing.event.TableModelEvent;
 import javax.swing.table.AbstractTableModel;
 import javax.swing.table.TableCellEditor;
 import javax.swing.table.TableCellRenderer;
@@ -204,14 +210,23 @@ public class SegmentView extends JScrollPane implements RuleListener,
 	private static boolean isWindows = checkIfWindows();
 
 	/**
-	 * Table implementation that recalculates row heights when doLayout() is
-	 * called. To try to minimize redraw time, we avoid recalculating the whole
-	 * table unless recalculateAllRowHeights() has been called since the last
-	 * call to doLayout().
+	 * The segment table, with rows as tall as their text. Measuring a row
+	 * means laying out its styled text, about 0.35 ms, so with thousands of
+	 * rows only the ones on screen are measured right away: the rest get an
+	 * estimate from their text's length, and are measured a few at a time in
+	 * the background (see {@link #recalculateAllRowHeights()}).
 	 */
 	class SegmentViewTable extends JTable {
 		private static final long serialVersionUID = 1L;
+		/** How long each background measuring step may take. */
+		private static final long BACKGROUND_STEP_NANOS = 15_000_000;
 		private boolean requireFullRecalc = false;
+		/** Model rows measured since the last full recalculation. */
+		private final BitSet measured = new BitSet();
+		/** The next view row for the background pass to measure. */
+		private int nextToMeasure;
+		private final Timer backgroundPass = new Timer(10, e -> measureInBackground());
+		private boolean measuringVisible;
 
 		SegmentViewTable(AbstractTableModel model) {
 			super(model);
@@ -225,20 +240,138 @@ public class SegmentView extends JScrollPane implements RuleListener,
 			// immediately re-rendering with the updated column sizes (which
 			// produces a noticeable UI flicker.)
 			super.doLayout();
-			int updatedRowCount = 0;
-			for (int row = 0; row < getRowCount(); row++) {
-				if (requireFullRecalc || editingRow == row) {
-                    updateRowHeight(row, rowMargin);
-					updatedRowCount++;
-				}
+			if (requireFullRecalc) {
+				requireFullRecalc = false;
+				measured.clear();
+				estimateAllRowHeights();
+				nextToMeasure = 0;
+				backgroundPass.restart();
+				LOG.trace("doLayout() estimated {} rows in {} ms", getRowCount(), System.currentTimeMillis() - start);
 			}
-			requireFullRecalc = false;
-			LOG.trace("doLayout() took {} ms for {} rows", (System.currentTimeMillis() - start), updatedRowCount);
+			if (editingRow >= 0 && editingRow < getRowCount()) {
+				updateRowHeight(editingRow, rowMargin);
+			}
+			measureVisibleRows();
 		}
 
-		// Dirty the whole layout
+		/**
+		 * Marks every row's height as out of date (the column widths, fonts or
+		 * contents changed). The next layout estimates them all, measures the
+		 * visible ones and starts measuring the rest in the background.
+		 */
 		public void recalculateAllRowHeights() {
 			this.requireFullRecalc = true;
+		}
+
+		@Override
+		public void tableChanged(TableModelEvent e) {
+			super.tableChanged(e);
+			if (measured == null) {
+				return; // called from JTable's constructor
+			}
+			if (e.getType() == TableModelEvent.UPDATE && e.getFirstRow() >= 0
+					&& e.getLastRow() != Integer.MAX_VALUE) {
+				// These rows' contents changed: measure them again when seen.
+				measured.clear(e.getFirstRow(), e.getLastRow() + 1);
+			} else {
+				// JTable drops every row height on other changes.
+				recalculateAllRowHeights();
+			}
+		}
+
+		/**
+		 * Rows were filtered or reordered: estimate again rather than rely on
+		 * how JTable carries heights over. Called by a listener on the row
+		 * sorter, after JTable's own.
+		 */
+		void rowsSortedOrFiltered(RowSorterEvent e) {
+			if (e.getType() == RowSorterEvent.Type.SORTED) {
+				recalculateAllRowHeights();
+				revalidate();
+			}
+		}
+
+		/**
+		 * Measures the rows in view that haven't been measured. Only rows in
+		 * view change height, so what's at the top of the view stays put.
+		 */
+		void measureVisibleRows() {
+			Rectangle visible = getVisibleRect();
+			if (measuringVisible || visible.isEmpty() || getRowCount() == 0) {
+				return;
+			}
+			measuringVisible = true;
+			try {
+				int row = rowAtPoint(new Point(0, visible.y));
+				if (row < 0) {
+					return;
+				}
+				int bottom = visible.y + visible.height;
+				// Measuring a row moves the ones below it, so look again each time.
+				while (row < getRowCount() && getCellRect(row, 0, true).y < bottom) {
+					measureRow(row);
+					row++;
+				}
+			} finally {
+				measuringVisible = false;
+			}
+		}
+
+		private void measureRow(int row) {
+			int model = convertRowIndexToModel(row);
+			if (!measured.get(model)) {
+				measured.set(model);
+				updateRowHeight(row, rowMargin);
+			}
+		}
+
+		/**
+		 * Measures rows from the top, for a few milliseconds at a time, until
+		 * all are. A row above the view that changes height moves the view by
+		 * as much, so that what's on screen doesn't move.
+		 */
+		private void measureInBackground() {
+			long deadline = System.nanoTime() + BACKGROUND_STEP_NANOS;
+			int top = getVisibleRect().y;
+			int shift = 0;
+			while (nextToMeasure < getRowCount() && System.nanoTime() < deadline) {
+				int row = nextToMeasure++;
+				int before = getRowHeight(row);
+				boolean above = getCellRect(row, 0, true).y + before <= top;
+				measureRow(row);
+				if (above) {
+					shift += getRowHeight(row) - before;
+				}
+			}
+			if (shift != 0 && getParent() instanceof JViewport) {
+				JViewport viewport = (JViewport) getParent();
+				// The table's new size first, so the view can move that far.
+				viewport.validate();
+				Point p = viewport.getViewPosition();
+				viewport.setViewPosition(new Point(p.x, p.y + shift));
+			}
+			if (nextToMeasure >= getRowCount()) {
+				backgroundPass.stop();
+				LOG.trace("Measured all {} rows", getRowCount());
+			}
+		}
+
+		/** Whether every row has been measured (for tests). */
+		boolean allRowsMeasured() {
+			return !requireFullRecalc && !backgroundPass.isRunning();
+		}
+
+		/** How many rows have been measured (for tests). */
+		int measuredRowCount() {
+			return measured.cardinality();
+		}
+
+		private void estimateAllRowHeights() {
+			int rows = getRowCount();
+			RowHeightEstimator estimator = new RowHeightEstimator();
+			for (int row = 0; row < rows; row++) {
+				setRowHeight(row, estimator.estimate(row) + rowMargin);
+			}
 		}
 
         @Override
@@ -614,6 +747,8 @@ public class SegmentView extends JScrollPane implements RuleListener,
 
 		sourceTargetTable.addMouseListener(new SegmentPopupMenuListener());
 		setViewportView(sourceTargetTable);
+		// Rows scrolled into view are measured before they're painted.
+		getViewport().addChangeListener(e -> sourceTargetTable.measureVisibleRows());
 		addEditingListeners(sourceTargetTable);
 	}
 
@@ -760,6 +895,7 @@ public class SegmentView extends JScrollPane implements RuleListener,
 	public void addFilters() {
 		sort = new SegmentTableSorter(segmentTableModel);
 		sourceTargetTable.setRowSorter(sort);
+		sort.addRowSorterListener(sourceTargetTable::rowsSortedOrFiltered);
 		sort.setRowFilter(new RowFilter<SegmentTableModel, Integer>() {
 			private SegmentSelector selector = new SegmentSelector(ruleConfig, showNotTransSegments);
 			
@@ -772,7 +908,7 @@ public class SegmentView extends JScrollPane implements RuleListener,
 		});
 	}
 
-	private void updateRowHeight(int row, int intercellHeight) {
+	void updateRowHeight(int row, int intercellHeight) {
 		if (row == editingRow) {
 			adjustEditorInitialSize(row);
 			return;
@@ -789,6 +925,73 @@ public class SegmentView extends JScrollPane implements RuleListener,
             rowHeight = Math.max(rowHeight, notesEditingHeight);
         }
 		sourceTargetTable.setRowHeight(row, rowHeight + intercellHeight);
+	}
+
+	/**
+	 * Estimates rows' heights from their text without laying it out: each
+	 * text column's text, at the column's font, wrapped at its width. Made
+	 * for one pass over the rows, at the current column widths.
+	 */
+	private class RowHeightEstimator {
+		/** Wrapping at word boundaries leaves part of each line empty. */
+		private static final double LINE_FILL = 0.95;
+		private final int minHeight;
+		private final List<SegmentViewColumn> columns = new ArrayList<>();
+		private final List<FontMetrics> metrics = new ArrayList<>();
+		private final List<Integer> widths = new ArrayList<>();
+		private final int padding;
+
+		RowHeightEstimator() {
+			minHeight = sourceTargetTable.getFontMetrics(sourceTargetTable.getFont()).getHeight();
+			for (SegmentViewColumn column : new SegmentViewColumn[] { Source, Target, Original }) {
+				int viewCol = segmentTableModel.getIndexForColumn(column);
+				if (viewCol < 0) {
+					continue;
+				}
+				TableColumn tc = tableColumnModel.getColumn(viewCol);
+				Font font = tc.getCellRenderer() instanceof SegmentTextFontRenderer
+						? ((SegmentTextFontRenderer) tc.getCellRenderer()).getFont() : sourceTargetTable.getFont();
+				columns.add(column);
+				metrics.add(sourceTargetTable.getFontMetrics(font));
+				widths.add(tc.getWidth());
+			}
+			// What a measured cell adds to its lines: the renderer's border
+			// (the table's, when the cell doesn't have the focus), 1 px of
+			// the text's layout, and the 5 px getColumnHeight() adds.
+			Border border = sourceTargetTable.getBorder();
+			Insets insets = border != null ? border.getBorderInsets(sourceTargetTable) : new Insets(0, 0, 0, 0);
+			padding = insets.top + insets.bottom + 1 + 5;
+		}
+
+		int estimate(int viewRow) {
+			OcelotSegment seg = segmentTableModel.getSegment(sourceTargetTable.convertRowIndexToModel(viewRow));
+			int height = minHeight;
+			for (int i = 0; i < columns.size(); i++) {
+				SegmentVariant v = variant(seg, columns.get(i));
+				if (v == null) {
+					continue;
+				}
+				FontMetrics fm = metrics.get(i);
+				double lineWidth = Math.max(1, (widths.get(i) - 6) * LINE_FILL);
+				int lines = 0;
+				for (String paragraph : v.getDisplayText().split("\n", -1)) {
+					lines += Math.max(1, (int) Math.ceil(fm.stringWidth(paragraph) / lineWidth));
+				}
+				height = Math.max(height, lines * fm.getHeight() + padding);
+			}
+			return height;
+		}
+
+		private SegmentVariant variant(OcelotSegment seg, SegmentViewColumn column) {
+			switch (column) {
+			case Source:
+				return seg.getSource();
+			case Target:
+				return seg.getTarget();
+			default:
+				return seg.getOriginalTarget();
+			}
+		}
 	}
 
 	private void adjustEditorInitialSize(int row) {
@@ -1466,10 +1669,8 @@ public class SegmentView extends JScrollPane implements RuleListener,
 			if (sourceTargetTable.isEditing()) {
 				sourceTargetTable.getCellEditor().stopCellEditing();
 			}
-			int spacing = sourceTargetTable.getIntercellSpacing().height;
-			for (int row = 0; row < sourceTargetTable.getRowCount(); row++) {
-				updateRowHeight(row, spacing);
-			}
+			sourceTargetTable.recalculateAllRowHeights();
+			sourceTargetTable.revalidate();
 			sourceTargetTable.repaint();
 		}
 	}
