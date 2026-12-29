@@ -910,9 +910,18 @@ public class SegmentView extends JScrollPane implements RuleListener,
 
 	void updateRowHeight(int row, int intercellHeight) {
 		if (row == editingRow) {
-			adjustEditorInitialSize(row);
+			adjustEditorInitialSize(row, intercellHeight);
 			return;
 		}
+		int rowHeight = measureRowHeight(row);
+        if (row == notesEditingRow) {
+            rowHeight = Math.max(rowHeight, notesEditingHeight);
+        }
+		sourceTargetTable.setRowHeight(row, rowHeight + intercellHeight);
+	}
+
+	/** The height the row's contents need, as the renderers show them. */
+	private int measureRowHeight(int row) {
 		FontMetrics font = sourceTargetTable.getFontMetrics(sourceTargetTable
 		        .getFont());
 		int rowHeight = font.getHeight();
@@ -921,10 +930,7 @@ public class SegmentView extends JScrollPane implements RuleListener,
         rowHeight = getColumnHeight(Target, row, rowHeight);
         rowHeight = getColumnHeight(Original, row, rowHeight);
         rowHeight = getColumnHeight(com.vistatec.ocelot.SegmentViewColumn.Notes, row, rowHeight);
-        if (row == notesEditingRow) {
-            rowHeight = Math.max(rowHeight, notesEditingHeight);
-        }
-		sourceTargetTable.setRowHeight(row, rowHeight + intercellHeight);
+        return rowHeight;
 	}
 
 	/**
@@ -994,7 +1000,11 @@ public class SegmentView extends JScrollPane implements RuleListener,
 		}
 	}
 
-	private void adjustEditorInitialSize(int row) {
+	/**
+	 * Makes the row being edited at least 10 lines tall, for room to edit,
+	 * and a line taller than its contents, so a long segment doesn't shrink.
+	 */
+	private void adjustEditorInitialSize(int row, int intercellHeight) {
 		final FontMetrics defFontMetrics = sourceTargetTable
 		        .getFontMetrics(sourceTargetTable.getFont());
 		final int defFontHeight = defFontMetrics.getHeight();
@@ -1014,7 +1024,8 @@ public class SegmentView extends JScrollPane implements RuleListener,
 		final int targetFontHeight = targetFontMetrics.getHeight();
 		int height = Math.max(defFontHeight, sourceFontHeight);
 		height = Math.max(height, targetFontHeight);
-		sourceTargetTable.setRowHeight(row, height * 10);
+		int contents = measureRowHeight(row) + height + intercellHeight;
+		sourceTargetTable.setRowHeight(row, Math.max(height * 10, contents));
 	}
 
     private int getColumnHeight(SegmentViewColumn colData, int viewRow, int previousHeight) {

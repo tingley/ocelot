@@ -7,6 +7,7 @@ import static org.junit.Assume.assumeFalse;
 import java.awt.GraphicsEnvironment;
 import java.awt.Point;
 import java.awt.Rectangle;
+import java.awt.event.MouseEvent;
 import java.io.File;
 import java.lang.reflect.Proxy;
 import java.util.ArrayList;
@@ -30,8 +31,11 @@ import com.vistatec.ocelot.events.api.OcelotEventQueue;
 import com.vistatec.ocelot.rules.RuleConfiguration;
 import com.vistatec.ocelot.segment.model.OcelotSegment;
 import com.vistatec.ocelot.segment.model.SimpleSegment;
+import com.vistatec.ocelot.segment.model.okapi.TextContainerVariant;
 import com.vistatec.ocelot.services.SegmentServiceImpl;
 import com.vistatec.ocelot.xliff.XLIFFDocument;
+
+import net.sf.okapi.common.resource.TextContainer;
 
 /**
  * Row heights in a long document: only the rows in view are measured at
@@ -40,6 +44,8 @@ import com.vistatec.ocelot.xliff.XLIFFDocument;
  */
 public class TestRowHeights {
 	private static final int ROWS = 2000;
+	private static final int LONG_ROW = 0;
+	private static final int SHORT_ROW = 1;
 	private JFrame frame;
 	private SegmentView view;
 	private SegmentView.SegmentViewTable table;
@@ -52,8 +58,13 @@ public class TestRowHeights {
 		for (int i = 0; i < ROWS; i++) {
 			// From one word to several lines.
 			String text = words.repeat(1 + i % 7).substring(0, 6 + (i * 37) % (words.length() * (1 + i % 7) - 6));
-			segments.add(new SimpleSegment.Builder().segmentNumber(i + 1).source(text).target(text.toUpperCase())
-					.originalTarget("").build());
+			if (i == LONG_ROW) {
+				text = words.repeat(40); // Many more than 10 lines.
+			}
+			// Okapi variants, which (unlike the simple ones) can be edited.
+			segments.add(new SimpleSegment(i + 1, new TextContainerVariant(new TextContainer(text)),
+					new TextContainerVariant(new TextContainer(text.toUpperCase())),
+					new TextContainerVariant(new TextContainer("")), null));
 		}
 		// Only its segments are needed (and a JMock mock can't be called from the event thread).
 		XLIFFDocument xliff = (XLIFFDocument) Proxy.newProxyInstance(getClass().getClassLoader(),
@@ -119,6 +130,36 @@ public class TestRowHeights {
 		int measured = onEdt(() -> table.measuredRowCount());
 		assertTrue("measured " + measured + " rows after resizing", measured > 0 && measured < 50);
 		assertEquals(0, onEdt(this::visibleRowsNotExact).intValue());
+	}
+
+	@Test
+	public void editingALongSegmentDoesNotShrinkIt() throws Exception {
+		int before = onEdt(() -> table.getRowHeight(LONG_ROW));
+		int editing = heightWhileEditing(LONG_ROW);
+		assertTrue("was " + before + " px, " + editing + " px while editing", editing > before);
+	}
+
+	@Test
+	public void editingAShortSegmentGivesItRoomToEdit() throws Exception {
+		int before = onEdt(() -> table.getRowHeight(SHORT_ROW));
+		int editing = heightWhileEditing(SHORT_ROW);
+		int lines = onEdt(() -> table.getFontMetrics(table.getFont()).getHeight());
+		assertTrue("was " + before + " px, " + editing + " px while editing", editing >= 10 * lines && editing > before);
+	}
+
+	/** Starts editing the row's target with a double click, as a person does. */
+	private int heightWhileEditing(int row) throws Exception {
+		return onEdt(() -> {
+			int col = view.getTableModel().getSegmentTargetColumnIndex();
+			table.setRowSelectionInterval(row, row);
+			Rectangle cell = table.getCellRect(row, col, true);
+			assertTrue(table.editCellAt(row, col, new MouseEvent(table, MouseEvent.MOUSE_PRESSED,
+					System.currentTimeMillis(), 0, cell.x + 10, cell.y + 5, 2, false, MouseEvent.BUTTON1)));
+			table.doLayout();
+			int height = table.getRowHeight(row);
+			table.getCellEditor().cancelCellEditing();
+			return height;
+		});
 	}
 
 	/** The top row in view, and how far its top is above the view's. */
