@@ -1,6 +1,5 @@
 package com.vistatec.ocelot.extensions;
 
-import java.net.MalformedURLException;
 import java.net.URI;
 import java.net.URISyntaxException;
 import java.util.List;
@@ -68,9 +67,9 @@ final class Snapshots {
 		Optional<URI> profile = Optional.empty();
 		if (lqi.getProfileReference() != null) {
 			try {
-				profile = Optional.of(lqi.getProfileReference().toURI());
+				profile = Optional.of(new URI(lqi.getProfileReference()));
 			} catch (URISyntaxException e) {
-				// leave it out
+				// Not a URI (a space, say): plugins don't see it, but it's kept.
 			}
 		}
 		return new IssueInfo(id, lqi.getType(), lqi.getComment(), lqi.getSeverity(),
@@ -84,14 +83,7 @@ final class Snapshots {
 		lqi.setSeverity(issue.severity());
 		lqi.setSeverityName(issue.severityName().orElse(null));
 		lqi.setEnabled(issue.enabled());
-		if (issue.profileReference().isPresent()) {
-			try {
-				lqi.setProfileReference(issue.profileReference().get().toURL());
-			} catch (MalformedURLException | IllegalArgumentException e) {
-				throw new IllegalArgumentException("Profile reference must be an absolute URL: "
-						+ issue.profileReference().get(), e);
-			}
-		}
+		issue.profileReference().ifPresent(ref -> lqi.setProfileReference(ref.toString()));
 		return lqi;
 	}
 

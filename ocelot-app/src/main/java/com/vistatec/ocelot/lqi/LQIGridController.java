@@ -262,6 +262,9 @@ public class LQIGridController implements OcelotEventQueueListener {
 				lqi.setType(category);
 				lqi.setSeverityName(severityName);
 				lqi.setComment(comment);
+				if (lqiGridConfigurations != null && lqiGridConfigurations.getActiveConfiguration() != null) {
+					lqi.setProfileReference(lqiGridConfigurations.getActiveConfiguration().getProfileReference());
+				}
 				if (selectedSegment != null) {
 					eventQueue.post(new LQIAdditionEvent(lqi, selectedSegment));
 				}

@@ -24,6 +24,7 @@ import com.vistatec.ocelot.config.json.SpellingConfig.SpellingDictionary;
 import com.vistatec.ocelot.events.HighlightEvent;
 import com.vistatec.ocelot.events.LQIAdditionEvent;
 import com.vistatec.ocelot.events.LQIConfigurationSelectionChangedEvent;
+import com.vistatec.ocelot.events.LQIConfigurationsChangedEvent;
 import com.vistatec.ocelot.events.OpenFileEvent;
 import com.vistatec.ocelot.events.ReplaceDoneEvent;
 import com.vistatec.ocelot.events.ReplaceEvent;
@@ -35,6 +36,7 @@ import com.vistatec.ocelot.events.api.OcelotEventQueueListener;
 import com.vistatec.ocelot.findrep.FindResult;
 import com.vistatec.ocelot.its.model.LanguageQualityIssue;
 import com.vistatec.ocelot.lqi.model.LQIGridConfiguration;
+import com.vistatec.ocelot.lqi.model.LQIGridConfigurations;
 import com.vistatec.ocelot.lqi.model.LQISeverity;
 import com.vistatec.ocelot.segment.model.OcelotSegment;
 import com.vistatec.ocelot.segment.model.SegmentVariant;
@@ -414,6 +416,7 @@ public class SpellcheckController implements OcelotEventQueueListener {
         lqi.setSeverity(severity.getScore());
         lqi.setType(LQI_CATEGORY_MISSPELLING);
         lqi.setSeverityName(severity.getName());
+        lqi.setProfileReference(gridProfile());
         CheckResult res = spellchecker.getCurrentResult();
         lqi.setComment(summarizeResult(res));
         if (res != null) {
@@ -426,6 +429,11 @@ public class SpellcheckController implements OcelotEventQueueListener {
         }
     }
 
+    /** The profile reference of the grid whose severities issues are filed with. */
+    private String gridProfile() {
+        return lqiConfig != null ? lqiConfig.getProfileReference() : null;
+    }
+
     public void addLqiAll(LQISeverity severity) {
         if (spellchecker.hasResults()) {
             List<CheckResult> ignored = spellchecker.ignoreAll();
@@ -434,6 +442,7 @@ public class SpellcheckController implements OcelotEventQueueListener {
                 lqi.setSeverity(severity.getScore());
                 lqi.setType(LQI_CATEGORY_MISSPELLING);
                 lqi.setSeverityName(severity.getName());
+                lqi.setProfileReference(gridProfile());
                 lqi.setComment(summarizeResult(res));
                 int idx = res.getSegmentIndex();
                 if (idx >= 0 && idx < getSortedSegmentList().size()) {
@@ -459,7 +468,20 @@ public class SpellcheckController implements OcelotEventQueueListener {
 
     @Subscribe
     public void lqiConfigChanged(LQIConfigurationSelectionChangedEvent evt) {
-        lqiConfig = evt.getNewSelectedConfiguration();
+        useGrid(evt.getNewSelectedConfiguration());
+    }
+
+    /** The grids were edited: the active one may have new severities or a new profile reference. */
+    @Subscribe
+    public void lqiConfigsSaved(LQIConfigurationsChangedEvent evt) {
+        LQIGridConfigurations grids = evt.getLqiGridSavedConfigurations();
+        if (grids != null && grids.getActiveConfiguration() != null) {
+            useGrid(grids.getActiveConfiguration());
+        }
+    }
+
+    private void useGrid(LQIGridConfiguration grid) {
+        lqiConfig = grid;
         if (scDialog != null) {
             scDialog.setSeverities(lqiConfig == null ? Collections.emptyList() : lqiConfig.getSeverities());
         }

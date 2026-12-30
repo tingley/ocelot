@@ -9,8 +9,6 @@ import java.awt.event.ActionListener;
 import java.awt.event.KeyEvent;
 import java.awt.event.KeyListener;
 import java.awt.event.WindowListener;
-import java.net.MalformedURLException;
-import java.net.URL;
 import java.util.Calendar;
 
 import javax.swing.Box;
@@ -25,7 +23,6 @@ import javax.swing.JPanel;
 import javax.swing.JRadioButton;
 import javax.swing.JScrollPane;
 import javax.swing.JTextArea;
-import javax.swing.JTextField;
 import javax.swing.border.EmptyBorder;
 
 import org.slf4j.Logger;
@@ -63,7 +60,7 @@ public class LanguageQualityIssuePropsPanel extends JPanel implements
 
 	private String prevType, prevComment;
 	private LQISeverity prevSeverity;
-	private URL prevProfile;
+	private String prevProfile;
 	private boolean prevEnabled;
 
 	private JComboBox<String> typeList;
@@ -72,7 +69,8 @@ public class LanguageQualityIssuePropsPanel extends JPanel implements
 
 	private JTextArea commentContent;
 
-	private JTextField profileRefLink;
+	/** The quality model's IRI: the grid's for a new issue, or the issue's own. */
+	private JLabel profileRef;
 
 	private JRadioButton enabledTrue;
 
@@ -216,8 +214,11 @@ public class LanguageQualityIssuePropsPanel extends JPanel implements
 		add(profileLabel, label(4, false));
 
 		// TODO: IRI validation?
-		profileRefLink = new JTextField(15);
-		add(noSmallerThanPreferred(profileRefLink), field(4, GridBagConstraints.HORIZONTAL));
+		profileRef = new JLabel();
+		profileRef.setToolTipText("The quality model the issue is filed under (ITS profile reference). "
+				+ "New issues get the active LQI grid's.");
+		showProfile(activeGridProfile());
+		add(profileRef, field(4, GridBagConstraints.NONE));
 	}
 
 	private void addEnabled() {
@@ -287,6 +288,16 @@ public class LanguageQualityIssuePropsPanel extends JPanel implements
 		add(actionPanel, c);
 	}
 
+	/** The active LQI grid's profile reference, or null. */
+	private String activeGridProfile() {
+		LQIGridConfiguration active = lqiGrid != null ? lqiGrid.getActiveConfiguration() : null;
+		return active != null ? active.getProfileReference() : null;
+	}
+
+	private void showProfile(String profile) {
+		profileRef.setText(profile != null ? profile : "None");
+	}
+
 	public void resetForm() {
 		// if (!setType(prevType)) {
 		// typeList.setSelectedIndex(0);
@@ -295,8 +306,7 @@ public class LanguageQualityIssuePropsPanel extends JPanel implements
 		commentContent.setText(prevComment != null ? prevComment : "");
 		// severityRating.setValue(prevSeverity);
 		severityList.setSelectedItem(prevSeverity);
-		profileRefLink.setText(prevProfile != null ? prevProfile.toString()
-		        : "");
+		showProfile(addingLQI() ? activeGridProfile() : prevProfile);
 		if (prevEnabled) {
 			enabledTrue.doClick();
 		} else {
@@ -344,14 +354,9 @@ public class LanguageQualityIssuePropsPanel extends JPanel implements
 			        .getScore());
 			lqi.setSeverityName(((LQISeverity) severityList.getSelectedItem())
 			        .getName());
-			if (!profileRefLink.getText().isEmpty()) {
-				try {
-					lqi.setProfileReference(new URL(profileRefLink.getText()));
-				} catch (MalformedURLException ex) {
-					LOG.warn("Profile reference '" + profileRefLink.getText()
-					        + "' is not a valid URL", ex);
-				}
-			}
+			// A new issue is filed under the active grid's quality model; an
+			// existing one keeps whatever it had (perhaps from another tool).
+			lqi.setProfileReference(addingLQI() ? activeGridProfile() : prevProfile);
 			lqi.setEnabled(enabled);
 
 			if (!selectedSeg.getLQI().isEmpty()) {
@@ -419,8 +424,7 @@ public class LanguageQualityIssuePropsPanel extends JPanel implements
 		severityList.setSelectedItem(prevSeverity);
 
 		profileLabel.setText("Profile Reference");
-		profileRefLink.setText(prevProfile != null ? prevProfile.toString()
-		        : "");
+		showProfile(prevProfile);
 
 		enabledLabel.setText("Enabled");
 		enabledTrue.setSelected(prevEnabled);
@@ -437,8 +441,7 @@ public class LanguageQualityIssuePropsPanel extends JPanel implements
 		commentScroll.setVisible(false);
 		severityLabel.setText("");
 		profileLabel.setText("");
-		profileRefLink.setText("");
-		profileRefLink.setVisible(false);
+		profileRef.setText("");
 		enabledLabel.setText("");
 		enabledTrue.setVisible(false);
 		enabledFalse.setVisible(false);

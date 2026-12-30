@@ -5,6 +5,8 @@ import java.awt.Dimension;
 import java.awt.GridBagConstraints;
 import java.awt.GridBagLayout;
 import java.awt.Insets;
+import java.net.URI;
+import java.net.URISyntaxException;
 
 import javax.swing.JLabel;
 import javax.swing.JPanel;
@@ -33,6 +35,8 @@ public class LQIInfoPanel extends JPanel {
 
 	private JTextField txtThreshold;
 
+	private JTextField txtProfileReference;
+
 	public LQIInfoPanel() {
 
 		buildPanel();
@@ -48,6 +52,10 @@ public class LQIInfoPanel extends JPanel {
 		txtThreshold.setPreferredSize(new Dimension(50, TXT_HEIGHT));
 		txtThreshold.setHorizontalAlignment(SwingConstants.RIGHT);
 		txtThreshold.setDocument(new FloatDocument());
+		txtProfileReference = new JTextField();
+		txtProfileReference.setPreferredSize(new Dimension(TXT_WIDTH, TXT_HEIGHT));
+		txtProfileReference.setToolTipText("<html>The IRI of a description of the quality model this grid follows,<br>"
+				+ "saved with every issue filed with it (ITS profile reference). Optional.</html>");
 		setLayout(new GridBagLayout());
 		GridBagConstraints c = new GridBagConstraints();
 
@@ -98,6 +106,20 @@ public class LQIInfoPanel extends JPanel {
 		c.fill = GridBagConstraints.HORIZONTAL;
 		c.insets = new Insets(0, 5, 10, 10);
 		add(txtSupplier, c);
+
+		c.gridx = 0;
+		c.gridy = 2;
+		c.anchor = GridBagConstraints.LINE_END;
+		c.insets = new Insets(0, 10, 10, 0);
+		c.fill = GridBagConstraints.NONE;
+		add(new JLabel("Profile Reference"), c);
+
+		c.gridx = 1;
+		c.gridwidth = GridBagConstraints.REMAINDER;
+		c.anchor = GridBagConstraints.LINE_START;
+		c.fill = GridBagConstraints.HORIZONTAL;
+		c.insets = new Insets(0, 5, 10, 10);
+		add(txtProfileReference, c);
 	}
 
 	public void load(LQIGridConfiguration lqiGridConfiguration) {
@@ -106,6 +128,7 @@ public class LQIInfoPanel extends JPanel {
 
 			txtName.setText(lqiGridConfiguration.getName());
 			txtSupplier.setText(lqiGridConfiguration.getSupplier());
+			txtProfileReference.setText(lqiGridConfiguration.getProfileReference());
 			if(lqiGridConfiguration.getThreshold() != null){
 				txtThreshold.setText(Double.toString(lqiGridConfiguration
 				        .getThreshold()));
@@ -128,7 +151,29 @@ public class LQIInfoPanel extends JPanel {
 		} else {
 			txtThreshold.setBorder(getNormalBorder());
 		}
+		if (isIri(txtProfileReference.getText())) {
+			txtProfileReference.setBorder(getNormalBorder());
+		} else {
+			txtProfileReference.setBorder(getMandatoryBorder());
+			fieldsChecked = false;
+		}
 		return fieldsChecked;
+	}
+
+	/**
+	 * Whether the text is empty or parses as a URI (which takes IRIs too).
+	 * It doesn't have to resolve.
+	 */
+	static boolean isIri(String text) {
+		if (text.isBlank()) {
+			return true;
+		}
+		try {
+			new URI(text.strip());
+			return true;
+		} catch (URISyntaxException e) {
+			return false;
+		}
 	}
 	
 	private Border getNormalBorder() {
@@ -151,6 +196,10 @@ public class LQIInfoPanel extends JPanel {
 		return txtSupplier.getText();
 	}
 	
+	public String getInsertedProfileReference() {
+		return txtProfileReference.getText();
+	}
+
 	public String getInsertedThreshold(){
 		return txtThreshold.getText();
 	}
@@ -160,5 +209,6 @@ public class LQIInfoPanel extends JPanel {
 		txtName.setEditable(editable);
 		txtSupplier.setEditable(editable);
 		txtThreshold.setEditable(editable);
+		txtProfileReference.setEditable(editable);
 	}
 }

@@ -256,6 +256,7 @@ public class LQIConfigurationEditDialog extends JDialog implements
 				        lqiGridConf)) {
 					lqiGridConf.setName(configurationName);
 					lqiGridConf.setSupplier(infoPanel.getInsertedSupplier());
+					lqiGridConf.setProfileReference(infoPanel.getInsertedProfileReference());
 					lqiGridConf.setThreshold(Double.parseDouble(infoPanel.getInsertedThreshold()));
 					LQIGridConfiguration confFromTheTable = tableHelper.getLqiTableModel().getLQIGrid();
 					lqiGridConf.setErrorCategories(confFromTheTable.getErrorCategories());

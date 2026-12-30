@@ -95,6 +95,23 @@ public class TestLQIConfig {
 		Assert.assertEquals(12.0, reread.getConfigurations().get(0).getThreshold(), 0.0);
 	}
 
+	@Test
+	public void profileReferenceIsSavedWithTheGrid() throws Exception {
+		File configFile = File.createTempFile("lqi_config", "json");
+		configFile.deleteOnExit();
+		FileUtils.copyFile(new File(getClass().getResource(RES_FOLDER + "lqi_config.json").toURI()), configFile);
+		LqiJsonConfigService confService = createConfigService(configFile);
+		LQIGridConfigurations grids = confService.readLQIConfig();
+		grids.getActiveConfiguration().setProfileReference("urn:example:qa-model:v2");
+		confService.saveLQIConfig(grids);
+
+		LQIGridConfigurations reread = createConfigService(configFile).readLQIConfig();
+		for (LQIGridConfiguration grid : reread.getConfigurations()) {
+			Assert.assertEquals(grid.getName(), grid.isActive() ? "urn:example:qa-model:v2" : null,
+					grid.getProfileReference());
+		}
+	}
+
 	private LqiJsonConfigService createConfigService(final File configFile)
 	        throws TransferException, ConfigurationException {
 		return new LqiJsonConfigService(new LqiJsonConfigTransferService(

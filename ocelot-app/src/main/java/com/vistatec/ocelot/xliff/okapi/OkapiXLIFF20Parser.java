@@ -30,8 +30,6 @@ package com.vistatec.ocelot.xliff.okapi;
 
 import java.io.File;
 import java.io.IOException;
-import java.net.MalformedURLException;
-import java.net.URL;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.Comparator;
@@ -426,11 +424,10 @@ public class OkapiXLIFF20Parser implements XLIFFParser {
 	 *            - Index of the associated original Okapi XLIFF 2.0 Event from
 	 *            which the Segment was derived.
 	 * @return Segment - Ocelot Segment
-	 * @throws MalformedURLException
 	 */
 	private OcelotSegment convertPartToSegment(net.sf.okapi.lib.xliff2.core.Segment unitPart, int segmentUnitPartIndex,
 			List<Enrichment> sourceEnrichments, List<Enrichment> targetEnrichments, String unitId, String segId,
-			boolean translatable) throws MalformedURLException {
+			boolean translatable) {
 		segmentEventMapping.put(this.documentSegmentNum, this.events.size() - 1);
 		// TODO: load original target from file
 		OkapiSegment seg = new OkapiSegment.Builder().segmentNumber(documentSegmentNum++)
@@ -453,7 +450,7 @@ public class OkapiXLIFF20Parser implements XLIFFParser {
 		return seg;
 	}
 
-	private List<LanguageQualityIssue> parseLqiData(Part unitPart) throws MalformedURLException {
+	private List<LanguageQualityIssue> parseLqiData(Part unitPart) {
 		List<LanguageQualityIssue> ocelotLqiList = new ArrayList<LanguageQualityIssue>();
 
 		List<Tag> sourceTags = unitPart.getSource().getOwnTags();
@@ -467,8 +464,7 @@ public class OkapiXLIFF20Parser implements XLIFFParser {
 		return ocelotLqiList;
 	}
 
-	private List<LanguageQualityIssue> convertOkapiToOcelotLqiData(List<Tag> okapiXliff2Tags)
-			throws MalformedURLException {
+	private List<LanguageQualityIssue> convertOkapiToOcelotLqiData(List<Tag> okapiXliff2Tags) {
 		List<LanguageQualityIssue> ocelotLqiList = new ArrayList<LanguageQualityIssue>();
 
 		for (Tag tag : okapiXliff2Tags) {
@@ -504,16 +500,14 @@ public class OkapiXLIFF20Parser implements XLIFFParser {
 	 * @param lqi
 	 *            - Okapi representation of an ITS Language Quality Issue
 	 * @return - Ocelot representation of an ITS Language Quality Issue
-	 * @throws MalformedURLException
 	 */
-	private LanguageQualityIssue convertOkapiToOcelotLqi(LocQualityIssue lqi) throws MalformedURLException {
+	private LanguageQualityIssue convertOkapiToOcelotLqi(LocQualityIssue lqi) {
 		LanguageQualityIssue ocelotLQI = new LanguageQualityIssue();
 		ocelotLQI.setType(lqi.getType());
 		ocelotLQI.setComment(lqi.getComment());
 		ocelotLQI.setSeverity(lqi.getSeverity() != null ? lqi.getSeverity() : 0);
 
-		URL profileRef = lqi.getProfileRef() != null ? new URL(lqi.getProfileRef()) : null;
-		ocelotLQI.setProfileReference(profileRef);
+		ocelotLQI.setProfileReference(lqi.getProfileRef());
 
 		ocelotLQI.setEnabled(lqi.isEnabled());
 		return ocelotLQI;

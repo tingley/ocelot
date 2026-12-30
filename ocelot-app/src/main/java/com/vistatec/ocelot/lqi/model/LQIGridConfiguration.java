@@ -13,6 +13,12 @@ public class LQIGridConfiguration {
 
 	private String supplier;
 
+	/**
+	 * The IRI of a description of the quality model the grid follows, put on
+	 * every issue filed with it (ITS locQualityIssueProfileRef). May be null.
+	 */
+	private String profileReference;
+
 	private boolean active;
 	
 	private List<LQIErrorCategory> errorCategories;
@@ -46,6 +52,14 @@ public class LQIGridConfiguration {
 
 	public String getSupplier() {
 		return supplier;
+	}
+
+	public void setProfileReference(String profileReference) {
+		this.profileReference = profileReference == null || profileReference.isBlank() ? null : profileReference.strip();
+	}
+
+	public String getProfileReference() {
+		return profileReference;
 	}
 
 	/**
@@ -120,6 +134,7 @@ public class LQIGridConfiguration {
 		LQIGridConfiguration clonedGrid = new LQIGridConfiguration();
 		clonedGrid.setName(name);
 		clonedGrid.setSupplier(supplier);
+		clonedGrid.setProfileReference(profileReference);
 		clonedGrid.setThreshold(threshold);
 		clonedGrid.setActive(active);
 		List<LQISeverity> clonedSeverities = null;

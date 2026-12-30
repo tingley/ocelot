@@ -258,14 +258,17 @@ call someone might reasonably undo, and delete it once it has been revisited.
 - **Deleting Ocelot's XLIFF 1.2 note leaves `<note from="ocelot"/>`** in the
   file: Okapi's `NoteAnnotation` has no way to remove a note, so the writer
   empties it.
-- **An issue's profile reference is dropped if it isn't a `java.net.URL`.**
-  ITS allows any IRI (`locQualityIssueProfileRef`), but `LanguageQualityIssue`
-  stores a `URL`, so a `urn:` identifier, a relative reference or a non-ASCII
-  IRI is lost. The Add Language Quality Issue form logs a warning and saves
-  the issue without it; opening an XLIFF 1.2 file drops it with a warning
-  (`LanguageQualityIssue`). Opening an XLIFF 2.0 file with one fails
-  altogether: `OkapiXLIFF20Parser.convertOkapiToOcelotLqi` lets the
-  `MalformedURLException` (an `IOException`) out of `parse()`.
+- **The profile reference belongs to the LQI grid, not to each issue.** ITS
+  `locQualityIssueProfileRef` names the quality model an issue's type and
+  severity come from, so it's a grid setting (Profile Reference in the grid
+  editor, `LQIGridConfiguration.profileReference`), stamped on every issue
+  filed with that grid: from the Add Language Quality Issue form, the grid's
+  buttons and shortcuts, and spellcheck. The form shows it but can't change
+  it. An existing issue keeps its own reference when edited (it may come
+  from another tool), and plugins set their own. It's kept as a string, since
+  ITS allows IRIs (URNs, say) that `java.net.URL` can't hold; until this,
+  those were dropped, and an XLIFF 2.0 file with one wouldn't open. The grid
+  editor only checks that it parses as a URI. The bundled grid has none.
 - **Row heights are estimated, then measured** (`SegmentViewTable`). Measuring
   a row takes about 0.35 ms, so on open and on every resize only the rows on
   screen are measured; the rest get an estimate from their text's length and

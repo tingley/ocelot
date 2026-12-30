@@ -419,7 +419,7 @@ public class OkapiXLIFF20Writer implements XLIFFWriter {
 			newLqi.setSeverity(lqi.getSeverity());
 
 			if (lqi.getProfileReference() != null) {
-				newLqi.setProfileRef(lqi.getProfileReference().toString());
+				newLqi.setProfileRef(lqi.getProfileReference());
 			}
 
 			newLqi.setEnabled(lqi.isEnabled());

@@ -10,6 +10,8 @@ public class LqiGridConfig {
 	private double threshold;
 	
 	private String supplier;
+
+	private String profileReference;
 	
 	private List<LQICategory> errorCategories;
 	
@@ -25,6 +27,8 @@ public class LqiGridConfig {
 		strBuilder.append(threshold);
 		strBuilder.append("\nsupplier: ");
 		strBuilder.append(supplier);
+		strBuilder.append("\nprofile reference: ");
+		strBuilder.append(profileReference);
 		strBuilder.append("\nerror categories: [\n");
 		if(errorCategories != null){
 			for(LQICategory cat: errorCategories){
@@ -58,6 +62,14 @@ public class LqiGridConfig {
 	
 	public String getSupplier(){
 		return supplier;
+	}
+
+	public void setProfileReference(String profileReference) {
+		this.profileReference = profileReference;
+	}
+
+	public String getProfileReference() {
+		return profileReference;
 	}
 	
 	public void setThreshold(double threshold){

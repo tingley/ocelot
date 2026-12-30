@@ -30,8 +30,6 @@ package com.vistatec.ocelot.its.model;
 
 import com.vistatec.ocelot.rules.DataCategoryField;
 
-import java.net.MalformedURLException;
-import java.net.URL;
 import java.util.EnumMap;
 import java.util.Map;
 import java.util.Objects;
@@ -56,7 +54,11 @@ public class LanguageQualityIssue extends ITSMetadata {
     private double severity;
 //    private int severityType = NONE;
     private String severityName;
-    private URL profileReference;
+    /**
+     * ITS locQualityIssueProfileRef: an IRI, kept as written (ITS allows
+     * IRIs that java.net.URL can't hold, such as URNs).
+     */
+    private String profileReference;
     private boolean enabled = true;
 
     public LanguageQualityIssue() {
@@ -92,14 +94,7 @@ public class LanguageQualityIssue extends ITSMetadata {
         if (ga.getString(GenericAnnotationType.LQI_COMMENT) != null) {
             this.comment = ga.getString(GenericAnnotationType.LQI_COMMENT);
         }
-        if (ga.getString(GenericAnnotationType.LQI_PROFILEREF) != null) {
-            try {
-                this.profileReference = new URL(ga.getString(GenericAnnotationType.LQI_PROFILEREF));
-            } catch (MalformedURLException ex) {
-                // TODO: Handle url exception appropriately
-                LOG.warn("Ignoring a malformed LQI profile reference", ex);
-            }
-        }
+        this.profileReference = ga.getString(GenericAnnotationType.LQI_PROFILEREF);
         if (ga.getBoolean(GenericAnnotationType.LQI_ENABLED) != null) {
             this.enabled = ga.getBoolean(GenericAnnotationType.LQI_ENABLED);
         }
@@ -138,12 +133,13 @@ public class LanguageQualityIssue extends ITSMetadata {
         this.severity = severity;
     }
 
-    public URL getProfileReference() {
+    /** The IRI of the quality model the issue was filed with, or null. */
+    public String getProfileReference() {
         return profileReference;
     }
 
-    public void setProfileReference(URL profileReference) {
-        this.profileReference = profileReference;
+    public void setProfileReference(String profileReference) {
+        this.profileReference = profileReference == null || profileReference.isBlank() ? null : profileReference;
     }
 
     public boolean isEnabled() {

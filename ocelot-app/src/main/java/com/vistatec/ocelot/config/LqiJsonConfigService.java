@@ -40,6 +40,7 @@ public class LqiJsonConfigService {
 					confConfig = new LqiGridConfig();
 					confConfig.setName(modelConf.getName());
 					confConfig.setSupplier(modelConf.getSupplier());
+					confConfig.setProfileReference(modelConf.getProfileReference());
 					confConfig.setThreshold(modelConf.getThreshold());
 					if(modelConf.isActive()){
 						rootConfig.setActiveConfName(modelConf.getName());
@@ -104,6 +105,7 @@ public class LqiJsonConfigService {
 					modelConfig = new LQIGridConfiguration();
 					modelConfig.setName(confConfig.getName());
 					modelConfig.setSupplier(confConfig.getSupplier());
+					modelConfig.setProfileReference(confConfig.getProfileReference());
 					modelConfig.setThreshold(confConfig.getThreshold());
 					modelConfig.setActive(rootConfig.getActiveConfName().equals(modelConfig.getName()));
 					if (confConfig.getSeverities() != null) {

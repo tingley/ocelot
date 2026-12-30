@@ -15,6 +15,7 @@ events.LQIConfigurationSelectionChangedEvent
     Ocelot.handleNewLqiConfigSelected
 events.LQIConfigurationsChangedEvent
     extensions.ExtensionHost.qualityGridsSaved
+    spellcheck.SpellcheckController.lqiConfigsSaved
     quality.QualityScoreController.gridsSaved
     Ocelot.handleLqiConfigSavedEvent
 events.LQIEditEvent
