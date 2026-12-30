@@ -30,7 +30,7 @@ import com.vistatec.ocelot.events.api.OcelotEventQueue;
 import com.vistatec.ocelot.events.api.OcelotEventQueueListener;
 import com.vistatec.ocelot.extensions.ExtensionHost;
 import com.vistatec.ocelot.findrep.FindAndReplaceController;
-import com.vistatec.ocelot.lqi.LQIGridController;
+import com.vistatec.ocelot.lqi.LqiGrids;
 import com.vistatec.ocelot.plugins.PluginManager;
 import com.vistatec.ocelot.profile.ProfileManager;
 import com.vistatec.ocelot.quality.QualityScoreController;
@@ -114,7 +114,7 @@ public class OcelotModule extends AbstractModule {
         bind(TmPenalizer.class).to(SimpleTmPenalizer.class).in(Scopes.SINGLETON);
         bind(TmService.class).to(OkapiTmService.class).in(Scopes.SINGLETON);
         bind(TmGuiManager.class).in(Scopes.SINGLETON);
-        bind(LQIGridController.class).in(Scopes.SINGLETON);
+        bind(LqiGrids.class).in(Scopes.SINGLETON);
         bind(FindAndReplaceController.class).in(Scopes.SINGLETON);
         bind(SpellcheckController.class).in(Scopes.SINGLETON);
         bind(ReviewTimeController.class).in(Scopes.SINGLETON);
@@ -159,7 +159,7 @@ public class OcelotModule extends AbstractModule {
     static class StartupComponents {
         @Inject
         StartupComponents(ProfileManager profileManager, ExtensionHost extensionHost, PluginManager pluginManager,
-                SegmentService segmentService, TmTmxWriter tmxWriter, LQIGridController lqiGridController,
+                SegmentService segmentService, TmTmxWriter tmxWriter, LqiGrids lqiGrids,
                 FindAndReplaceController frController, SpellcheckController spellcheckController,
                 ReviewTimeController reviewTimeController, QualityScoreController qualityScoreController,
                 ProvenanceService provenanceService, ITSDocStatsService docStatsService,

@@ -93,6 +93,7 @@ import com.google.inject.Guice;
 import com.google.inject.Inject;
 import com.vistatec.ocelot.OcelotApp.ErrorAlertException;
 import com.vistatec.ocelot.config.JsonConfigService;
+import com.vistatec.ocelot.config.LqiJsonConfigService;
 import com.vistatec.ocelot.config.TransferException;
 import com.vistatec.ocelot.quality.QualityScoreController;
 import com.vistatec.ocelot.timer.ReviewTimeController;
@@ -183,6 +184,9 @@ public class Ocelot extends JPanel
 	private final OcelotViews views;
 	private final OcelotEventQueue eventQueue;
 	private final OcelotApp ocelotApp;
+	private final LqiJsonConfigService lqiConfig;
+
+	/** The LQI grid window; made with the other views. */
 	private final LQIGridController lqiGridController;
 
 	private PlatformSupport platformSupport;
@@ -192,7 +196,7 @@ public class Ocelot extends JPanel
 
 	@Inject
 	public Ocelot(OcelotEventQueue eventQueue, OcelotApp ocelotApp, TmGuiManager tmGuiManager,
-			LQIGridController lqiGridController, FindAndReplaceController frController,
+			LqiJsonConfigService lqiConfig, FindAndReplaceController frController,
 			SpellcheckController scController, ReviewTimeController reviewTime,
 			QualityScoreController qualityScore, JsonConfigService configService, ExtensionHost extensionHost,
 			ProfileManager profileManager, PlatformSupport platformSupport, PluginManager pluginManager,
@@ -202,7 +206,7 @@ public class Ocelot extends JPanel
 		this.eventQueue = eventQueue;
 		this.ocelotApp = ocelotApp;
 		this.tmGuiManager = tmGuiManager;
-		this.lqiGridController = lqiGridController;
+		this.lqiConfig = lqiConfig;
 		this.frController = frController;
 		this.scController = scController;
 		this.reviewTime = reviewTime;
@@ -213,6 +217,7 @@ public class Ocelot extends JPanel
 		this.platformSupport = platformSupport;
 		this.pluginManager = pluginManager;
 		this.views = views;
+		this.lqiGridController = views.lqiGridController();
 		platformSupport.init(this);
 
 		optionPaneBackgroundColor = (Color) UIManager.get("OptionPane.background");
@@ -602,7 +607,7 @@ public class Ocelot extends JPanel
 		menuView.add(menuRules);
 
 		SegmentMenu segmentMenu = new SegmentMenu(eventQueue, getPlatformKeyMask(),
-				lqiGridController.getConfigService());
+				lqiConfig);
 		menuBar.add(segmentMenu.getMenu());
 		this.eventQueue.registerListener(segmentMenu);
 
@@ -679,7 +684,7 @@ public class Ocelot extends JPanel
 
 		initializeMenuBar();
 		try {
-			toolBar = new OcelotToolBar(this, lqiGridController.getConfigService().readLQIConfig(), eventQueue);
+			toolBar = new OcelotToolBar(this, lqiConfig.readLQIConfig(), eventQueue);
 			toolBar.setWidgets(List.of(reviewTime.widget(), qualityScore.widget(),
 					extensionHost.backgroundTasksWidget()));
 		} catch (TransferException e1) {

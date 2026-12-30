@@ -9,9 +9,10 @@ events.LQIAdditionEvent
 events.LQIConfigurationSelectionChangedEvent
     extensions.ExtensionHost.qualityGridSelected
     plugins.PluginManager.handleLQIConfigSelected
-    lqi.LQIGridController.handleLQIConfigSelected
+    lqi.LqiGrids.handleLQIConfigSelected
     spellcheck.SpellcheckController.lqiConfigChanged
     quality.QualityScoreController.gridSelected
+    lqi.LQIGridController.handleLQIConfigSelected
     Ocelot.handleNewLqiConfigSelected
 events.LQIConfigurationsChangedEvent
     extensions.ExtensionHost.qualityGridsSaved
@@ -71,7 +72,7 @@ events.SegmentRowsSortedEvent
     findrep.FindAndReplaceController.segmentsSorted
     spellcheck.SpellcheckController.segmentsSorted
 events.SegmentSelectionEvent
-    lqi.LQIGridController.handleSegmentSelection
+    lqi.LqiGrids.handleSegmentSelection
     tm.gui.TmGuiManager.handleSegmentSelected
     its.view.LanguageQualityIssueTableView.segmentSelected
     its.view.ProvenanceTableView.segmentSelected

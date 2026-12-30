@@ -11,6 +11,8 @@ import com.vistatec.ocelot.events.api.OcelotEventQueueListener;
 import com.vistatec.ocelot.extensions.ExtensionHost;
 import com.vistatec.ocelot.its.stats.view.ITSDocStatsTableView;
 import com.vistatec.ocelot.its.view.ProvenanceProfileView;
+import com.vistatec.ocelot.lqi.LQIGridController;
+import com.vistatec.ocelot.lqi.LqiGrids;
 import com.vistatec.ocelot.plugins.PluginManager;
 import com.vistatec.ocelot.plugins.PluginManagerView;
 import com.vistatec.ocelot.rules.FilterView;
@@ -36,11 +38,14 @@ public class OcelotViews {
     private final ITSDocStatsService docStatsService;
     private final ExtensionHost extensionHost;
     private final PluginManager pluginManager;
+    private final LqiGrids lqiGrids;
+    private final PlatformSupport platformSupport;
 
     @Inject
     public OcelotViews(OcelotEventQueue eventQueue, SegmentService segmentService, RuleConfiguration ruleConfig,
             JsonConfigService config, LqiJsonConfigService lqiConfig, ITSDocStatsService docStatsService,
-            ExtensionHost extensionHost, PluginManager pluginManager) {
+            ExtensionHost extensionHost, PluginManager pluginManager, LqiGrids lqiGrids,
+            PlatformSupport platformSupport) {
         this.eventQueue = eventQueue;
         this.segmentService = segmentService;
         this.ruleConfig = ruleConfig;
@@ -49,6 +54,8 @@ public class OcelotViews {
         this.docStatsService = docStatsService;
         this.extensionHost = extensionHost;
         this.pluginManager = pluginManager;
+        this.lqiGrids = lqiGrids;
+        this.platformSupport = platformSupport;
     }
 
     private <T extends OcelotEventQueueListener> T registered(T listener) {
@@ -82,6 +89,11 @@ public class OcelotViews {
     }
 
     /** It unregisters itself when it closes. */
+    /** The LQI grid window and its configurations dialog. */
+    public LQIGridController lqiGridController() {
+        return registered(new LQIGridController(lqiGrids, platformSupport, config.canShowManageConfsButton()));
+    }
+
     public ProvenanceProfileView provenanceProfileView() {
         return registered(new ProvenanceProfileView(eventQueue, config));
     }
