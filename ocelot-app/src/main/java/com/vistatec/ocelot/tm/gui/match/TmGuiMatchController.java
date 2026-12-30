@@ -5,63 +5,38 @@ import java.awt.Container;
 import java.awt.event.ContainerEvent;
 import java.awt.event.ContainerListener;
 import java.io.IOException;
-import java.util.ArrayList;
-import java.util.Collections;
-import java.util.Comparator;
 import java.util.List;
-import java.util.concurrent.ExecutorService;
-import java.util.concurrent.Executors;
-import java.util.concurrent.atomic.AtomicInteger;
 
 import javax.swing.JOptionPane;
 import javax.swing.JTabbedPane;
-import javax.swing.SwingUtilities;
-
-import net.sf.okapi.common.LocaleId;
-import net.sf.okapi.common.resource.TextContainer;
-import net.sf.okapi.common.resource.TextFragment;
-import net.sf.okapi.tm.pensieve.common.TmHit;
-import net.sf.okapi.tm.pensieve.common.TranslationUnit;
-import net.sf.okapi.tm.pensieve.common.TranslationUnitVariant;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
-import com.google.common.eventbus.Subscribe;
-import com.vistatec.ocelot.events.OpenFileEvent;
-import com.vistatec.ocelot.events.SegmentTargetUpdateFromMatchEvent;
-import com.vistatec.ocelot.events.api.OcelotEventQueue;
-import com.vistatec.ocelot.events.api.OcelotEventQueueListener;
-import com.vistatec.ocelot.segment.model.BaseSegmentVariant;
 import com.vistatec.ocelot.segment.model.OcelotSegment;
 import com.vistatec.ocelot.segment.model.SegmentAtom;
 import com.vistatec.ocelot.segment.model.SegmentVariant;
-import com.vistatec.ocelot.segment.model.enrichment.TranslationEnrichment;
-import com.vistatec.ocelot.segment.model.okapi.TextContainerVariant;
 import com.vistatec.ocelot.tm.TmMatch;
+import com.vistatec.ocelot.tm.TmSearches;
 import com.vistatec.ocelot.tm.TmService;
-import com.vistatec.ocelot.tm.okapi.PensieveTmMatch;
-import com.vistatec.ocelot.xliff.XLIFFDocument;
 
 /**
  * This class stands over all graphic processes pertaining the TM match
  * functionalities: translations matches and concordance search. It manages two
  * detachable panels: the <code>TranslationsPanel</code>.
  */
-public class TmGuiMatchController implements OcelotEventQueueListener {
+/**
+ * The Translations and Concordance Search panels. Searching for the selected
+ * segment is {@link TmSearches}'s job: this only shows what it finds.
+ */
+public class TmGuiMatchController implements TmSearches.Listener {
     private static final Logger LOG = LoggerFactory.getLogger(TmGuiMatchController.class);
 
-	/**
-	 * The TM service providing methods for translations match and concordance
-	 * search.
-	 */
-	private TmService tmService;
+	/** For concordance search. */
+	private final TmService tmService;
 
-	/** The Ocelot event queue. */
-	private OcelotEventQueue eventQueue;
-
-	/** The current selected segment in the Ocelot main grid. */
-	private OcelotSegment currSelectedSegment;
+	/** Finds matches for the selected segment, and applies them. */
+	private final TmSearches searches;
 
 	/** The concordance search panel. */
 	private ConcordanceSearchPanel concordancePanel;
@@ -75,63 +50,25 @@ public class TmGuiMatchController implements OcelotEventQueueListener {
 	/** The component containing the TM tabbed panel in Ocelot main frame. */
 	private Container tmPanelContainer;
 
-	/**
-	 * Fuzzy searches run here, one at a time, off the event thread: with a
-	 * large TM each takes tens of milliseconds, on every segment selection.
-	 */
-	private final ExecutorService searches = Executors.newSingleThreadExecutor(r -> {
-		Thread t = new Thread(r, "TM search");
-		t.setDaemon(true);
-		return t;
-	});
-
-	/** Counts searches, so only the latest one's results are shown. */
-	private final AtomicInteger latestSearch = new AtomicInteger();
-
-	/** Current XLIFF document. **/
-	private XLIFFDocument xliff;
-
-	/**
-	 * Constructor.
-	 * 
-	 * @param tmService
-	 *            the TM service
-	 * @param eventQueue
-	 *            the Ocelot event queue.
-	 */
-	public TmGuiMatchController(final TmService tmService,
-	        final OcelotEventQueue eventQueue) {
-
+	public TmGuiMatchController(final TmService tmService, final TmSearches searches) {
 		this.tmService = tmService;
-		this.eventQueue = eventQueue;
-		eventQueue.registerListener(this);
+		this.searches = searches;
+		searches.setListener(this);
 	}
 
-	@Subscribe
-	public void openFile(OpenFileEvent e) {
-	    this.xliff = e.getDocument();
+	@Override
+	public void searching(OcelotSegment segment) {
+		if (translationsPanel != null) {
+			selectTranslationsTab();
+			translationsPanel.setLoading();
+		}
 	}
 
-	/**
-	 * Gets translations matches for the selected segment.
-	 * 
-	 * @param currentSelection
-	 *            the list of segment atoms for the selected segment.
-	 * @return the list of translation matches.
-	 */
-	public List<TmMatch> getFuzzyMatches(List<SegmentAtom> currentSelection) {
-		List<TmMatch> matches = null;
-		try {
-			matches = tmService.getFuzzyTermMatches(currentSelection);
-			Collections.shuffle(matches);
-		} catch (IOException | RuntimeException e) {
-			// Shown as no results, rather than "Loading" for ever.
-			LOG.warn("Error while retrieving fuzzy matches.", e);
+	@Override
+	public void found(OcelotSegment segment, List<TmMatch> matches) {
+		if (translationsPanel != null) {
+			translationsPanel.setTranslationSearchResults(segment, matches);
 		}
-		if (matches != null) {
-			Collections.sort(matches, new TmMatchComparator());
-		}
-		return matches;
 	}
 
 	/**
@@ -190,94 +127,7 @@ public class TmGuiMatchController implements OcelotEventQueueListener {
 	 *            the new target.
 	 */
 	public void replaceTarget(final SegmentVariant newTarget) {
-
-		if (currSelectedSegment != null) {
-			SegmentVariant textContainerVariant = new TextContainerVariant(
-			        new TextContainer(newTarget.getDisplayText()));
-			eventQueue.post(new SegmentTargetUpdateFromMatchEvent(xliff,
-			        currSelectedSegment, textContainerVariant));
-		}
-	}
-
-	/**
-	 * Invoked when a segment is selected in the Ocelot main grid. It stores the
-	 * selected segment in a class field and requests the translations matches
-	 * for it.
-	 * 
-	 * @param selectedSegment
-	 *            the selected segment in the Ocelot main grid.
-	 */
-	public void setSelectedSegment(OcelotSegment selectedSegment) {
-		if (!selectedSegment.equals(currSelectedSegment)) {
-			this.currSelectedSegment = selectedSegment;
-			update();
-		}
-	}
-
-	/**
-	 * Updates the translation for a specific segment number.
-	 * 
-	 * @param segmentNumber
-	 *            the segment number
-	 */
-	public void update(int segmentNumber) {
-
-		if (currSelectedSegment != null
-				&& currSelectedSegment.getSegmentNumber() == segmentNumber) {
-			update();
-		}
-	}
-	
-	/**
-	 * Updates the translations in the panel.
-	 */
-	private void update() {
-		if (translationsPanel == null) {
-			return;
-		}
-		selectTranslationsTab();
-		translationsPanel.setLoading();
-		OcelotSegment segment = currSelectedSegment;
-		List<SegmentAtom> atoms = new ArrayList<>(segment.getSource().getAtoms());
-		TmMatch fremeMatch = fremeMatch(segment);
-		int search = latestSearch.incrementAndGet();
-		searches.execute(() -> {
-			if (search != latestSearch.get()) {
-				return; // another segment was selected while this one waited
-			}
-			List<TmMatch> found = getFuzzyMatches(atoms);
-			SwingUtilities.invokeLater(() -> {
-				if (search != latestSearch.get()) {
-					return; // too late: another segment is selected
-				}
-				List<TmMatch> translations = found != null ? new ArrayList<>(found) : new ArrayList<>();
-				if (fremeMatch != null) {
-					translations.add(0, fremeMatch);
-				}
-				translationsPanel.setTranslationSearchResults(segment, translations);
-			});
-		});
-	}
-
-	/** The segment's machine translation from enrichment, as a match, or null. */
-	private static TmMatch fremeMatch(OcelotSegment segment) {
-		if (!(segment.getSource() instanceof BaseSegmentVariant)) {
-			return null;
-		}
-		TranslationEnrichment transEnrich = ((BaseSegmentVariant) segment.getSource()).getTranslationEnrichment();
-		if (transEnrich == null) {
-			return null;
-		}
-		TmHit hit = new TmHit();
-		TranslationUnit tu = new TranslationUnit();
-		TranslationUnitVariant tuVariant = new TranslationUnitVariant(new LocaleId(transEnrich.getLanguage()),
-				new TextFragment(transEnrich.getTranslation()));
-		tu.setTarget(tuVariant);
-		tuVariant = new TranslationUnitVariant(null, new TextFragment(segment.getSource().getDisplayText()));
-		tu.setSource(tuVariant);
-		hit.setTu(tu);
-		hit.setScore(100f);
-		return new PensieveTmMatch("FREME e-Translation", hit);
+		searches.useMatch(newTarget);
 	}
 
 	/**
@@ -368,25 +218,6 @@ public class TmGuiMatchController implements OcelotEventQueueListener {
 		} catch (IllegalArgumentException e) {
 			// the translation panel has been detached. It's not contained an
 		}
-	}
-
-}
-
-/**
- * Comparator class for TmMatch objects.
- */
-class TmMatchComparator implements Comparator<TmMatch> {
-
-	@Override
-	public int compare(TmMatch o1, TmMatch o2) {
-
-		int comp = 0;
-		if (o1.getMatchScore() > o2.getMatchScore()) {
-			comp = -1;
-		} else if (o1.getMatchScore() < o2.getMatchScore()) {
-			comp = 1;
-		}
-		return comp;
 	}
 
 }

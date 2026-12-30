@@ -46,9 +46,9 @@ import com.vistatec.ocelot.spellcheck.SpellcheckController;
 import com.vistatec.ocelot.timer.ReviewTimeController;
 import com.vistatec.ocelot.tm.TmManager;
 import com.vistatec.ocelot.tm.TmPenalizer;
+import com.vistatec.ocelot.tm.TmSearches;
 import com.vistatec.ocelot.tm.TmService;
 import com.vistatec.ocelot.tm.TmTmxWriter;
-import com.vistatec.ocelot.tm.gui.TmGuiManager;
 import com.vistatec.ocelot.tm.okapi.OkapiTmManager;
 import com.vistatec.ocelot.tm.okapi.OkapiTmService;
 import com.vistatec.ocelot.tm.okapi.OkapiTmxWriter;
@@ -113,7 +113,7 @@ public class OcelotModule extends AbstractModule {
         bind(TmManager.class).to(OkapiTmManager.class);
         bind(TmPenalizer.class).to(SimpleTmPenalizer.class).in(Scopes.SINGLETON);
         bind(TmService.class).to(OkapiTmService.class).in(Scopes.SINGLETON);
-        bind(TmGuiManager.class).in(Scopes.SINGLETON);
+        bind(TmSearches.class).in(Scopes.SINGLETON);
         bind(LqiGrids.class).in(Scopes.SINGLETON);
         bind(FindAndReplaceController.class).in(Scopes.SINGLETON);
         bind(SpellcheckController.class).in(Scopes.SINGLETON);
@@ -163,7 +163,7 @@ public class OcelotModule extends AbstractModule {
                 FindAndReplaceController frController, SpellcheckController spellcheckController,
                 ReviewTimeController reviewTimeController, QualityScoreController qualityScoreController,
                 ProvenanceService provenanceService, ITSDocStatsService docStatsService,
-                XliffService xliffService, TmGuiManager tmGuiManager, OcelotApp ocelotApp) {
+                XliffService xliffService, TmSearches tmSearches, OcelotApp ocelotApp) {
         }
     }
 

@@ -4,15 +4,12 @@ import java.awt.Component;
 import java.awt.Window;
 
 import com.google.common.eventbus.Subscribe;
-import com.google.inject.Inject;
 import com.vistatec.ocelot.config.JsonConfigService;
 import com.vistatec.ocelot.events.ConcordanceSearchEvent;
 import com.vistatec.ocelot.events.ConfigTmRequestEvent;
-import com.vistatec.ocelot.events.RefreshSegmentView;
-import com.vistatec.ocelot.events.SegmentSelectionEvent;
-import com.vistatec.ocelot.events.api.OcelotEventQueue;
 import com.vistatec.ocelot.events.api.OcelotEventQueueListener;
 import com.vistatec.ocelot.tm.TmManager;
+import com.vistatec.ocelot.tm.TmSearches;
 import com.vistatec.ocelot.tm.TmService;
 import com.vistatec.ocelot.tm.gui.configuration.TmGuiConfigController;
 import com.vistatec.ocelot.tm.gui.match.TmGuiMatchController;
@@ -35,23 +32,15 @@ public class TmGuiManager implements OcelotEventQueueListener {
 	
 
 	/**
-	 * Constructor.
-	 * 
-	 * @param tmManager
-	 *            the TM manager
-	 * @param tmService
-	 *            the TM service
-	 * @param eventQueue
-	 *            the ocelot event queue.
-	 * @param cfgService
-	 *            the configuration service            
+	 * Made by {@code OcelotViews}, which registers it for events. The TMs
+	 * themselves, and searching them, are Guice's ({@link TmManager},
+	 * {@link TmService}, {@link TmSearches}).
 	 */
-	@Inject
 	public TmGuiManager(final TmManager tmManager, final TmService tmService,
-			final OcelotEventQueue eventQueue, final JsonConfigService cfgService) {
+			final TmSearches searches, final JsonConfigService cfgService) {
 
 		configController = new TmGuiConfigController(tmManager, cfgService);
-		matchController = new TmGuiMatchController(tmService, eventQueue);
+		matchController = new TmGuiMatchController(tmService, searches);
 	}
 
 	/**
@@ -104,25 +93,5 @@ public class TmGuiManager implements OcelotEventQueueListener {
 	public void handleConcordanceSearchEvent(ConcordanceSearchEvent e) {
 
 		matchController.performConcordanceSearch(e.getText());
-	}
-
-	/**
-	 * Handles the event the segment selection in Ocelot main grid has changed.
-	 * 
-	 * @param e
-	 *            the event to handle.
-	 */
-	@Subscribe
-	public void handleSegmentSelected(SegmentSelectionEvent e) {
-		try{
-		matchController.setSelectedSegment(e.getSegment());
-		}catch (Exception ex){
-			ex.printStackTrace();
-		}
-	}
-	
-	@Subscribe
-    public void updateSegmentView(RefreshSegmentView event){
-		matchController.update(event.getSegmentNumber());
 	}
 }

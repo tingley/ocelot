@@ -19,10 +19,10 @@ call someone might reasonably undo, and delete it once it has been revisited.
   singletons; views and dialogs are built by hand (`OcelotViews`), since
   they need runtime context (owner windows, the selected segment) and have a
   Swing lifecycle Guice doesn't. Controllers that hold both state and a
-  dialog (find/replace, spellcheck, TM GUI, profiles, review time and
-  quality score widgets) are still Guice singletons; split them into a model
-  and a view when they're next worked on, as the LQI grid was (`LqiGrids`
-  and `LQIGridController`).
+  dialog (find/replace, spellcheck, profiles, review time and quality score
+  widgets) are still Guice singletons; split them into a model and a view when
+  they're next worked on, as the LQI grid (`LqiGrids` and `LQIGridController`)
+  and the TM (`TmSearches` and `TmGuiManager`) were.
 - **The startup config error still calls `System.exit(1)`** from inside
   `OcelotModule.configure()`, as before. Tests that build the module therefore
   need a writable `user.home`.
@@ -187,7 +187,7 @@ call someone might reasonably undo, and delete it once it has been revisited.
   TM (never the user's TMX folder). Letting work go on during an import would
   need the TM list and searches to cope with a TM that isn't ready.
 - **Fuzzy searches run off the event thread**, one at a time, and only the
-  latest selection's results are shown (`TmGuiMatchController`). A TM is
+  latest selection's results are shown (`TmSearches`). A TM is
   searched under a read lock (`OkapiTmManager.indexLock`) that creating,
   changing or deleting a TM takes for writing. Concordance search is still on
   the event thread: it's quick (7 ms at 100,000 units) and only on request.

@@ -22,6 +22,10 @@ import com.vistatec.ocelot.segment.view.SegmentTableModel;
 import com.vistatec.ocelot.segment.view.SegmentView;
 import com.vistatec.ocelot.services.ITSDocStatsService;
 import com.vistatec.ocelot.services.SegmentService;
+import com.vistatec.ocelot.tm.TmManager;
+import com.vistatec.ocelot.tm.TmSearches;
+import com.vistatec.ocelot.tm.TmService;
+import com.vistatec.ocelot.tm.gui.TmGuiManager;
 
 /**
  * Builds Ocelot's views and dialogs. Guice builds this factory, with the
@@ -40,12 +44,15 @@ public class OcelotViews {
     private final PluginManager pluginManager;
     private final LqiGrids lqiGrids;
     private final PlatformSupport platformSupport;
+    private final TmManager tmManager;
+    private final TmService tmService;
+    private final TmSearches tmSearches;
 
     @Inject
     public OcelotViews(OcelotEventQueue eventQueue, SegmentService segmentService, RuleConfiguration ruleConfig,
             JsonConfigService config, LqiJsonConfigService lqiConfig, ITSDocStatsService docStatsService,
             ExtensionHost extensionHost, PluginManager pluginManager, LqiGrids lqiGrids,
-            PlatformSupport platformSupport) {
+            PlatformSupport platformSupport, TmManager tmManager, TmService tmService, TmSearches tmSearches) {
         this.eventQueue = eventQueue;
         this.segmentService = segmentService;
         this.ruleConfig = ruleConfig;
@@ -56,6 +63,9 @@ public class OcelotViews {
         this.pluginManager = pluginManager;
         this.lqiGrids = lqiGrids;
         this.platformSupport = platformSupport;
+        this.tmManager = tmManager;
+        this.tmService = tmService;
+        this.tmSearches = tmSearches;
     }
 
     private <T extends OcelotEventQueueListener> T registered(T listener) {
@@ -89,6 +99,11 @@ public class OcelotViews {
     }
 
     /** It unregisters itself when it closes. */
+    /** The TM panels (translations, concordance) and the TM dialogs. */
+    public TmGuiManager tmGuiManager() {
+        return registered(new TmGuiManager(tmManager, tmService, tmSearches, config));
+    }
+
     /** The LQI grid window and its configurations dialog. */
     public LQIGridController lqiGridController() {
         return registered(new LQIGridController(lqiGrids, platformSupport, config.canShowManageConfsButton()));

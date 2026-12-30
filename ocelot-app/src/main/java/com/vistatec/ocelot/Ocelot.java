@@ -173,7 +173,7 @@ public class Ocelot extends JPanel
 	private SegmentAttributeView segmentAttrView;
 	private DetailView itsDetailView;
 	private SegmentView segmentView;
-	private TmGuiManager tmGuiManager;
+	private final TmGuiManager tmGuiManager;
 	private FindAndReplaceController frController;
     private SpellcheckController scController;
 	private final JsonConfigService configService;
@@ -195,7 +195,7 @@ public class Ocelot extends JPanel
 
 
 	@Inject
-	public Ocelot(OcelotEventQueue eventQueue, OcelotApp ocelotApp, TmGuiManager tmGuiManager,
+	public Ocelot(OcelotEventQueue eventQueue, OcelotApp ocelotApp,
 			LqiJsonConfigService lqiConfig, FindAndReplaceController frController,
 			SpellcheckController scController, ReviewTimeController reviewTime,
 			QualityScoreController qualityScore, JsonConfigService configService, ExtensionHost extensionHost,
@@ -205,7 +205,6 @@ public class Ocelot extends JPanel
 		super(new BorderLayout());
 		this.eventQueue = eventQueue;
 		this.ocelotApp = ocelotApp;
-		this.tmGuiManager = tmGuiManager;
 		this.lqiConfig = lqiConfig;
 		this.frController = frController;
 		this.scController = scController;
@@ -218,6 +217,7 @@ public class Ocelot extends JPanel
 		this.pluginManager = pluginManager;
 		this.views = views;
 		this.lqiGridController = views.lqiGridController();
+		this.tmGuiManager = views.tmGuiManager();
 		platformSupport.init(this);
 
 		optionPaneBackgroundColor = (Color) UIManager.get("OptionPane.background");

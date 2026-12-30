@@ -40,7 +40,7 @@ events.OpenFileEvent
     findrep.FindAndReplaceController.fileOpened
     spellcheck.SpellcheckController.fileOpened
     quality.QualityScoreController.documentOpened
-    tm.gui.match.TmGuiMatchController.openFile
+    tm.TmSearches.openFile
     segment.view.SegmentView.openFile
     its.view.LanguageQualityIssueTableView.fileOpened
     its.view.LanguageQualityIssueTableView.openFile
@@ -54,7 +54,7 @@ events.ProvenanceAddEvent
     services.SegmentServiceImpl.addProvenance
     OcelotApp.provenanceAdded
 events.RefreshSegmentView
-    tm.gui.TmGuiManager.updateSegmentView
+    tm.TmSearches.segmentRefreshed
     segment.view.SegmentView.updateSegmentView
 events.ReplaceDoneEvent
     findrep.FindAndReplaceController.handleReplaceAllDone
@@ -73,7 +73,7 @@ events.SegmentRowsSortedEvent
     spellcheck.SpellcheckController.segmentsSorted
 events.SegmentSelectionEvent
     lqi.LqiGrids.handleSegmentSelection
-    tm.gui.TmGuiManager.handleSegmentSelected
+    tm.TmSearches.segmentSelected
     its.view.LanguageQualityIssueTableView.segmentSelected
     its.view.ProvenanceTableView.segmentSelected
     its.view.TextAnalysisTableView.segmentSelected

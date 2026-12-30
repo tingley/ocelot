@@ -13,10 +13,11 @@ spellcheck (LanguageTool), LQI grids, and a jar-based plugin system.
   constructor. Config folders are `@Named` `File`s (`di/Dirs`). Guice stops at the
   frame: views and dialogs are plain Swing, built with `new` by `OcelotViews` (which
   Guice injects with the services they need); don't put `@Inject` on them. Some
-  Guice singletons still own panels or dialogs (find/replace, spellcheck, TM GUI,
-  profiles, the toolbar widgets). The LQI grid shows the split to aim for: `LqiGrids`
-  (Guice, no Swing) holds the grids and files issues, and `LQIGridController` (made
-  by `OcelotViews`) owns the grid window and its dialogs. `startOcelot()` builds
+  Guice singletons still own panels or dialogs (find/replace, spellcheck, profiles,
+  the toolbar widgets). The LQI grid and TM show the split to aim for: `LqiGrids` and
+  `TmSearches` (Guice, no Swing) hold the state and do the work, and
+  `LQIGridController` and `TmGuiManager` (made by `OcelotViews`) own the windows,
+  panels and dialogs. `startOcelot()` builds
   everything on the event thread, after setting the look and feel.
 - `ocelot-plugin-api/` — the PF4J plugin API (`com.vistatec.ocelot.plugin.api`):
   extension points, snapshots, `PluginContext`. Only JDK and API types cross it.
