@@ -60,6 +60,9 @@ public class LQIConfigurationsDialog extends JDialog implements ActionListener,
 
 	private JButton btnMakeActive;
 
+	/** The configuration being edited (the edit dialog has a copy), or null for a new one. */
+	private LQIGridConfiguration editing;
+
 	private JButton btnEdit;
 
 	private JButton btnDelete;
@@ -198,7 +201,7 @@ public class LQIConfigurationsDialog extends JDialog implements ActionListener,
 		ConfigurationListItem selItem = configsList.getSelectedValue();
 
 		btnCopy.setEnabled(selItem != null);
-		btnEdit.setEnabled(selItem != null && !selItem.getConfiguration().isActive());
+		btnEdit.setEnabled(selItem != null);
 		btnDelete.setEnabled(selItem != null
 		        && !selItem.getConfiguration().isActive());
 		btnMakeActive.setEnabled(selItem != null
@@ -275,13 +278,21 @@ public class LQIConfigurationsDialog extends JDialog implements ActionListener,
 
 	private void createNewConfiguration() {
 		log.debug("Creating a new configuration from scratch...");
+		editing = null;
 		displayEditConfDialog(new LQIGridConfiguration());
 	}
 
 	private void editConfiguration() {
 		log.debug("Editing the configuration \""
 		        + configsList.getSelectedValue().toString() + "\"...");
-		displayEditConfDialog(configsList.getSelectedValue().getConfiguration());
+		// Edit a copy, so a cancelled edit changes nothing, and the original
+		// is still there to say which shortcuts to take away.
+		editing = configsList.getSelectedValue().getConfiguration();
+		try {
+			displayEditConfDialog((LQIGridConfiguration) editing.clone());
+		} catch (CloneNotSupportedException e) {
+			log.warn("This exception should never be thrown.", e);
+		}
 	}
 
 	private void deleteConfiguration() {
@@ -307,7 +318,8 @@ public class LQIConfigurationsDialog extends JDialog implements ActionListener,
 					if (delActiveConf) {
 						lqiGrid.getConfigurations().get(0).setActive(true);
 					}
-					controller.saveLQIGridConfiguration(lqiGrid, false);
+					controller.saveLQIGridConfiguration(lqiGrid,
+					        delActiveConf ? selItem.getConfiguration() : null);
 					((DefaultListModel<ConfigurationListItem>) configsList
 					        .getModel()).removeElement(selItem);
 					preview.clear();
@@ -336,6 +348,7 @@ public class LQIConfigurationsDialog extends JDialog implements ActionListener,
 			copyConf.setName("Copy of " + copyConf.getName());
 			// A new grid: it's made active only on request.
 			copyConf.setActive(false);
+			editing = null;
 			log.debug("Creating a new configuration starting from \""
 			        + copyConf.getName() + "\"...");
 			displayEditConfDialog(copyConf);
@@ -367,17 +380,24 @@ public class LQIConfigurationsDialog extends JDialog implements ActionListener,
 
 	public void save(LQIGridConfiguration lqiGridConf) {
 
-		LQIGridConfiguration selConf = null;
-		if (configsList.getSelectedValue() != null) {
-			selConf = configsList.getSelectedValue().getConfiguration();
-		}
-
-		// configuration edited
-		if (selConf != null && selConf.equals(lqiGridConf)) {
-			lqiGrid.updateConfiguration(lqiGridConf);
-			((DefaultListModel<ConfigurationListItem>) configsList.getModel())
-			        .setElementAt(new ConfigurationListItem(lqiGridConf),
-			                configsList.getSelectedIndex());
+		LQIGridConfiguration replaced = null;
+		// configuration edited: the edited copy takes the original's place
+		if (editing != null) {
+			replaced = editing;
+			editing = null;
+			List<LQIGridConfiguration> confs = lqiGrid.getConfigurations();
+			for (int i = 0; i < confs.size(); i++) {
+				if (confs.get(i) == replaced) {
+					confs.set(i, lqiGridConf);
+				}
+			}
+			DefaultListModel<ConfigurationListItem> model = (DefaultListModel<ConfigurationListItem>) configsList
+			        .getModel();
+			for (int i = 0; i < model.size(); i++) {
+				if (model.get(i).getConfiguration() == replaced) {
+					model.setElementAt(new ConfigurationListItem(lqiGridConf), i);
+				}
+			}
 			preview.load(lqiGridConf);
 
 			// new or copy configuration
@@ -387,8 +407,9 @@ public class LQIConfigurationsDialog extends JDialog implements ActionListener,
 			        .addElement(new ConfigurationListItem(lqiGridConf));
 		}
 		try {
-			controller
-			        .saveLQIGridConfiguration(lqiGrid, lqiGridConf.isActive());
+			// Editing the active grid: the old one goes, the edited one comes.
+			controller.saveLQIGridConfiguration(lqiGrid,
+			        replaced != null && replaced.isActive() ? replaced : null);
 		} catch (TransferException e) {
 			log.error("Error while saving the LQI grid configuration", e);
 			JOptionPane

@@ -114,7 +114,7 @@ public class TestLqiGrids {
 		LQIGridConfigurations changed = new LqiJsonConfigService(new LqiJsonConfigTransferService(configFile))
 				.readLQIConfig();
 		changed.setActiveConfiguration(changed.getConfigurations().get(1));
-		grids.save(changed, true);
+		grids.save(changed, oldActive);
 
 		LQIConfigurationsChangedEvent saved = (LQIConfigurationsChangedEvent) posted.get(0);
 		assertSame(oldActive, saved.getOldActiveConfiguration());
@@ -122,7 +122,7 @@ public class TestLqiGrids {
 		assertEquals("Configuration B", grids.activeGrid().getName());
 
 		posted.clear();
-		grids.save(grids.grids(), false);
+		grids.save(grids.grids(), null);
 		assertNull(((LQIConfigurationsChangedEvent) posted.get(0)).getOldActiveConfiguration());
 	}
 }

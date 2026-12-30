@@ -75,12 +75,12 @@ public class LqiGrids implements OcelotEventQueueListener {
 	/**
 	 * Saves the grids and tells everyone.
 	 *
-	 * @param activeConfChanged whether the active grid is a different one
+	 * @param oldActive the grid that was active, if the active grid was
+	 *            replaced (edited, deleted or another one chosen); else null
 	 */
-	public void save(LQIGridConfigurations newGrids, boolean activeConfChanged) throws TransferException {
+	public void save(LQIGridConfigurations newGrids, LQIGridConfiguration oldActive) throws TransferException {
 		LOG.debug("Saving the LQI grid configuration...");
 		configService.saveLQIConfig(newGrids);
-		LQIGridConfiguration oldActive = activeConfChanged && grids != null ? grids.getActiveConfiguration() : null;
 		grids = newGrids;
 		sortByName(grids);
 		eventQueue.post(new LQIConfigurationsChangedEvent(grids, oldActive));

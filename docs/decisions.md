@@ -19,9 +19,10 @@ call someone might reasonably undo, and delete it once it has been revisited.
   singletons; views and dialogs are built by hand (`OcelotViews`), since
   they need runtime context (owner windows, the selected segment) and have a
   Swing lifecycle Guice doesn't. Controllers that hold both state and a
-  dialog (find/replace, spellcheck, LQI grid, TM GUI, profiles, review time and
+  dialog (find/replace, spellcheck, TM GUI, profiles, review time and
   quality score widgets) are still Guice singletons; split them into a model
-  and a view when they're next worked on.
+  and a view when they're next worked on, as the LQI grid was (`LqiGrids`
+  and `LQIGridController`).
 - **The startup config error still calls `System.exit(1)`** from inside
   `OcelotModule.configure()`, as before. Tests that build the module therefore
   need a writable `user.home`.
@@ -253,11 +254,8 @@ call someone might reasonably undo, and delete it once it has been revisited.
   XLIFF 1.2 runs of whitespace are collapsed on read, so there's nothing to
   show.
 
-## Known issues (found, not fixed yet)
+## LQI grids and issues
 
-- **Deleting Ocelot's XLIFF 1.2 note leaves `<note from="ocelot"/>`** in the
-  file: Okapi's `NoteAnnotation` has no way to remove a note, so the writer
-  empties it.
 - **The profile reference belongs to the LQI grid, not to each issue.** ITS
   `locQualityIssueProfileRef` names the quality model an issue's type and
   severity come from, so it's a grid setting (Profile Reference in the grid
@@ -269,6 +267,25 @@ call someone might reasonably undo, and delete it once it has been revisited.
   ITS allows IRIs (URNs, say) that `java.net.URL` can't hold; until this,
   those were dropped, and an XLIFF 2.0 file with one wouldn't open. The grid
   editor only checks that it parses as a URI. The bundled grid has none.
+- **Editing a grid doesn't change the issues already filed with it.** An
+  issue keeps its own copy of its type (the category name), severity name and
+  score, and profile reference; nothing links it to the grid. So after a
+  category or severity is renamed or removed, existing issues no longer match
+  the grid: the quality score counts them as unscored, and the issue form shows
+  their values marked "(not in the active grid)" (it used to quietly select the
+  grid's first category instead, so saving changed the issue). A changed
+  severity score is scored at once (the score matches issues by severity name)
+  but the issue keeps, and saves, its old number. Switching to another grid has
+  always worked this way. Carrying renames over would need categories and
+  severities to have stable ids rather than names; see the severity entries
+  under Known issues.
+- **The active grid can be edited** (Manage Configurations), but not deleted.
+  The edit dialog works on a copy, which replaces the original on Save, so a
+  cancelled edit changes nothing, and the original says which shortcuts to
+  remove.
+
+## Segment view
+
 - **Row heights are estimated, then measured** (`SegmentViewTable`). Measuring
   a row takes about 0.35 ms, so on open and on every resize only the rows on
   screen are measured; the rest get an estimate from their text's length and
@@ -276,6 +293,22 @@ call someone might reasonably undo, and delete it once it has been revisited.
   Until then the scroll bar is a little off, and its thumb shifts as estimates
   are replaced (what's on screen doesn't move). The estimate ignores the
   segment number and Notes columns, which are rarely the tallest.
+
+## Known issues (found, not fixed yet)
+
+- **Deleting Ocelot's XLIFF 1.2 note leaves `<note from="ocelot"/>`** in the
+  file: Okapi's `NoteAnnotation` has no way to remove a note, so the writer
+  empties it.
+- **The severity name isn't saved in XLIFF**, only the score (as ITS
+  `locQualityIssueSeverity`). So issues in a reopened file have no severity
+  name: the quality score counts them all as unscored, and the issue form
+  guesses the name from the active grid's severity with the same score.
+- **The grid's severity score is written as the ITS severity unscaled.** ITS
+  severity runs 0 to 100, with its meaning set by the profile; the bundled grid
+  writes 1, 2 and 4, which other tools will read as trivial. This and the entry
+  above belong to one change: map Ocelot's own model (categories, severity
+  names, MQM-style scores) to ITS when writing XLIFF, and keep the native
+  values alongside in Ocelot's own namespace.
 - **Opening a file parses it on the event thread**, freezing the window with no
   feedback (2.4 s for 20,000 units). So does saving (1 s).
 - **Every save writes an edit distance report** (CSV) to `~/Ocelot Reports/`,

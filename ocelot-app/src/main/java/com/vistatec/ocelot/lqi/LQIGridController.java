@@ -60,10 +60,14 @@ public class LQIGridController implements OcelotEventQueueListener {
 	 * Saves the grids (from the configurations dialog), and shows the new
 	 * active one in the grid window if it changed.
 	 */
-	public void saveLQIGridConfiguration(LQIGridConfigurations lqiGrid, boolean activeConfChanged)
+	/**
+	 * Saves the grids. oldActive is the grid that was active, if the active
+	 * grid was replaced (edited, or deleted); otherwise null.
+	 */
+	public void saveLQIGridConfiguration(LQIGridConfigurations lqiGrid, LQIGridConfiguration oldActive)
 	        throws TransferException {
-		grids.save(lqiGrid, activeConfChanged);
-		if (activeConfChanged && gridDialog != null) {
+		grids.save(lqiGrid, oldActive);
+		if (oldActive != null && gridDialog != null) {
 			gridDialog.refresh();
 		}
 	}

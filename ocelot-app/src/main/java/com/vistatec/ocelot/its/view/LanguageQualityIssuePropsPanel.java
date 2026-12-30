@@ -1,5 +1,6 @@
 package com.vistatec.ocelot.its.view;
 
+import java.awt.Component;
 import java.awt.FlowLayout;
 import java.awt.GridBagConstraints;
 import java.awt.GridBagLayout;
@@ -10,15 +11,21 @@ import java.awt.event.KeyEvent;
 import java.awt.event.KeyListener;
 import java.awt.event.WindowListener;
 import java.util.Calendar;
+import java.util.Collections;
+import java.util.IdentityHashMap;
+import java.util.Objects;
+import java.util.Set;
 
 import javax.swing.Box;
 import javax.swing.ButtonGroup;
 import javax.swing.DefaultComboBoxModel;
+import javax.swing.DefaultListCellRenderer;
 import javax.swing.JButton;
 import javax.swing.JComponent;
 import javax.swing.JComboBox;
 import javax.swing.JFrame;
 import javax.swing.JLabel;
+import javax.swing.JList;
 import javax.swing.JPanel;
 import javax.swing.JRadioButton;
 import javax.swing.JScrollPane;
@@ -60,6 +67,12 @@ public class LanguageQualityIssuePropsPanel extends JPanel implements
 
 	private String prevType, prevComment;
 	private LQISeverity prevSeverity;
+
+	/**
+	 * Values added to the type and severity lists only because the issue
+	 * shown has them and the active grid doesn't, so saving keeps them.
+	 */
+	private final Set<Object> notInGrid = Collections.newSetFromMap(new IdentityHashMap<>());
 	private String prevProfile;
 	private boolean prevEnabled;
 
@@ -178,6 +191,7 @@ public class LanguageQualityIssuePropsPanel extends JPanel implements
 				typeList.setModel(new DefaultComboBoxModel<>(types));
 			}
 		}
+		typeList.setRenderer(new NotInGridRenderer());
 		add(typeList, field(1, GridBagConstraints.NONE));
 	}
 
@@ -206,6 +220,7 @@ public class LanguageQualityIssuePropsPanel extends JPanel implements
 								new LQISeverity[activeConf.getSeverities().size()])));
 			}
 		}
+		severityList.setRenderer(new NotInGridRenderer());
 		add(severityList, field(3, GridBagConstraints.NONE));
 	}
 
@@ -305,7 +320,7 @@ public class LanguageQualityIssuePropsPanel extends JPanel implements
 		setType(prevType);
 		commentContent.setText(prevComment != null ? prevComment : "");
 		// severityRating.setValue(prevSeverity);
-		severityList.setSelectedItem(prevSeverity);
+		setSeverity(prevSeverity);
 		showProfile(addingLQI() ? activeGridProfile() : prevProfile);
 		if (prevEnabled) {
 			enabledTrue.doClick();
@@ -314,27 +329,86 @@ public class LanguageQualityIssuePropsPanel extends JPanel implements
 		}
 	}
 
+	/**
+	 * Selects the issue's type. One the active grid doesn't have (from another
+	 * grid, or another tool) is added to the list, so saving doesn't change it.
+	 */
 	public void setType(String metadataType) {
-		boolean found = false;
-		for (int i = 0; i < typeList.getModel().getSize(); i++) {
-			if (typeList.getModel().getElementAt(i).equals(metadataType)) {
-				found = true;
-				break;
+		forgetNotInGrid(typeList);
+		if (metadataType == null) {
+			if (typeList.getItemCount() > 0) {
+				typeList.setSelectedIndex(0);
+			}
+			return;
+		}
+		for (int i = 0; i < typeList.getItemCount(); i++) {
+			if (typeList.getItemAt(i).equals(metadataType)) {
+				typeList.setSelectedIndex(i);
+				return;
 			}
 		}
-		if (found) {
-			typeList.setSelectedItem(metadataType);
-		} else {
-			typeList.setSelectedIndex(0);
+		addNotInGrid(typeList, metadataType);
+	}
+
+	/**
+	 * Selects the issue's severity: the grid's one with that name and score.
+	 * Issues read from a file have no severity name (only the score is
+	 * written), so for those, the grid's severity with that score. Otherwise
+	 * the issue's own severity is added to the list, as for types.
+	 */
+	private void setSeverity(LQISeverity severity) {
+		forgetNotInGrid(severityList);
+		if (severity == null) {
+			return;
 		}
-		// for (int i = 0; i < LQI_TYPE.length; i++) {
-		// String value = LQI_TYPE[i];
-		// if (value.equals(metadataType)) {
-		// typeList.setSelectedIndex(i);
-		// return true;
-		// }
-		// }
-		// return false;
+		for (int i = 0; i < severityList.getItemCount(); i++) {
+			LQISeverity s = severityList.getItemAt(i);
+			if (Objects.equals(s.getName(), severity.getName()) && s.getScore() == severity.getScore()) {
+				severityList.setSelectedIndex(i);
+				return;
+			}
+		}
+		if (severity.getName() == null) {
+			for (int i = 0; i < severityList.getItemCount(); i++) {
+				if (severityList.getItemAt(i).getScore() == severity.getScore()) {
+					severityList.setSelectedIndex(i);
+					return;
+				}
+			}
+		}
+		addNotInGrid(severityList, severity);
+	}
+
+	private <T> void addNotInGrid(JComboBox<T> list, T value) {
+		notInGrid.add(value);
+		list.addItem(value);
+		list.setSelectedItem(value);
+	}
+
+	/** Takes away what was added for the last issue shown. */
+	private <T> void forgetNotInGrid(JComboBox<T> list) {
+		for (int i = list.getItemCount() - 1; i >= 0; i--) {
+			if (notInGrid.remove(list.getItemAt(i))) {
+				list.removeItemAt(i);
+			}
+		}
+	}
+
+	/** Marks values that aren't in the active grid. */
+	private class NotInGridRenderer extends DefaultListCellRenderer {
+		private static final long serialVersionUID = 1L;
+
+		@Override
+		public Component getListCellRendererComponent(JList<?> list, Object value, int index,
+				boolean isSelected, boolean cellHasFocus) {
+			String text = value instanceof LQISeverity sev && sev.getName() == null
+					? String.valueOf(sev.getScore())
+					: String.valueOf(value);
+			if (value != null && notInGrid.contains(value)) {
+				text += " (not in the active grid)";
+			}
+			return super.getListCellRendererComponent(list, text, index, isSelected, cellHasFocus);
+		}
 	}
 
 	@Override
@@ -421,7 +495,7 @@ public class LanguageQualityIssuePropsPanel extends JPanel implements
 		commentContent.setVisible(true);
 
 		severityLabel.setText("Severity");
-		severityList.setSelectedItem(prevSeverity);
+		setSeverity(prevSeverity);
 
 		profileLabel.setText("Profile Reference");
 		showProfile(prevProfile);
