@@ -9,9 +9,13 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.Comparator;
 import java.util.List;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.atomic.AtomicInteger;
 
 import javax.swing.JOptionPane;
 import javax.swing.JTabbedPane;
+import javax.swing.SwingUtilities;
 
 import net.sf.okapi.common.LocaleId;
 import net.sf.okapi.common.resource.TextContainer;
@@ -71,6 +75,19 @@ public class TmGuiMatchController implements OcelotEventQueueListener {
 	/** The component containing the TM tabbed panel in Ocelot main frame. */
 	private Container tmPanelContainer;
 
+	/**
+	 * Fuzzy searches run here, one at a time, off the event thread: with a
+	 * large TM each takes tens of milliseconds, on every segment selection.
+	 */
+	private final ExecutorService searches = Executors.newSingleThreadExecutor(r -> {
+		Thread t = new Thread(r, "TM search");
+		t.setDaemon(true);
+		return t;
+	});
+
+	/** Counts searches, so only the latest one's results are shown. */
+	private final AtomicInteger latestSearch = new AtomicInteger();
+
 	/** Current XLIFF document. **/
 	private XLIFFDocument xliff;
 
@@ -107,8 +124,9 @@ public class TmGuiMatchController implements OcelotEventQueueListener {
 		try {
 			matches = tmService.getFuzzyTermMatches(currentSelection);
 			Collections.shuffle(matches);
-		} catch (IOException e) {
-			LOG.trace("Error while retrieving fuzzy matches.", e);
+		} catch (IOException | RuntimeException e) {
+			// Shown as no results, rather than "Loading" for ever.
+			LOG.warn("Error while retrieving fuzzy matches.", e);
 		}
 		if (matches != null) {
 			Collections.sort(matches, new TmMatchComparator());
@@ -214,40 +232,52 @@ public class TmGuiMatchController implements OcelotEventQueueListener {
 	 * Updates the translations in the panel.
 	 */
 	private void update() {
-		if (translationsPanel != null ) {
-				selectTranslationsTab();
-				translationsPanel.setLoading();
-				List<TmMatch> translations = getFuzzyMatches(currSelectedSegment
-				        .getSource().getAtoms());
-			if (currSelectedSegment.getSource() instanceof BaseSegmentVariant) {
-				TranslationEnrichment transEnrich = ((BaseSegmentVariant) currSelectedSegment
-						.getSource()).getTranslationEnrichment();
-				if (transEnrich != null) {
-					TmHit hit = new TmHit();
-					TranslationUnit tu = new TranslationUnit();
-					TextFragment fragment = new TextFragment(
-							transEnrich.getTranslation());
-					TranslationUnitVariant tuVariant = new TranslationUnitVariant(
-							new LocaleId(transEnrich.getLanguage()), fragment);
-					tu.setTarget(tuVariant);
-					tuVariant = new TranslationUnitVariant(null,
-							new TextFragment(currSelectedSegment.getSource()
-									.getDisplayText()));
-					tu.setSource(tuVariant);
-					hit.setTu(tu);
-					hit.setScore(100f);
-					TmMatch fremeMatch = new PensieveTmMatch(
-							"FREME e-Translation", hit);
-
-					if (translations == null) {
-						translations = new ArrayList<TmMatch>();
+		if (translationsPanel == null) {
+			return;
+		}
+		selectTranslationsTab();
+		translationsPanel.setLoading();
+		OcelotSegment segment = currSelectedSegment;
+		List<SegmentAtom> atoms = new ArrayList<>(segment.getSource().getAtoms());
+		TmMatch fremeMatch = fremeMatch(segment);
+		int search = latestSearch.incrementAndGet();
+		searches.execute(() -> {
+			if (search != latestSearch.get()) {
+				return; // another segment was selected while this one waited
 			}
+			List<TmMatch> found = getFuzzyMatches(atoms);
+			SwingUtilities.invokeLater(() -> {
+				if (search != latestSearch.get()) {
+					return; // too late: another segment is selected
+				}
+				List<TmMatch> translations = found != null ? new ArrayList<>(found) : new ArrayList<>();
+				if (fremeMatch != null) {
 					translations.add(0, fremeMatch);
-		}
-
+				}
+				translationsPanel.setTranslationSearchResults(segment, translations);
+			});
+		});
 	}
-			translationsPanel.setTranslationSearchResults(currSelectedSegment, translations);
+
+	/** The segment's machine translation from enrichment, as a match, or null. */
+	private static TmMatch fremeMatch(OcelotSegment segment) {
+		if (!(segment.getSource() instanceof BaseSegmentVariant)) {
+			return null;
 		}
+		TranslationEnrichment transEnrich = ((BaseSegmentVariant) segment.getSource()).getTranslationEnrichment();
+		if (transEnrich == null) {
+			return null;
+		}
+		TmHit hit = new TmHit();
+		TranslationUnit tu = new TranslationUnit();
+		TranslationUnitVariant tuVariant = new TranslationUnitVariant(new LocaleId(transEnrich.getLanguage()),
+				new TextFragment(transEnrich.getTranslation()));
+		tu.setTarget(tuVariant);
+		tuVariant = new TranslationUnitVariant(null, new TextFragment(segment.getSource().getDisplayText()));
+		tu.setSource(tuVariant);
+		hit.setTu(tu);
+		hit.setScore(100f);
+		return new PensieveTmMatch("FREME e-Translation", hit);
 	}
 
 	/**

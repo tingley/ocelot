@@ -52,6 +52,15 @@ public interface TmManager {
      */
     public void initializeNewTm(String tmName, File[] tmFiles) throws IOException, TransferException;
 
+    /**
+     * As {@link #initializeNewTm(String, File[])}, reporting progress, and
+     * stopping if asked to: then (or if it fails) the TM is not created.
+     */
+    public default void initializeNewTm(String tmName, File[] tmFiles, TmImportProgress progress)
+            throws IOException, TransferException {
+        initializeNewTm(tmName, tmFiles);
+    }
+
     public void deleteTm(String tmName) throws IOException, TransferException;
 
     public void saveOpenFileAsTmx(File tmx) throws IOException;

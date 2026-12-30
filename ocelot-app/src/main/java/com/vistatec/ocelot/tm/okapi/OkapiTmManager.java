@@ -1,13 +1,14 @@
 package com.vistatec.ocelot.tm.okapi;
 
 import java.io.File;
-import java.io.FileOutputStream;
 import java.io.IOException;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.Iterator;
 import java.util.List;
 import java.util.Set;
+import java.util.concurrent.locks.ReadWriteLock;
+import java.util.concurrent.locks.ReentrantReadWriteLock;
 
 import net.sf.okapi.tm.pensieve.writer.PensieveWriter;
 
@@ -29,6 +30,7 @@ import com.vistatec.ocelot.config.JsonConfigService;
 import com.vistatec.ocelot.config.TransferException;
 import com.vistatec.ocelot.config.json.TmManagement.TmConfig;
 import com.vistatec.ocelot.config.json.TmManagement.TmConfig.TmxFile;
+import com.vistatec.ocelot.tm.TmImportProgress;
 import com.vistatec.ocelot.tm.TmManager;
 import com.vistatec.ocelot.tm.TmTmxWriter;
 
@@ -41,6 +43,12 @@ public class OkapiTmManager implements TmManager {
 	private final File tmRootDir;
 	private final JsonConfigService cfgService;
 	private final TmTmxWriter tmxWriter;
+
+	/**
+	 * Searches (run off the event thread) read the indexes; creating,
+	 * changing or deleting a TM writes them. Searches take the read lock.
+	 */
+	final ReadWriteLock indexLock = new ReentrantReadWriteLock();
 
 	@Inject
 	public OkapiTmManager(@Named(Dirs.TM) File tmDir, JsonConfigService cfgService,
@@ -140,41 +148,62 @@ public class OkapiTmManager implements TmManager {
 	@Override
 	public void initializeNewTm(String tmName, File tmDataDir)
 	        throws IOException, TransferException {
-		LOG.debug("Creating new TM '{}' with data directory '{}'", tmName,
-		        tmDataDir.getAbsolutePath());
-		if (cfgService.getTmConfig(tmName) != null) {
-			String errorMsg = "TM '"
-			        + tmName
-			        + "' already exists, cannot create a new TM with data dir '"
-			        + tmDataDir.getAbsolutePath() + "'";
-			LOG.error(errorMsg);
-			throw new IOException(errorMsg);
-		}
+		indexLock.writeLock().lock();
+		try {
+			LOG.debug("Creating new TM '{}' with data directory '{}'", tmName,
+			        tmDataDir.getAbsolutePath());
+			if (cfgService.getTmConfig(tmName) != null) {
+				String errorMsg = "TM '"
+				        + tmName
+				        + "' already exists, cannot create a new TM with data dir '"
+				        + tmDataDir.getAbsolutePath() + "'";
+				LOG.error(errorMsg);
+				throw new IOException(errorMsg);
+			}
 
-		if (tmDataDir.exists()) {
-			File[] tmxFiles = tmDataDir.listFiles();
-			if (tmxFiles != null && tmxFiles.length > 0) {
-				cfgService.createNewTmConfig(tmName, true,
-				        tmDataDir.getAbsolutePath());
-				for (File tmx : tmxFiles) {
-					indexTmx(tmName, tmx);
+			if (tmDataDir.exists()) {
+				File[] tmxFiles = tmDataDir.listFiles();
+				if (tmxFiles != null && tmxFiles.length > 0) {
+					cfgService.createNewTmConfig(tmName, true,
+					        tmDataDir.getAbsolutePath());
+					for (File tmx : tmxFiles) {
+						indexTmx(tmName, tmx);
+					}
+				} else {
+					LOG.error("No files in given directory '{}'",
+					        tmDataDir.getAbsolutePath());
+					throw new IOException("No files in given directory '"
+					        + tmDataDir.getAbsolutePath() + "'");
 				}
 			} else {
-				LOG.error("No files in given directory '{}'",
+				LOG.error("Data directory '{}' does not exist",
 				        tmDataDir.getAbsolutePath());
-				throw new IOException("No files in given directory '"
-				        + tmDataDir.getAbsolutePath() + "'");
+				throw new IOException("Data directory '"
+				        + tmDataDir.getAbsolutePath() + "' does not exist");
 			}
-		} else {
-			LOG.error("Data directory '{}' does not exist",
-			        tmDataDir.getAbsolutePath());
-			throw new IOException("Data directory '"
-			        + tmDataDir.getAbsolutePath() + "' does not exist");
+		} finally {
+			indexLock.writeLock().unlock();
 		}
 	}
 
 	@Override
 	public void initializeNewTm(String tmName, File[] tmxFiles)
+	        throws IOException, TransferException {
+		initializeNewTm(tmName, tmxFiles, TmImportProgress.NONE);
+	}
+
+	@Override
+	public void initializeNewTm(String tmName, File[] tmxFiles, TmImportProgress progress)
+	        throws IOException, TransferException {
+		indexLock.writeLock().lock();
+		try {
+			createTm(tmName, tmxFiles, progress);
+		} finally {
+			indexLock.writeLock().unlock();
+		}
+	}
+
+	private void createTm(String tmName, File[] tmxFiles, TmImportProgress progress)
 	        throws IOException, TransferException {
 
 		if (tmxFiles != null && tmxFiles.length > 0) {
@@ -196,8 +225,14 @@ public class OkapiTmManager implements TmManager {
 				}
 				cfgService.createNewTmConfig(tmName, true,
 				        tmDataDir.getAbsolutePath(), configTmxFiles);
-				for (File tmx : tmxFiles) {
-					indexTmx(tmName, tmx);
+				try {
+					for (File tmx : tmxFiles) {
+						indexTmx(tmName, tmx, progress);
+					}
+				} catch (IOException | RuntimeException e) {
+					// Cancelled, or a bad TMX: don't leave half a TM behind.
+					removeHalfMadeTm(tmName);
+					throw e;
 				}
 			} else {
 				LOG.error("Data directory '{}' does not exist",
@@ -221,19 +256,24 @@ public class OkapiTmManager implements TmManager {
 	@Override
 	public void deleteTm(String tmName) throws IOException,
 	        TransferException {
-		TmConfig config = cfgService.getTmConfig(tmName);
-		if (config == null) {
-			throw new IOException("'" + tmName + "' missing TM configuration!");
-		}
+		indexLock.writeLock().lock();
+		try {
+			TmConfig config = cfgService.getTmConfig(tmName);
+			if (config == null) {
+				throw new IOException("'" + tmName + "' missing TM configuration!");
+			}
 
-		String defaultTmDataDir = constructDefaultTmDataDir(tmName);
-		if (defaultTmDataDir.equals(config.getTmDataDir())) {
-			deleteDefaultTmDataDirectory(tmName);
-		}
+			String defaultTmDataDir = constructDefaultTmDataDir(tmName);
+			if (defaultTmDataDir.equals(config.getTmDataDir())) {
+				deleteDefaultTmDataDirectory(tmName);
+			}
 
-		deletePensieveIndex(tmName);
-		deleteFileDirectory(new File(tmRootDir, tmName));
-		removeTmConfig(config);
+			deletePensieveIndex(tmName);
+			deleteFileDirectory(new File(tmRootDir, tmName));
+			removeTmConfig(config);
+		} finally {
+			indexLock.writeLock().unlock();
+		}
 	}
 
 	@Override
@@ -295,11 +335,16 @@ public class OkapiTmManager implements TmManager {
 
 	@Override
 	public void regenerateTm(String tmName) throws IOException {
-		deletePensieveIndex(tmName);
-		TmConfig config = cfgService.getTmConfig(tmName);
-		File tmDataDir = new File(config.getTmDataDir());
-		for (File tmx : tmDataDir.listFiles()) {
-			indexTmx(tmName, tmx);
+		indexLock.writeLock().lock();
+		try {
+			deletePensieveIndex(tmName);
+			TmConfig config = cfgService.getTmConfig(tmName);
+			File tmDataDir = new File(config.getTmDataDir());
+			for (File tmx : tmDataDir.listFiles()) {
+				indexTmx(tmName, tmx);
+			}
+		} finally {
+			indexLock.writeLock().unlock();
 		}
 	}
 
@@ -335,69 +380,92 @@ public class OkapiTmManager implements TmManager {
 	@Override
 	public void changeTmDataDir(String tmName, File tmDataDir)
 	        throws IOException, TransferException {
-		TmConfig tmConfig = cfgService.getTmConfig(tmName);
-		if (tmConfig == null) {
-			throw new IOException("TM '" + tmName + "' does not exist!");
-		}
-
-		if (!tmConfig.getTmDataDir().equals(tmDataDir.getAbsolutePath())) {
-			LOG.debug("Set TM data directory from '{}' to '{}'",
-			        tmConfig.getTmDataDir(), tmDataDir.getAbsolutePath());
-
-			for (File tmxFile : tmDataDir.listFiles()) {
-				indexTmx(tmName, tmxFile);
+		indexLock.writeLock().lock();
+		try {
+			TmConfig tmConfig = cfgService.getTmConfig(tmName);
+			if (tmConfig == null) {
+				throw new IOException("TM '" + tmName + "' does not exist!");
 			}
-			cfgService.saveTmDataDir(tmConfig, tmDataDir.getAbsolutePath());
+
+			if (!tmConfig.getTmDataDir().equals(tmDataDir.getAbsolutePath())) {
+				LOG.debug("Set TM data directory from '{}' to '{}'",
+				        tmConfig.getTmDataDir(), tmDataDir.getAbsolutePath());
+
+				for (File tmxFile : tmDataDir.listFiles()) {
+					indexTmx(tmName, tmxFile);
+				}
+				cfgService.saveTmDataDir(tmConfig, tmDataDir.getAbsolutePath());
+			}
+			LOG.debug(
+			        "Setting TM data directory to itself '{} to {}', doing nothing",
+			        tmConfig.getTmDataDir(), tmDataDir.getAbsolutePath());
+		} finally {
+			indexLock.writeLock().unlock();
 		}
-		LOG.debug(
-		        "Setting TM data directory to itself '{} to {}', doing nothing",
-		        tmConfig.getTmDataDir(), tmDataDir.getAbsolutePath());
 	}
 
 	@Override
 	public void importTmx(String tmName, File tmx) throws IOException {
-		if (!tmx.exists()) {
-			throw new IOException("File '" + tmx.getAbsolutePath()
-			        + "' does not exist");
-		}
+		indexLock.writeLock().lock();
+		try {
+			if (!tmx.exists()) {
+				throw new IOException("File '" + tmx.getAbsolutePath()
+				        + "' does not exist");
+			}
 
-		TmConfig config = cfgService.getTmConfig(tmName);
-		File tmDataDir = new File(
-		        (config == null) ? constructDefaultTmDataDir(tmName)
-		                : config.getTmDataDir());
-		if (tmDataDir.exists()) {
-			for (String file : tmDataDir.list()) {
-				if (file.equals(tmx.getName())) {
-					String errMsg = "File with the same name '" + tmx.getName()
-					        + "' already exists in "
-					        + tmDataDir.getAbsolutePath();
-					LOG.warn(errMsg);
-					throw new IOException(errMsg);
+			TmConfig config = cfgService.getTmConfig(tmName);
+			File tmDataDir = new File(
+			        (config == null) ? constructDefaultTmDataDir(tmName)
+			                : config.getTmDataDir());
+			if (tmDataDir.exists()) {
+				for (String file : tmDataDir.list()) {
+					if (file.equals(tmx.getName())) {
+						String errMsg = "File with the same name '" + tmx.getName()
+						        + "' already exists in "
+						        + tmDataDir.getAbsolutePath();
+						LOG.warn(errMsg);
+						throw new IOException(errMsg);
+					}
+				}
+			} else {
+				tmDataDir.mkdirs();
+			}
+
+			ByteSource tmxSource = Files.asByteSource(tmx);
+			tmxSource.copyTo(Files.asByteSink(new File(tmDataDir, tmx.getName())));
+
+			if (config == null) {
+				try {
+					cfgService.createNewTmConfig(tmName, true,
+					        tmDataDir.getAbsolutePath());
+				} catch (TransferException e) {
+					String errorMsg = "Failed to create new TM configuration for '"
+					        + tmName + "' when importing file '"
+					        + tmx.getAbsolutePath() + "'";
+					LOG.error(errorMsg, e);
+					throw new IOException(errorMsg, e);
 				}
 			}
-		} else {
-			tmDataDir.mkdirs();
+			indexTmx(tmName, tmx);
+		} finally {
+			indexLock.writeLock().unlock();
 		}
+	}
 
-		ByteSource tmxSource = Files.asByteSource(tmx);
-		tmxSource.copyTo(new FileOutputStream(new File(tmDataDir, tmName)));
-
-		if (config == null) {
-			try {
-				cfgService.createNewTmConfig(tmName, true,
-				        tmDataDir.getAbsolutePath());
-			} catch (TransferException e) {
-				String errorMsg = "Failed to create new TM configuration for '"
-				        + tmName + "' when importing file '"
-				        + tmx.getAbsolutePath() + "'";
-				LOG.error(errorMsg, e);
-				throw new IOException(errorMsg, e);
-			}
+	/** Removes the index and configuration of a TM whose import failed. */
+	private void removeHalfMadeTm(String tmName) {
+		try {
+			deleteTm(tmName);
+		} catch (IOException | TransferException e) {
+			LOG.warn("Couldn't remove the TM '" + tmName + "' after its import failed", e);
 		}
-		indexTmx(tmName, tmx);
 	}
 
 	private void indexTmx(String tmName, File tmx) throws IOException {
+		indexTmx(tmName, tmx, TmImportProgress.NONE);
+	}
+
+	private void indexTmx(String tmName, File tmx, TmImportProgress progress) throws IOException {
 		DirectoryWrapper luceneIndex;
 		try {
 			luceneIndex = loadTm(tmName);
@@ -410,9 +478,11 @@ public class OkapiTmManager implements TmManager {
 
 		PensieveWriter writer = new PensieveWriter(luceneIndex.luceneDir,
 		        !luceneIndex.hasPensieveIndex);
-		OkapiTmTmxImporter parser = new OkapiTmTmxImporter();
-		parser.parse(tmx, writer);
-		writer.close();
+		try {
+			new OkapiTmTmxImporter().parse(tmx, writer, progress);
+		} finally {
+			writer.close();
+		}
 	}
 
 	/**

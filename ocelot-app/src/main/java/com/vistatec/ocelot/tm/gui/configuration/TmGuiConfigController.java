@@ -5,11 +5,14 @@ import java.io.File;
 import java.io.IOException;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.concurrent.CancellationException;
+import java.util.concurrent.ExecutionException;
 
 import javax.swing.JDialog;
 import javax.swing.JFileChooser;
 import javax.swing.JOptionPane;
 import javax.swing.SwingUtilities;
+import javax.swing.SwingWorker;
 import javax.swing.filechooser.FileNameExtensionFilter;
 
 import org.slf4j.Logger;
@@ -143,7 +146,7 @@ public class TmGuiConfigController {
 	 * @throws TransferException 
 	 * @throws IOException 
 	 */
-	public void createNewTm(final File[] tmxFiles) throws IOException, TransferException {
+	public void createNewTm(final File[] tmxFiles) {
 
 		if (tmxFiles != null && tmxFiles.length > 0) {
 			String tmDataDir = tmxFiles[0].getParentFile().getAbsolutePath();
@@ -174,9 +177,45 @@ public class TmGuiConfigController {
 				}
 			}
 			newTm.setTmxFiles(tmxFilesConf);
-			tmManager.initializeNewTm(tmName.toString(), tmxFiles);
-			configDialog.addNewTm(newTm);
+			importTm(newTm, tmxFiles);
 		}
+	}
+
+	/**
+	 * Indexes the TMX files into a new TM off the event thread (a large TMX
+	 * takes many seconds), showing progress in a modal dialog that can stop it.
+	 */
+	private void importTm(TmConfig newTm, File[] tmxFiles) {
+		String tmName = newTm.getTmName();
+		TmImportDialog progress = new TmImportDialog(configDialog, tmName);
+		new SwingWorker<Void, Void>() {
+			@Override
+			protected Void doInBackground() throws Exception {
+				tmManager.initializeNewTm(tmName, tmxFiles, progress);
+				return null;
+			}
+
+			@Override
+			protected void done() {
+				progress.dispose();
+				try {
+					get();
+					configDialog.addNewTm(newTm);
+				} catch (ExecutionException e) {
+					if (e.getCause() instanceof CancellationException) {
+						logger.info("Import into the TM '{}' cancelled", tmName);
+					} else {
+						logger.error("Error while creating the TM '" + tmName + "'", e.getCause());
+						JOptionPane.showMessageDialog(configDialog,
+								"The TM \"" + tmName + "\" couldn't be created:\n" + e.getCause().getMessage(),
+								"Add TM Error", JOptionPane.ERROR_MESSAGE);
+					}
+				} catch (InterruptedException e) {
+					Thread.currentThread().interrupt();
+				}
+			}
+		}.execute();
+		progress.setVisible(true); // returns once done() has closed it
 	}
 
 	/**

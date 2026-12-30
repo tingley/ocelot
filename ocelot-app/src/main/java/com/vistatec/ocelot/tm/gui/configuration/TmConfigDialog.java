@@ -9,7 +9,6 @@ import java.awt.Window;
 import java.awt.event.ActionEvent;
 import java.awt.event.ActionListener;
 import java.io.File;
-import java.io.IOException;
 
 import javax.swing.BorderFactory;
 import javax.swing.ImageIcon;
@@ -26,7 +25,6 @@ import javax.swing.filechooser.FileFilter;
 import javax.swing.table.TableColumn;
 
 import com.vistatec.ocelot.Ocelot;
-import com.vistatec.ocelot.config.TransferException;
 import com.vistatec.ocelot.config.json.TmManagement.TmConfig;
 import com.vistatec.ocelot.tm.gui.constants.TmIconsConst;
 import com.vistatec.ocelot.ui.TooltipCellRenderer;
@@ -375,15 +373,7 @@ public class TmConfigDialog extends JDialog implements Runnable, ActionListener 
 					selectedFiles[0] = selFile;
 				}
 			}
-			try {
-	            controller.createNewTm(selectedFiles);
-            } catch (IOException e) {
-	            // TODO Auto-generated catch block
-	            e.printStackTrace();
-            } catch (TransferException e) {
-	            // TODO Auto-generated catch block
-	            e.printStackTrace();
-            }
+			controller.createNewTm(selectedFiles);
 		}
 	}
 

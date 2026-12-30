@@ -217,6 +217,7 @@ public class TranslationsPanel extends AbstractDetachableTmPanel {
 			@Override
 			public void run() {
 				scrollPanel.setViewportView(infoPanel);
+				infoPanel.removeAll(); // the last search's "No Results"
 				infoPanel.add(lblLoading);
 				scrollPanel.repaint();
 			}

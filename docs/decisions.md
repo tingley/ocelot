@@ -180,6 +180,17 @@ call someone might reasonably undo, and delete it once it has been revisited.
   lower the default, or give concordance its own threshold.
 - **Defaults for missing TM settings live in `TmManagement`'s getters** (0.75 and
   5), not in the startup save that used to overwrite the user's choice.
+- **Adding a TM indexes it in the background, behind a modal progress dialog**
+  (`TmImportDialog`), which can cancel it. Modal, so nothing else changes the
+  TMs meanwhile; the window repaints, but can't be used until it's done (about
+  23 s for 100,000 units). A cancelled or failed import removes the half-made
+  TM (never the user's TMX folder). Letting work go on during an import would
+  need the TM list and searches to cope with a TM that isn't ready.
+- **Fuzzy searches run off the event thread**, one at a time, and only the
+  latest selection's results are shown (`TmGuiMatchController`). A TM is
+  searched under a read lock (`OkapiTmManager.indexLock`) that creating,
+  changing or deleting a TM takes for writing. Concordance search is still on
+  the event thread: it's quick (7 ms at 100,000 units) and only on request.
 
 ## Enrichments and JSON-LD
 
@@ -309,6 +320,9 @@ call someone might reasonably undo, and delete it once it has been revisited.
   above belong to one change: map Ocelot's own model (categories, severity
   names, MQM-style scores) to ITS when writing XLIFF, and keep the native
   values alongside in Ocelot's own namespace.
+- **Cancel in Configure TM re-creates removed TMs on the event thread**
+  (`TmGuiConfigController.cancel`), re-indexing them with no progress shown;
+  so does changing a TM's folder in TM Settings.
 - **Opening a file parses it on the event thread**, freezing the window with no
   feedback (2.4 s for 20,000 units). So does saving (1 s).
 - **Every save writes an edit distance report** (CSV) to `~/Ocelot Reports/`,

@@ -43,42 +43,54 @@ public class OkapiTmService implements TmService {
 
     @Override
     public List<TmMatch> getFuzzyTermMatches(List<SegmentAtom> segment) throws IOException {
-        Iterator<OkapiTmManager.TmPair> tmPairs = manager.getSeekers();
-        int pensieveThreshold = toPercent(cfgService.getFuzzyThreshold());
+        // Not while a TM is being created, changed or deleted.
+        manager.indexLock.readLock().lock();
+        try {
+            Iterator<OkapiTmManager.TmPair> tmPairs = manager.getSeekers();
+            int pensieveThreshold = toPercent(cfgService.getFuzzyThreshold());
 
-        List<TmMatch> matches = new ArrayList<>();
-        while (tmPairs.hasNext()) {
-            OkapiTmManager.TmPair tmPair = tmPairs.next();
-            if (checkTmEnabled(tmPair)) {
-                List<TmHit> results = tmPair.getSeeker().searchFuzzy(
-                        new TextFragment(getSearchText(segment)),
-                        pensieveThreshold, cfgService.getMaxResults(), null);
+            List<TmMatch> matches = new ArrayList<>();
+            while (tmPairs.hasNext()) {
+                OkapiTmManager.TmPair tmPair = tmPairs.next();
+                if (checkTmEnabled(tmPair)) {
+                    List<TmHit> results = tmPair.getSeeker().searchFuzzy(
+                            new TextFragment(getSearchText(segment)),
+                            pensieveThreshold, cfgService.getMaxResults(), null);
 
-                matches.addAll(convertOkapiTmHit(tmPair.getTmOrigin(), results));
+                    matches.addAll(convertOkapiTmHit(tmPair.getTmOrigin(), results));
+                }
+                tmPair.getSeeker().close();
             }
-            tmPair.getSeeker().close();
+            return penalizer.applyPenalties(matches);
+        } finally {
+            manager.indexLock.readLock().unlock();
         }
-        return penalizer.applyPenalties(matches);
     }
 
     @Override
     public List<TmMatch> getConcordanceMatches(List<SegmentAtom> segment) throws IOException {
-        Iterator<OkapiTmManager.TmPair> tmPairs = manager.getSeekers();
-        int pensieveThreshold = toPercent(cfgService.getFuzzyThreshold());
+        // Not while a TM is being created, changed or deleted.
+        manager.indexLock.readLock().lock();
+        try {
+            Iterator<OkapiTmManager.TmPair> tmPairs = manager.getSeekers();
+            int pensieveThreshold = toPercent(cfgService.getFuzzyThreshold());
 
-        List<TmMatch> matches = new ArrayList<>();
-        while(tmPairs.hasNext()) {
-            OkapiTmManager.TmPair tmPair = tmPairs.next();
-            if (checkTmEnabled(tmPair)) {
-                List<TmHit> results = tmPair.getSeeker().searchConcordance(
-                        getSearchText(segment), pensieveThreshold,
-                        cfgService.getMaxResults());
+            List<TmMatch> matches = new ArrayList<>();
+            while(tmPairs.hasNext()) {
+                OkapiTmManager.TmPair tmPair = tmPairs.next();
+                if (checkTmEnabled(tmPair)) {
+                    List<TmHit> results = tmPair.getSeeker().searchConcordance(
+                            getSearchText(segment), pensieveThreshold,
+                            cfgService.getMaxResults());
 
-                matches.addAll(convertOkapiTmHit(tmPair.getTmOrigin(), results));
+                    matches.addAll(convertOkapiTmHit(tmPair.getTmOrigin(), results));
+                }
+                tmPair.getSeeker().close();
             }
-            tmPair.getSeeker().close();
+            return penalizer.applyPenalties(matches);
+        } finally {
+            manager.indexLock.readLock().unlock();
         }
-        return penalizer.applyPenalties(matches);
     }
 
     public List<TmMatch> convertOkapiTmHit(String tmOrigin, List<TmHit> leverageResults) {
