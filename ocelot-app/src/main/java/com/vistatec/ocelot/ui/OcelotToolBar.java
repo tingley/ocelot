@@ -218,6 +218,11 @@ public class OcelotToolBar extends JToolBar {
 		lqiConfTool.setLQIConfigurations(lqiConfigurations);
 	}
 
+	/** Shows a grid chosen elsewhere as the selected one, without announcing it. */
+	public void showSelectedLQIConfiguration(LQIGridConfiguration grid) {
+		lqiConfTool.showSelected(grid);
+	}
+
 	/**
 	 * Gets the selected configuration for the LQI grid.
 	 * 

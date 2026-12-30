@@ -832,6 +832,11 @@ public class Ocelot extends JPanel
 		try {
 			loadLQIKeyListener(event.getOldSelectedConfiguration(), event.getNewSelectedConfiguration());
 			ocelotApp.saveLqiConfiguration(event.getNewSelectedConfiguration().getName());
+			// Chosen in Manage Configurations: show it in the toolbar too. (The
+			// toolbar itself announces its first grid before it's set here.)
+			if (toolBar != null) {
+				toolBar.showSelectedLQIConfiguration(event.getNewSelectedConfiguration());
+			}
 		} catch (Exception e) {
 			e.printStackTrace();
 		}

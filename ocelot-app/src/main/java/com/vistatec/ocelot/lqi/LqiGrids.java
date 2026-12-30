@@ -126,7 +126,18 @@ public class LqiGrids implements OcelotEventQueueListener {
 		ocelotEditing = event.getEventType() == OcelotEditingEvent.Type.START_EDITING;
 	}
 
-	/** Another grid was chosen (in the toolbar): remember it as the active one. */
+	/**
+	 * Makes another grid the active one. Announced like a choice in the
+	 * toolbar, so everyone follows; we record it in our own handler.
+	 */
+	public void activate(LQIGridConfiguration grid) {
+		LQIGridConfiguration old = activeGrid();
+		if (grid != null && !grid.equals(old)) {
+			eventQueue.post(new LQIConfigurationSelectionChangedEvent(grid, old));
+		}
+	}
+
+	/** Another grid was chosen: remember it as the active one. */
 	@Subscribe
 	public void handleLQIConfigSelected(LQIConfigurationSelectionChangedEvent event) {
 		LQIGridConfiguration selected = event.getNewSelectedConfiguration();

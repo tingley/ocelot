@@ -58,6 +58,8 @@ public class LQIConfigurationsDialog extends JDialog implements ActionListener,
 
 	private JButton btnCopy;
 
+	private JButton btnMakeActive;
+
 	private JButton btnEdit;
 
 	private JButton btnDelete;
@@ -118,7 +120,7 @@ public class LQIConfigurationsDialog extends JDialog implements ActionListener,
 
 		c.gridx = 0;
 		c.gridy = 1;
-		c.gridheight = 2;
+		c.gridheight = 3;
 		c.insets = new Insets(0, 10, 10, 10);
 		c.fill = GridBagConstraints.HORIZONTAL;
 		c.weightx = 1;
@@ -140,7 +142,7 @@ public class LQIConfigurationsDialog extends JDialog implements ActionListener,
 
 		c.gridx = 1;
 		c.gridy = 2;
-		c.anchor = GridBagConstraints.NORTH;
+		c.anchor = GridBagConstraints.CENTER;
 		c.insets = new Insets(0, 0, 10, 10);
 		centerPanel.add(btnEdit, c);
 
@@ -149,7 +151,16 @@ public class LQIConfigurationsDialog extends JDialog implements ActionListener,
 		c.insets = new Insets(0, 0, 10, 10);
 		centerPanel.add(btnDelete, c);
 
+		c.gridx = 1;
 		c.gridy = 3;
+		c.gridwidth = 2;
+		c.anchor = GridBagConstraints.NORTH;
+		c.fill = GridBagConstraints.HORIZONTAL;
+		centerPanel.add(btnMakeActive, c);
+		c.fill = GridBagConstraints.NONE;
+		c.gridwidth = 1;
+
+		c.gridy = 4;
 		c.gridx = 0;
 		c.gridwidth = 3;
 		c.weightx = 0.5;
@@ -167,6 +178,9 @@ public class LQIConfigurationsDialog extends JDialog implements ActionListener,
 		btnDelete = new JButton("Delete");
 		btnEdit = new JButton("Edit");
 		btnNew = new JButton("New");
+		btnMakeActive = new JButton("Make Active");
+		btnMakeActive.setToolTipText("Use the selected configuration in the LQI grid");
+		btnMakeActive.addActionListener(this);
 		// All as wide as the widest label needs.
 		JButton[] buttons = { btnCopy, btnDelete, btnEdit, btnNew };
 		int width = 0;
@@ -186,6 +200,8 @@ public class LQIConfigurationsDialog extends JDialog implements ActionListener,
 		btnCopy.setEnabled(selItem != null);
 		btnEdit.setEnabled(selItem != null && !selItem.getConfiguration().isActive());
 		btnDelete.setEnabled(selItem != null
+		        && !selItem.getConfiguration().isActive());
+		btnMakeActive.setEnabled(selItem != null
 		        && !selItem.getConfiguration().isActive());
 
 	}
@@ -242,6 +258,18 @@ public class LQIConfigurationsDialog extends JDialog implements ActionListener,
 			editConfiguration();
 		} else if (e.getSource().equals(btnNew)) {
 			createNewConfiguration();
+		} else if (e.getSource().equals(btnMakeActive)) {
+			makeActive();
+		}
+	}
+
+	/** Makes the selected configuration the one the LQI grid uses, as the toolbar does. */
+	private void makeActive() {
+		ConfigurationListItem selItem = configsList.getSelectedValue();
+		if (selItem != null) {
+			controller.makeActive(selItem.getConfiguration());
+			configsList.repaint();
+			enableDisableComponents();
 		}
 	}
 
@@ -306,6 +334,8 @@ public class LQIConfigurationsDialog extends JDialog implements ActionListener,
 			LQIGridConfiguration copyConf = (LQIGridConfiguration) configsList
 			        .getSelectedValue().getConfiguration().clone();
 			copyConf.setName("Copy of " + copyConf.getName());
+			// A new grid: it's made active only on request.
+			copyConf.setActive(false);
 			log.debug("Creating a new configuration starting from \""
 			        + copyConf.getName() + "\"...");
 			displayEditConfDialog(copyConf);

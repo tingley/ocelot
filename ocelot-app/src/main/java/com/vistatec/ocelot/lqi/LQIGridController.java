@@ -85,6 +85,11 @@ public class LQIGridController implements OcelotEventQueueListener {
 		}
 	}
 
+	/** Makes another grid the active one. */
+	public void makeActive(LQIGridConfiguration grid) {
+		grids.activate(grid);
+	}
+
 	/** The active grid as it is now, or null if the grids can't be read. */
 	public LQIGridConfiguration activeGrid() {
 		return grids.activeGrid();

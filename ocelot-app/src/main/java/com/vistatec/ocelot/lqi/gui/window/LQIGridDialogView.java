@@ -19,7 +19,6 @@ import javax.swing.JButton;
 import javax.swing.JDialog;
 import javax.swing.JLabel;
 import javax.swing.JPanel;
-import javax.swing.JTextField;
 import javax.swing.border.EmptyBorder;
 
 import com.vistatec.ocelot.lqi.LQIGridController;
@@ -46,7 +45,7 @@ public class LQIGridDialogView extends JDialog implements Runnable, ActionListen
 	
 	private JButton btnClose;
 	
-	private JTextField txtConfigName;
+	private JLabel txtConfigName;
 
 	/** The active grid's profile reference: cut short with "..." if long. */
 	private JLabel profileRef;
@@ -125,10 +124,9 @@ public class LQIGridDialogView extends JDialog implements Runnable, ActionListen
 		
 		JPanel topPanel = new JPanel(new GridBagLayout());
 		topPanel.setBorder(new EmptyBorder(10, 10, 10, 10));
-		txtConfigName = new JTextField();
-		txtConfigName.setText(activeConfiguration.getName());
-		txtConfigName.setEditable(false);
-		txtConfigName.setBorder(null);
+		// A label, not a read-only text field: no caret. Change it in Manage Configurations.
+		txtConfigName = new JLabel(activeConfiguration.getName());
+		txtConfigName.setFont(txtConfigName.getFont().deriveFont(Font.PLAIN));
 		// Asks for no width of its own, so a long reference doesn't widen the
 		// window: it gets what's left, and a JLabel cuts what doesn't fit.
 		profileRef = new JLabel() {

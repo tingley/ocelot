@@ -37,6 +37,9 @@ public class OcelotLQIConfTool extends JPanel implements ItemListener {
 	
 	private LQIGridConfiguration prevSelectedConf;
 
+	/** Set while showing a choice made elsewhere, which is already announced. */
+	private boolean following;
+
 	/**
 	 * Constructor.
 	 * 
@@ -117,6 +120,9 @@ public class OcelotLQIConfTool extends JPanel implements ItemListener {
 	@Override
 	public void itemStateChanged(ItemEvent e) {
 
+		if (following) {
+			return;
+		}
 		if(e.getStateChange() == ItemEvent.DESELECTED){
 			prevSelectedConf = ((ConfigurationItem)e.getItem()).getConfiguration();
 		} else if (e.getStateChange() == ItemEvent.SELECTED) {
@@ -157,6 +163,16 @@ public class OcelotLQIConfTool extends JPanel implements ItemListener {
 	}
 
 	
+	/** Shows a grid chosen elsewhere (in Manage Configurations) as the selected one. */
+	public void showSelected(LQIGridConfiguration grid) {
+		following = true;
+		try {
+			cmbConfigs.setSelectedItem(new ConfigurationItem(grid));
+		} finally {
+			following = false;
+		}
+	}
+
 	public LQIGridConfiguration getSelectedConfiguration(){
 		return ((ConfigurationItem)cmbConfigs.getSelectedItem()).getConfiguration();
 	}
