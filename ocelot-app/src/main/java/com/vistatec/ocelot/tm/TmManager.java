@@ -52,6 +52,12 @@ public interface TmManager {
      */
     public void initializeNewTm(String tmName, File[] tmFiles) throws IOException, TransferException;
 
+    /** As {@code changeTmDataDir(String, File)}, reporting progress. */
+    public default void changeTmDataDir(String tmName, File tmDataDir, TmImportProgress progress)
+            throws IOException, TransferException {
+        changeTmDataDir(tmName, tmDataDir);
+    }
+
     /**
      * As {@link #initializeNewTm(String, File[])}, reporting progress, and
      * stopping if asked to: then (or if it fails) the TM is not created.

@@ -245,7 +245,14 @@ public class TmConfigDialog extends JDialog implements Runnable, ActionListener 
 	public void run() {
 
 		setTitle("TM Configuration");
-		setDefaultCloseOperation(JDialog.DISPOSE_ON_CLOSE);
+		// Closing the window is Cancel: changes wait for Save.
+		setDefaultCloseOperation(JDialog.DO_NOTHING_ON_CLOSE);
+		addWindowListener(new java.awt.event.WindowAdapter() {
+			@Override
+			public void windowClosing(java.awt.event.WindowEvent e) {
+				cancel();
+			}
+		});
 		add(createTopBtnPanel(), BorderLayout.NORTH);
 		add(createTablePanel(), BorderLayout.CENTER);
 		add(createBottomBtnPanel(), BorderLayout.SOUTH);
@@ -264,7 +271,7 @@ public class TmConfigDialog extends JDialog implements Runnable, ActionListener 
 		int selRow = tmTable.getSelectedRow();
 		if (selRow != -1) {
 			int option = JOptionPane.showConfirmDialog(this,
-					"Do you want to delete the selected TM?", "Delete TM",
+					"Remove the selected TM? Its index is deleted when you click Save.", "Remove TM",
 					JOptionPane.YES_NO_OPTION);
 			if (option == JOptionPane.YES_OPTION) {
 				if (controller.deleteTm(tmTableModel.getTmAtRow(selRow)
@@ -311,10 +318,8 @@ public class TmConfigDialog extends JDialog implements Runnable, ActionListener 
 	}
 
 	/**
-	 * Upon user confirmation, it discards all changes applied to the TM
-	 * configuration by restoring the previous one. Then it closes the dialog.
-	 * If no changes have been applied, it simply closes the dialog.
-	 * 
+	 * Discards the changes (after asking, if there are any), and closes the
+	 * dialog. Nothing was applied yet except TMs added, which are deleted.
 	 */
 	private void cancel() {
 
@@ -325,14 +330,12 @@ public class TmConfigDialog extends JDialog implements Runnable, ActionListener 
 							"Changes to TM configuration will be discarded. Do you wish to continue?",
 							"Cancel TM Configuration",
 							JOptionPane.YES_NO_OPTION);
-			if (option == JOptionPane.YES_OPTION) {
-				controller.cancel();
-				close();
+			if (option != JOptionPane.YES_OPTION) {
+				return;
 			}
-		} else {
-			close();
 		}
-
+		controller.cancel();
+		close();
 	}
 
 	/**

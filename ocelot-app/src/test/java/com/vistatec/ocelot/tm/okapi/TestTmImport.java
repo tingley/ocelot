@@ -48,11 +48,15 @@ public class TestTmImport {
 
 	/** A TMX with this many units: "Sentence number i about things." */
 	private File tmx(String name, int units, boolean truncated) throws Exception {
+		return tmx(dataDir, name, "Sentence", units, truncated);
+	}
+
+	private File tmx(File dir, String name, String word, int units, boolean truncated) throws Exception {
 		StringBuilder b = new StringBuilder("<?xml version=\"1.0\"?>\n<tmx version=\"1.4\"><header creationtool=\"t\" "
 				+ "creationtoolversion=\"1\" segtype=\"sentence\" o-tmf=\"t\" adminlang=\"en\" srclang=\"en\" "
 				+ "datatype=\"PlainText\"/>\n<body>\n");
 		for (int i = 0; i < units; i++) {
-			b.append("<tu><tuv xml:lang=\"en\"><seg>Sentence number ").append(i)
+			b.append("<tu><tuv xml:lang=\"en\"><seg>").append(word).append(" number ").append(i)
 					.append(" about things.</seg></tuv><tuv xml:lang=\"fr\"><seg>Phrase numéro ").append(i)
 					.append(" sur des choses.</seg></tuv></tu>\n");
 		}
@@ -60,7 +64,7 @@ public class TestTmImport {
 		if (truncated) {
 			text = text.substring(0, text.length() / 2) + "<tu><tuv";
 		}
-		File f = new File(dataDir, name);
+		File f = new File(dir, name);
 		Files.writeString(f.toPath(), text, StandardCharsets.UTF_8);
 		return f;
 	}
@@ -127,5 +131,57 @@ public class TestTmImport {
 		assertNull(cfg.getTmConfig("broken"));
 		assertFalse(new File(tmRoot, "broken").exists());
 		assertTrue(tmx.exists());
+	}
+
+	private List<TmMatch> search(String text) throws Exception {
+		OkapiTmService service = new OkapiTmService(manager, matches -> matches, cfg);
+		return service.getFuzzyTermMatches(List.of(new TextAtom(text)));
+	}
+
+	@Test
+	public void changingTheFolderRebuildsTheIndexFromItsTmxFiles() throws Exception {
+		manager.initializeNewTm("tm", new File[] { tmx("old.tmx", 50, false) }, TmImportProgress.NONE);
+		File newDir = folder.newFolder("new");
+		tmx(newDir, "new.tmx", "Paragraph", 50, false);
+		Files.writeString(new File(newDir, "notes.txt").toPath(), "not a TMX");
+
+		Recorder progress = new Recorder(0);
+		manager.changeTmDataDir("tm", newDir, progress);
+
+		assertEquals(newDir.getAbsolutePath(), cfg.getTmConfig("tm").getTmDataDir());
+		assertEquals("new.tmx", cfg.getTmConfig("tm").getTmxFiles().get(0).getName());
+		assertEquals(1, cfg.getTmConfig("tm").getTmxFiles().size());
+		assertEquals(Integer.valueOf(50), progress.counts.get(progress.counts.size() - 1));
+		assertFalse(search("Paragraph number 7 about things.").isEmpty());
+		// The old folder's units are gone (they used to stay, with the new ones added).
+		assertTrue(search("Sentence number 7 about things.").stream().noneMatch(m -> m.getMatchScore() >= 100));
+	}
+
+	@Test
+	public void aFailedFolderChangeKeepsTheOldFolderAndIndex() throws Exception {
+		manager.initializeNewTm("tm", new File[] { tmx("old.tmx", 50, false) }, TmImportProgress.NONE);
+		File newDir = folder.newFolder("new");
+		tmx(newDir, "broken.tmx", "Paragraph", 50, true);
+		try {
+			manager.changeTmDataDir("tm", newDir, TmImportProgress.NONE);
+			fail("a broken TMX was accepted");
+		} catch (Exception expected) {
+		}
+		assertEquals(dataDir.getAbsolutePath(), cfg.getTmConfig("tm").getTmDataDir());
+		assertEquals(100, search("Sentence number 7 about things.").get(0).getMatchScore(), 0.01);
+	}
+
+	@Test
+	public void aFolderWithNoTmxFilesIsRefused() throws Exception {
+		manager.initializeNewTm("tm", new File[] { tmx("old.tmx", 10, false) }, TmImportProgress.NONE);
+		File empty = folder.newFolder("empty");
+		Files.writeString(new File(empty, "readme.txt").toPath(), "hi");
+		try {
+			manager.changeTmDataDir("tm", empty, TmImportProgress.NONE);
+			fail("a folder with no TMX was accepted");
+		} catch (java.io.IOException expected) {
+		}
+		assertEquals(dataDir.getAbsolutePath(), cfg.getTmConfig("tm").getTmDataDir());
+		assertFalse(search("Sentence number 7 about things.").isEmpty());
 	}
 }

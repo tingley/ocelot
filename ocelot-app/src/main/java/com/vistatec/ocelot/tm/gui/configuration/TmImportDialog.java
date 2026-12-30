@@ -21,7 +21,7 @@ import com.vistatec.ocelot.tm.TmImportProgress;
 import com.vistatec.ocelot.ui.WindowSizing;
 
 /**
- * Shows how an import into a new TM is going, and lets the user stop it.
+ * Shows how indexing a TM is going, and (if it can be) lets the user stop it.
  * Modal, so nothing else changes the TMs meanwhile; the import itself runs
  * on another thread, and calls this as its {@link TmImportProgress}.
  */
@@ -33,13 +33,15 @@ class TmImportDialog extends JDialog implements TmImportProgress {
 	private final JButton btnCancel = new JButton("Cancel");
 	private volatile boolean cancelled;
 
-	TmImportDialog(Window owner, String tmName) {
-		super(owner, "Importing TMX", ModalityType.APPLICATION_MODAL);
+	TmImportDialog(Window owner, String title, String message, boolean cancellable) {
+		super(owner, title, ModalityType.APPLICATION_MODAL);
 		setDefaultCloseOperation(DO_NOTHING_ON_CLOSE);
 		addWindowListener(new WindowAdapter() {
 			@Override
 			public void windowClosing(WindowEvent e) {
-				cancel();
+				if (cancellable) {
+					cancel();
+				}
 			}
 		});
 
@@ -50,7 +52,7 @@ class TmImportDialog extends JDialog implements TmImportProgress {
 
 		JPanel center = new JPanel(new GridLayout(0, 1, 0, 6));
 		center.setBorder(BorderFactory.createEmptyBorder(12, 12, 6, 12));
-		center.add(new JLabel("Creating the TM \"" + tmName + "\"..."));
+		center.add(new JLabel(message));
 		center.add(bar);
 		center.add(count);
 		add(center, BorderLayout.CENTER);
@@ -58,7 +60,11 @@ class TmImportDialog extends JDialog implements TmImportProgress {
 		btnCancel.addActionListener(e -> cancel());
 		JPanel buttons = new JPanel(new FlowLayout(FlowLayout.RIGHT, 10, 10));
 		buttons.add(btnCancel);
-		add(buttons, BorderLayout.SOUTH);
+		if (cancellable) {
+			add(buttons, BorderLayout.SOUTH);
+		} else {
+			center.setBorder(BorderFactory.createEmptyBorder(12, 12, 12, 12));
+		}
 
 		WindowSizing.sizeToContents(this);
 		setLocationRelativeTo(owner);

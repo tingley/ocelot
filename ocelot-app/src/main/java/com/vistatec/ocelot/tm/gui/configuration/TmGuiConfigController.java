@@ -4,7 +4,12 @@ import java.awt.Window;
 import java.io.File;
 import java.io.IOException;
 import java.util.ArrayList;
+import java.util.HashSet;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Locale;
+import java.util.Map;
+import java.util.Set;
 import java.util.concurrent.CancellationException;
 import java.util.concurrent.ExecutionException;
 
@@ -23,6 +28,7 @@ import com.vistatec.ocelot.config.TransferException;
 import com.vistatec.ocelot.config.json.TmManagement;
 import com.vistatec.ocelot.config.json.TmManagement.TmConfig;
 import com.vistatec.ocelot.config.json.TmManagement.TmConfig.TmxFile;
+import com.vistatec.ocelot.tm.TmImportProgress;
 import com.vistatec.ocelot.tm.TmManager;
 import com.vistatec.ocelot.tm.okapi.OkapiTmService;
 
@@ -57,14 +63,21 @@ public class TmGuiConfigController {
 	/** Current opened dialog. */
 	private JDialog currDialog;
 
-	/** The TM ordered list. */
+	/**
+	 * The TMs as the Configure TM dialog shows them: copies, so nothing changes
+	 * until Save. Removals, folder changes, order, penalties and enabling all
+	 * wait for Save; Cancel just forgets them.
+	 */
 	private List<TmConfig> tmOrderedList;
 
+	/** The TMs as they were when the dialog opened, by name. */
+	private Map<String, TmConfig> savedTms;
+
 	/**
-	 * A list storing the previous TM configuration. It is used to restore
-	 * previous configuration in case user discards current changes.
+	 * TMs added while the dialog is open. Adding indexes at once (with
+	 * progress), so Cancel deletes these.
 	 */
-	private List<TmConfig> tmRollbackList;
+	private List<String> addedTms;
 
 	/**
 	 * Constructor.
@@ -84,35 +97,17 @@ public class TmGuiConfigController {
 	}
 
 	/**
-	 * Changes the root directory for an existing TM.
-	 * 
-	 * @param tm
-	 *            the TM
-	 * @param newRootDir
-	 *            the new root directory.
-	 * @return <code>true</code> if the directory has been successfully changed;
-	 *         <code>false</code> otherwise.
+	 * Whether a TM can be pointed at this folder: it must hold TMX files. The
+	 * change itself (re-indexing) waits for Save.
 	 */
 	public boolean changeTmDirectory(final TmConfig tm, final File newRootDir) {
-
-		boolean changed = true;
-		try {
-			tmManager.changeTmDataDir(tm.getTmName(), newRootDir);
-		} catch (Exception e) {
-			changed = false;
-			logger.trace(
-			        "Error while changing the root directory [tm = "
-			                + tm.getTmName() + " - Old dir = "
-			                + tm.getTmDataDir() + " - New dir = " + newRootDir
-			                + "]", e);
-			JOptionPane
-			        .showMessageDialog(
-			                configDialog,
-			                "An error occurred while changing the selected TM directory.",
-			                "TM Change Directory Error",
-			                JOptionPane.ERROR_MESSAGE);
+		File[] tmx = newRootDir.listFiles((d, name) -> name.toLowerCase(Locale.ROOT).endsWith(".tmx"));
+		if (tmx == null || tmx.length == 0) {
+			JOptionPane.showMessageDialog(configDialog, "There are no TMX files in " + newRootDir + ".",
+			        "Change TM Directory", JOptionPane.WARNING_MESSAGE);
+			return false;
 		}
-		return changed;
+		return true;
 	}
 
 	//
@@ -181,67 +176,64 @@ public class TmGuiConfigController {
 		}
 	}
 
-	/**
-	 * Indexes the TMX files into a new TM off the event thread (a large TMX
-	 * takes many seconds), showing progress in a modal dialog that can stop it.
-	 */
+	/** Indexes the TMX files into a new TM, showing progress; it can be cancelled. */
 	private void importTm(TmConfig newTm, File[] tmxFiles) {
 		String tmName = newTm.getTmName();
-		TmImportDialog progress = new TmImportDialog(configDialog, tmName);
+		Throwable failure = withProgress("Importing TMX", "Creating the TM \"" + tmName + "\"...", true,
+		        progress -> tmManager.initializeNewTm(tmName, tmxFiles, progress));
+		if (failure == null) {
+			addedTms.add(tmName);
+			configDialog.addNewTm(newTm);
+		} else if (failure instanceof CancellationException) {
+			logger.info("Import into the TM '{}' cancelled", tmName);
+		} else {
+			logger.error("Error while creating the TM '" + tmName + "'", failure);
+			JOptionPane.showMessageDialog(configDialog,
+			        "The TM \"" + tmName + "\" couldn't be created:\n" + failure.getMessage(),
+			        "Add TM Error", JOptionPane.ERROR_MESSAGE);
+		}
+	}
+
+	/** Indexing work, given something to report progress to. */
+	private interface IndexingJob {
+		void run(TmImportProgress progress) throws Exception;
+	}
+
+	/**
+	 * Runs indexing off the event thread (a large TMX takes many seconds),
+	 * behind a modal progress dialog. Returns once it's done: null if it
+	 * worked, else what went wrong (a CancellationException if cancelled).
+	 */
+	private Throwable withProgress(String title, String message, boolean cancellable, IndexingJob job) {
+		TmImportDialog progress = new TmImportDialog(configDialog, title, message, cancellable);
+		Throwable[] failure = new Throwable[1];
 		new SwingWorker<Void, Void>() {
 			@Override
 			protected Void doInBackground() throws Exception {
-				tmManager.initializeNewTm(tmName, tmxFiles, progress);
+				job.run(progress);
 				return null;
 			}
 
 			@Override
 			protected void done() {
-				progress.dispose();
 				try {
 					get();
-					configDialog.addNewTm(newTm);
 				} catch (ExecutionException e) {
-					if (e.getCause() instanceof CancellationException) {
-						logger.info("Import into the TM '{}' cancelled", tmName);
-					} else {
-						logger.error("Error while creating the TM '" + tmName + "'", e.getCause());
-						JOptionPane.showMessageDialog(configDialog,
-								"The TM \"" + tmName + "\" couldn't be created:\n" + e.getCause().getMessage(),
-								"Add TM Error", JOptionPane.ERROR_MESSAGE);
-					}
+					failure[0] = e.getCause();
 				} catch (InterruptedException e) {
+					failure[0] = e;
 					Thread.currentThread().interrupt();
 				}
+				progress.dispose();
 			}
 		}.execute();
 		progress.setVisible(true); // returns once done() has closed it
+		return failure[0];
 	}
 
-	/**
-	 * Deletes the TM identified by the name passed as parameter.
-	 * 
-	 * @param tmName
-	 *            the TM name.
-	 * @return <code>true</code> if the TM has been successfully deleted;
-	 *         <code>false </code> otherwise.
-	 */
+	/** Removing a TM waits for Save: the dialog just drops its row. */
 	public boolean deleteTm(String tmName) {
-
-		boolean deleted = true;
-
-		try {
-			tmManager.deleteTm(tmName);
-		} catch (Exception e) {
-			deleted = false;
-			logger.trace("Error while deleting the TM " + tmName, e);
-			JOptionPane
-			        .showMessageDialog(configDialog,
-			                "An error occurred while deleting the TM '"
-			                        + tmName + "'.", "Delete TM Error",
-			                JOptionPane.ERROR_MESSAGE);
-		}
-		return deleted;
+		return true;
 	}
 
 	/**
@@ -305,10 +297,15 @@ public class TmGuiConfigController {
 	 */
 	public void openTmConfigDialog(final Window ownerFrame) {
 
+		savedTms = new LinkedHashMap<>();
+		tmOrderedList = new ArrayList<>();
+		addedTms = new ArrayList<>();
 		List<TmConfig> configuredTmList = tmManager.fetchTms();
 		if (configuredTmList != null) {
-			tmOrderedList = new ArrayList<>(configuredTmList);
-			saveDataForRollback();
+			for (TmConfig tm : configuredTmList) {
+				savedTms.put(tm.getTmName(), tm);
+				tmOrderedList.add(copy(tm));
+			}
 		}
 		configDialog = new TmConfigDialog(this, ownerFrame);
 		currDialog = configDialog;
@@ -333,7 +330,8 @@ public class TmGuiConfigController {
 		if (currDialog.equals(configDialog)) {
 			currDialog = null;
 			tmOrderedList = null;
-			tmRollbackList = null;
+			savedTms = null;
+			addedTms = null;
 			configDialog = null;
 		} else if (currDialog.equals(addDialog)) {
 			currDialog = configDialog;
@@ -344,93 +342,93 @@ public class TmGuiConfigController {
 		}
 	}
 
-	/**
-	 * Stores current configuration in the rollback list in order to restore the
-	 * previous configuration in case of discard.
-	 */
-	private void saveDataForRollback() {
-
-		if (tmOrderedList != null && !tmOrderedList.isEmpty()) {
-
-			tmRollbackList = new ArrayList<>();
-			TmConfig tm = null;
-			for (TmConfig currTm : tmOrderedList) {
-				tm = new TmConfig();
-				tm.setEnabled(currTm.isEnabled());
-				tm.setPenalty(currTm.getPenalty());
-				tm.setTmDataDir(currTm.getTmDataDir());
-				tm.setTmName(currTm.getTmName());
-				tmRollbackList.add(tm);
+	private static TmConfig copy(TmConfig tm) {
+		TmConfig copy = new TmConfig();
+		copy.setTmName(tm.getTmName());
+		copy.setEnabled(tm.isEnabled());
+		copy.setPenalty(tm.getPenalty());
+		copy.setTmDataDir(tm.getTmDataDir());
+		if (tm.getTmxFiles() != null) {
+			List<TmxFile> files = new ArrayList<>();
+			for (TmxFile f : tm.getTmxFiles()) {
+				files.add(new TmxFile(f.getName()));
 			}
+			copy.setTmxFiles(files);
 		}
+		return copy;
 	}
 
 	/**
-	 * Saves the new configuration.
-	 * 
-	 * @param tmList
-	 *            the list being the new TM configuration.
-	 * @return <code>true</code> if the saving operation has been successfully
-	 *         performed; <code>false</code> otherwise.
+	 * Applies the dialog's changes: deletes removed TMs, re-indexes those whose
+	 * folder changed (with progress), then saves the list, in its order, with
+	 * penalties and enabling. Returns whether the dialog can close.
 	 */
 	public boolean save(List<TmConfig> tmList) {
-		boolean saved = false;
+		Set<String> kept = new HashSet<>();
+		for (TmConfig tm : tmList) {
+			kept.add(tm.getTmName());
+		}
+		for (String name : savedTms.keySet()) {
+			if (!kept.contains(name)) {
+				try {
+					tmManager.deleteTm(name);
+				} catch (Exception e) {
+					logger.error("Error while deleting the TM " + name, e);
+					JOptionPane.showMessageDialog(configDialog,
+					        "An error occurred while deleting the TM '" + name + "'.", "Delete TM Error",
+					        JOptionPane.ERROR_MESSAGE);
+				}
+			}
+		}
+		for (TmConfig tm : tmList) {
+			TmConfig saved = savedTms.get(tm.getTmName());
+			if (saved != null && !saved.getTmDataDir().equals(tm.getTmDataDir())) {
+				String oldDir = saved.getTmDataDir();
+				Throwable failure = withProgress("Changing TM Directory",
+				        "Indexing the TM \"" + tm.getTmName() + "\" from its new folder...", false,
+				        progress -> tmManager.changeTmDataDir(tm.getTmName(), new File(tm.getTmDataDir()), progress));
+				if (failure != null) {
+					logger.error("Error while changing the folder of the TM " + tm.getTmName(), failure);
+					JOptionPane.showMessageDialog(configDialog,
+					        "The TM \"" + tm.getTmName() + "\" couldn't be indexed from its new folder, so it keeps "
+					                + oldDir + ":\n" + failure.getMessage(),
+					        "TM Change Directory Error", JOptionPane.ERROR_MESSAGE);
+					tm.setTmDataDir(oldDir);
+				} else {
+					TmConfig changed = tmManager.fetchTm(tm.getTmName());
+					if (changed != null) {
+						tm.setTmxFiles(changed.getTmxFiles());
+					}
+				}
+			}
+		}
 		try {
 			tmManager.saveTmOrdering(tmList);
 			tmOrderedList = tmList;
-			tmRollbackList = null;
-			saved = true;
+			addedTms.clear();
+			return true;
 		} catch (Exception e) {
-			logger.trace("An error occurred while saving the TM ordering.", e);
+			logger.error("An error occurred while saving the TM ordering.", e);
 			JOptionPane.showMessageDialog(configDialog,
 			        "An error occurred while saving the TM ordering.",
 			        "Save TM Ordering Error", JOptionPane.ERROR_MESSAGE);
+			return false;
 		}
-		return saved;
 	}
 
 	/**
-	 * Discards current changes to the TM configuration and restores the
-	 * previous one.
+	 * Discards the dialog's changes. Only adding a TM changed anything (it's
+	 * indexed at once), so the TMs added are deleted; nothing is re-indexed.
 	 */
 	public void cancel() {
-
-		if (tmRollbackList != null) {
+		for (String name : addedTms) {
 			try {
-				for (TmConfig tm : tmRollbackList) {
-					TmConfig currConfig = tmManager.fetchTm(tm.getTmName());
-					if (currConfig != null) {
-						tmOrderedList.remove(currConfig);
-						if (!currConfig.getTmDataDir()
-						        .equals(tm.getTmDataDir())) {
-							changeTmDirectory(currConfig,
-							        new File(tm.getTmDataDir()));
-						}
-					} else {
-						tmManager.initializeNewTm(tm.getTmName(),
-						        new File(tm.getTmDataDir()));
-					}
-
-				}
-				for (TmConfig toDelTm : tmOrderedList) {
-					tmManager.deleteTm(toDelTm.getTmName());
-				}
-				tmOrderedList = tmRollbackList;
-				tmManager.saveTmOrdering(tmRollbackList);
-				tmRollbackList = null;
+				tmManager.deleteTm(name);
 			} catch (Exception e) {
-
-				logger.trace(
-				        "An error occurred while restoring previous TM Configuration.",
-				        e);
-				JOptionPane
-				        .showMessageDialog(
-				                configDialog,
-				                "An error occurred while restoring the TM Configuration.",
-				                "Cancel TM Changes Error",
-				                JOptionPane.ERROR_MESSAGE);
+				logger.warn("Couldn't delete the TM '" + name + "' added before Cancel", e);
 			}
 		}
+		addedTms.clear();
 	}
 
 	/**

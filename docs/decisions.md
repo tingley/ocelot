@@ -191,6 +191,17 @@ call someone might reasonably undo, and delete it once it has been revisited.
   searched under a read lock (`OkapiTmManager.indexLock`) that creating,
   changing or deleting a TM takes for writing. Concordance search is still on
   the event thread: it's quick (7 ms at 100,000 units) and only on request.
+- **Configure TM applies its changes on Save.** The dialog edits copies:
+  removing a TM, changing its folder, reordering, penalties and Enabled all
+  wait for Save, and Cancel (or closing the window) just forgets them. It used
+  to apply each at once and undo them on Cancel by re-creating removed TMs,
+  re-indexing on the event thread. Adding a TM is the exception: it's indexed
+  at once (with progress), so Cancel deletes it. A folder change re-indexes on
+  Save, behind a progress dialog with no Cancel (the old index is already
+  gone; if indexing fails, it's rebuilt from the old folder). A TM is indexed
+  from the TMX files it lists, or else the `.tmx` files in its folder; a
+  folder change used to add the new folder's units to the old index, and
+  index every file there.
 
 ## Enrichments and JSON-LD
 
@@ -320,9 +331,6 @@ call someone might reasonably undo, and delete it once it has been revisited.
   above belong to one change: map Ocelot's own model (categories, severity
   names, MQM-style scores) to ITS when writing XLIFF, and keep the native
   values alongside in Ocelot's own namespace.
-- **Cancel in Configure TM re-creates removed TMs on the event thread**
-  (`TmGuiConfigController.cancel`), re-indexing them with no progress shown;
-  so does changing a TM's folder in TM Settings.
 - **Opening a file parses it on the event thread**, freezing the window with no
   feedback (2.4 s for 20,000 units). So does saving (1 s).
 - **Every save writes an edit distance report** (CSV) to `~/Ocelot Reports/`,

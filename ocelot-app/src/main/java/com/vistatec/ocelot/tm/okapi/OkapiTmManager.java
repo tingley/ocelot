@@ -162,7 +162,7 @@ public class OkapiTmManager implements TmManager {
 			}
 
 			if (tmDataDir.exists()) {
-				File[] tmxFiles = tmDataDir.listFiles();
+				File[] tmxFiles = tmxFilesIn(tmDataDir);
 				if (tmxFiles != null && tmxFiles.length > 0) {
 					cfgService.createNewTmConfig(tmName, true,
 					        tmDataDir.getAbsolutePath());
@@ -339,8 +339,7 @@ public class OkapiTmManager implements TmManager {
 		try {
 			deletePensieveIndex(tmName);
 			TmConfig config = cfgService.getTmConfig(tmName);
-			File tmDataDir = new File(config.getTmDataDir());
-			for (File tmx : tmDataDir.listFiles()) {
+			for (File tmx : tmxFilesOf(config)) {
 				indexTmx(tmName, tmx);
 			}
 		} finally {
@@ -380,28 +379,76 @@ public class OkapiTmManager implements TmManager {
 	@Override
 	public void changeTmDataDir(String tmName, File tmDataDir)
 	        throws IOException, TransferException {
+		changeTmDataDir(tmName, tmDataDir, TmImportProgress.NONE);
+	}
+
+	/**
+	 * Points a TM at another folder, and rebuilds its index from the TMX files
+	 * there (it used to add them to the old index, and index every file). If
+	 * that fails, the TM keeps its old folder, and its index is rebuilt from it.
+	 */
+	@Override
+	public void changeTmDataDir(String tmName, File tmDataDir, TmImportProgress progress)
+	        throws IOException, TransferException {
 		indexLock.writeLock().lock();
 		try {
 			TmConfig tmConfig = cfgService.getTmConfig(tmName);
 			if (tmConfig == null) {
 				throw new IOException("TM '" + tmName + "' does not exist!");
 			}
-
-			if (!tmConfig.getTmDataDir().equals(tmDataDir.getAbsolutePath())) {
-				LOG.debug("Set TM data directory from '{}' to '{}'",
-				        tmConfig.getTmDataDir(), tmDataDir.getAbsolutePath());
-
-				for (File tmxFile : tmDataDir.listFiles()) {
-					indexTmx(tmName, tmxFile);
-				}
-				cfgService.saveTmDataDir(tmConfig, tmDataDir.getAbsolutePath());
+			if (tmConfig.getTmDataDir().equals(tmDataDir.getAbsolutePath())) {
+				return;
 			}
-			LOG.debug(
-			        "Setting TM data directory to itself '{} to {}', doing nothing",
-			        tmConfig.getTmDataDir(), tmDataDir.getAbsolutePath());
+			File[] tmxFiles = tmxFilesIn(tmDataDir);
+			if (tmxFiles.length == 0) {
+				throw new IOException("There are no TMX files in " + tmDataDir.getAbsolutePath());
+			}
+			LOG.debug("Set TM data directory from '{}' to '{}'", tmConfig.getTmDataDir(),
+			        tmDataDir.getAbsolutePath());
+			deletePensieveIndex(tmName);
+			try {
+				for (File tmx : tmxFiles) {
+					indexTmx(tmName, tmx, progress);
+				}
+			} catch (IOException | RuntimeException e) {
+				LOG.warn("Couldn't index '{}' from '{}'; rebuilding it from '{}'", tmName,
+				        tmDataDir.getAbsolutePath(), tmConfig.getTmDataDir());
+				regenerateTm(tmName);
+				throw e;
+			}
+			List<TmxFile> names = new ArrayList<>();
+			for (File tmx : tmxFiles) {
+				names.add(new TmxFile(tmx.getName()));
+			}
+			tmConfig.setTmxFiles(names);
+			cfgService.saveTmDataDir(tmConfig, tmDataDir.getAbsolutePath());
 		} finally {
 			indexLock.writeLock().unlock();
 		}
+	}
+
+	/** The TMX files in a folder (not other files, nor folders). */
+	static File[] tmxFilesIn(File dir) {
+		File[] files = dir.listFiles((d, name) -> name.toLowerCase(java.util.Locale.ROOT).endsWith(".tmx"));
+		return files != null ? files : new File[0];
+	}
+
+	/** A TM's TMX files: those it lists, or else all those in its folder. */
+	private static List<File> tmxFilesOf(TmConfig config) {
+		File dir = new File(config.getTmDataDir());
+		List<File> files = new ArrayList<>();
+		if (config.getTmxFiles() != null) {
+			for (TmxFile f : config.getTmxFiles()) {
+				File tmx = new File(dir, f.getName());
+				if (tmx.isFile()) {
+					files.add(tmx);
+				}
+			}
+		}
+		if (files.isEmpty()) {
+			files.addAll(java.util.Arrays.asList(tmxFilesIn(dir)));
+		}
+		return files;
 	}
 
 	@Override
