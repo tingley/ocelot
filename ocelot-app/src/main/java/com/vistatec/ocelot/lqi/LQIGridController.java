@@ -16,6 +16,7 @@ import com.vistatec.ocelot.events.LQIConfigurationSelectionChangedEvent;
 import com.vistatec.ocelot.events.api.OcelotEventQueueListener;
 import com.vistatec.ocelot.lqi.gui.window.LQIConfigurationsDialog;
 import com.vistatec.ocelot.lqi.gui.window.LQIGridDialogView;
+import com.vistatec.ocelot.lqi.model.LQIGridConfiguration;
 import com.vistatec.ocelot.lqi.model.LQIGridConfigurations;
 
 /**
@@ -82,6 +83,11 @@ public class LQIGridController implements OcelotEventQueueListener {
 					JOptionPane.ERROR_MESSAGE);
 			return null;
 		}
+	}
+
+	/** The active grid as it is now, or null if the grids can't be read. */
+	public LQIGridConfiguration activeGrid() {
+		return grids.activeGrid();
 	}
 
 	/** Another grid was chosen: show it in the grid window, if that's open. */
